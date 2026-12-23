@@ -79,7 +79,7 @@ def tk_pick_folder(start=""):
     root.withdraw()
     root.attributes("-topmost", True)
     try:
-        return filedialog.askdirectory(initialdir=start or None, title="Elige la carpeta") or None
+        return filedialog.askdirectory(initialdir=start or None, title=config.tr("Elige la carpeta", "Choose the folder")) or None
     finally:
         root.destroy()
 
@@ -145,8 +145,10 @@ def main():
             if not args.sin_ventana:
                 open_window(url)
             return 0
-        alert(f"Otro programa está usando el puerto {args.puerto} (puede ser una versión anterior de esta app).\n\n"
-              "Ciérralo y vuelve a abrir Traktov.")
+        alert(config.tr(f"Otro programa está usando el puerto {args.puerto} (puede ser una versión anterior de esta app).\n\n"
+                        "Ciérralo y vuelve a abrir Traktov.",
+                        f"Another program is using port {args.puerto} (it may be an older version of this app).\n\n"
+                        "Close it and open Traktov again."))
         return 1
 
     watcher.start()

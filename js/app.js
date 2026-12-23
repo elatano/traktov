@@ -35,8 +35,8 @@ window.TT = window.TT || {};
     TT.saveProgress();
     afterProgressChange();
     refreshQuestCard(taskId);
-    toast(`Reinicié ${prev.length} ${prev.length === 1 ? 'objetivo' : 'objetivos'} de «${t.name}».`, {
-      label: 'Deshacer',
+    toast(TX`Reinicié ${prev.length} ${prev.length === 1 ? TX('objetivo') : TX('objetivos')} de «${t.name}».`, {
+      label: TX('Deshacer'),
       run: () => {
         for (const id of prev) TT.progress.objectives[id] = true;
         TT.saveProgress();
@@ -73,16 +73,16 @@ window.TT = window.TT || {};
       // Objetivos desactualizados en tarkov.dev, corregidos con la wiki (lo guardado se aplica al instante).
       const D = TT.D;
       TT.questfix.run(D, () => { if (TT.D !== D) return; TT.remote.publishData(TT.D); renderAll(); });
-      if (TT.D.stale) toast('tarkov.dev no responde: usando los últimos datos guardados.');
+      if (TT.D.stale) toast(TX('tarkov.dev no responde: usando los últimos datos guardados.'));
     } catch (e) {
-      $('#loading-text').innerHTML = `No pude descargar los datos de tarkov.dev.<br><span class="muted">${esc(e.message)}</span><br><br><button class="btn primary" data-recargar>Reintentar</button>`;
+      $('#loading-text').innerHTML = TX`No pude descargar los datos de tarkov.dev.<br><span class="muted">${esc(e.message)}</span><br><br><button class="btn primary" data-recargar>Reintentar</button>`;
       overlay.querySelector('.spinner').classList.add('hidden');
       throw e;
     }
     overlay.classList.add('done');
     mapRenderedKey = null;
     TT.remote.publishData(TT.D);
-    $('#s-data-info').textContent = `Datos de tarkov.dev (${({ regular: 'PvP', pve: 'PvE', 'pvp-season': 'PvP Temporada' })[TT.settings.mode] || TT.settings.mode}) descargados el ${new Date(TT.D.time).toLocaleString()} · ${Object.keys(TT.D.tasks).length} misiones.`;
+    $('#s-data-info').textContent = TX`Datos de tarkov.dev (${({ regular: 'PvP', pve: 'PvE', 'pvp-season': TX('PvP Temporada') })[TT.settings.mode] || TT.settings.mode}) descargados el ${new Date(TT.D.time).toLocaleString(TX.local)} · ${Object.keys(TT.D.tasks).length} misiones.`;
   }
 
   function renderAll() {
@@ -167,13 +167,13 @@ window.TT = window.TT || {};
   }
   function llHeadHtml(key, g, leveled, all) {
     const tr = TT.D.traders[g.trader] || { name: '?', image: '' };
-    const title = !leveled ? 'Misiones' : g.ll ? `Nivel de lealtad ${g.ll}` : 'Salen al hacer otra misión';
-    const short = g.ll && L.traderLevel(g.trader) < g.ll ? `<span class="lh-n lock">🔒 Te falta llegar a nivel ${g.ll}</span>` : '';
+    const title = !leveled ? TX('Misiones') : g.ll ? TX`Nivel de lealtad ${g.ll}` : TX('Salen al hacer otra misión');
+    const short = g.ll && L.traderLevel(g.trader) < g.ll ? TX`<span class="lh-n lock">🔒 Te falta llegar a nivel ${g.ll}</span>` : '';
     const n = (k, one, many) => (g[k] ? `<span class="lh-n ${k}"><b>${g[k]}</b> ${g[k] === 1 ? one : many}</span>` : '');
-    return `<button class="ll-head" data-llfold="${key}" title="Plegar o desplegar">
+    return TX`<button class="ll-head" data-llfold="${key}" title="Plegar o desplegar">
       <span class="qr-chev">${llFolds()[key] ? '▸' : '▾'}</span>${all ? `<img src="${esc(tr.image)}" alt="" loading="lazy">` : ''}
       <span class="lh-t">${all ? `${esc(tr.name)} · ` : ''}${title}</span>${short}
-      <span class="lh-c">${n('active', 'activa', 'activas')}${n('available', 'sin activar', 'sin activar')}${n('locked', 'bloqueada', 'bloqueadas')}${n('failed', 'fallida', 'fallidas')}${n('completed', 'completada', 'completadas')}</span></button>`;
+      <span class="lh-c">${n('active', TX('activa'), TX('activas'))}${n('available', TX('sin activar'), TX('sin activar'))}${n('locked', TX('bloqueada'), TX('bloqueadas'))}${n('failed', TX('fallida'), TX('fallidas'))}${n('completed', TX('completada'), TX('completadas'))}</span></button>`;
   }
   function groupedQuestsHtml(list) {
     const f = TT.settings.questFilters;
@@ -192,13 +192,13 @@ window.TT = window.TT || {};
       groups.get(k).push(t);
     }
     return [...groups].map(([k, ts]) => llHeadHtml(k, counts[k], leveled.has(counts[k].trader), all)
-      + (llFolds()[k] ? '' : ts.map(questHtml).join('') || '<div class="ll-none">Ninguna con este filtro.</div>')).join('');
+      + (llFolds()[k] ? '' : ts.map(questHtml).join('') || TX('<div class="ll-none">Ninguna con este filtro.</div>'))).join('');
   }
   // Aviso de las que el juego todavía no ofrece: piden completar antes varias misiones del mismo nivel.
   function llPending(t, st) {
     const f = st === 'locked' && TT.lealtad.falta(t);
     if (!f) return '';
-    return `<span class="ll-need" title="Sale al completar ${f.need} misiones de nivel ${f.ll} de ${esc(traderOf(t).name)}. En Traktov llevas ${f.have}.">pide ${f.need} de nivel ${f.ll} · llevas ${f.have}</span>`;
+    return TX`<span class="ll-need" title="Sale al completar ${f.need} misiones de nivel ${f.ll} de ${esc(traderOf(t).name)}. En Traktov llevas ${f.have}.">pide ${f.need} de nivel ${f.ll} · llevas ${f.have}</span>`;
   }
 
   function renderTraders() {
@@ -211,13 +211,13 @@ window.TT = window.TT || {};
     const traders = Object.values(TT.D.traders).filter((t) => t.hasTasks).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
     const f = TT.settings.questFilters;
     $('#trader-list').innerHTML =
-      `<div class="trader ${f.trader === 'all' ? 'active' : ''}" data-trader="all"><div class="tn">Todos</div><div class="tc">${total}</div></div>` +
+      TX`<div class="trader ${f.trader === 'all' ? 'active' : ''}" data-trader="all"><div class="tn">Todos</div><div class="tc">${total}</div></div>` +
       traders.map((t) => `<div class="trader ${f.trader === t.id ? 'active' : ''}" data-trader="${t.id}">
         <img src="${esc(t.image)}" alt="" loading="lazy"><div class="tn">${esc(t.name)}</div><div class="tc">${counts[t.id] || 0}</div></div>`).join('');
   }
 
   function renderMapFilter() {
-    const opts = [`<option value="all">Todos los mapas</option>`].concat(
+    const opts = [TX`<option value="all">Todos los mapas</option>`].concat(
       TT.D.mapConfigs.map((c) => `<option value="${c.key}">${esc(configName(c))}</option>`));
     $('#f-map').innerHTML = opts.join('');
     $('#f-map').value = TT.settings.questFilters.map;
@@ -239,8 +239,8 @@ window.TT = window.TT || {};
     const done = L.objectiveDone(o.id);
     const tags = [];
     if (o.fir) tags.push('<span class="tag fir">FIR</span>');
-    if (o.optional) tags.push('<span class="tag opt">opcional</span>');
-    if ((o.zones && o.zones.length) || (o.locs && o.locs.length)) tags.push(`<span class="tag loc" data-locate="${o.id}" title="Ver en el mapa">📍 mapa</span>`);
+    if (o.optional) tags.push(TX('<span class="tag opt">opcional</span>'));
+    if ((o.zones && o.zones.length) || (o.locs && o.locs.length)) tags.push(TX`<span class="tag loc" data-locate="${o.id}" title="Ver en el mapa">📍 mapa</span>`);
     let items = '';
     const ids = o.items && o.items.length <= 6 ? o.items : o.markerItem ? [o.markerItem] : [];
     if (ids.length) items = `<div class="oitems">${ids.map((id) => `<img src="${esc(itemIcon(id))}" title="${esc(itemName(id))}" alt="" loading="lazy">`).join('')}</div>`;
@@ -253,13 +253,13 @@ window.TT = window.TT || {};
 
   function questActions(t, st) {
     const acts = [];
-    if (st === 'available' || st === 'locked') acts.push(`<button class="btn small" data-act="active">Aceptar</button>`);
-    if (st !== 'completed' && st !== 'failed') acts.push(`<button class="btn small primary" data-act="completed">Completar</button>`);
-    if (st === 'active') acts.push(`<button class="btn small" data-act="failed">Fallar</button><button class="btn small" data-act="" title="Quitar de activas">Quitar</button>`);
-    if (st === 'completed' || st === 'failed') acts.push(`<button class="btn small" data-act="">Deshacer</button>`);
-    if (st !== 'completed' && t.objectives.some((o) => L.objectiveDone(o.id))) acts.push(`<button class="btn small" data-reset="${t.id}" title="Desmarcar todos sus objetivos (por ejemplo, si el juego reinició la misión al no hacerla en una sola incursión)">↺</button>`);
-    if (hasLocation(t)) acts.push(`<button class="btn small" data-showmap="1" title="Ver en mapa">🗺</button>`);
-    if (t.wiki) acts.push(`<button class="btn small" data-ref="1" title="Imágenes de referencia">📷</button>`);
+    if (st === 'available' || st === 'locked') acts.push(TX`<button class="btn small" data-act="active">Aceptar</button>`);
+    if (st !== 'completed' && st !== 'failed') acts.push(TX`<button class="btn small primary" data-act="completed">Completar</button>`);
+    if (st === 'active') acts.push(TX`<button class="btn small" data-act="failed">Fallar</button><button class="btn small" data-act="" title="Quitar de activas">Quitar</button>`);
+    if (st === 'completed' || st === 'failed') acts.push(TX`<button class="btn small" data-act="">Deshacer</button>`);
+    if (st !== 'completed' && t.objectives.some((o) => L.objectiveDone(o.id))) acts.push(TX`<button class="btn small" data-reset="${t.id}" title="Desmarcar todos sus objetivos (por ejemplo, si el juego reinició la misión al no hacerla en una sola incursión)">↺</button>`);
+    if (hasLocation(t)) acts.push(TX`<button class="btn small" data-showmap="1" title="Ver en mapa">🗺</button>`);
+    if (t.wiki) acts.push(TX`<button class="btn small" data-ref="1" title="Imágenes de referencia">📷</button>`);
     return acts.join('');
   }
 
@@ -272,15 +272,15 @@ window.TT = window.TT || {};
     let req = '';
     if (st === 'locked') {
       const reasons = L.lockReasons(t);
-      if (reasons.length) req = `<div class="q-req">Requiere: ${reasons.map(esc).join(', ')}</div>`;
+      if (reasons.length) req = TX`<div class="q-req">Requiere: ${reasons.map(esc).join(', ')}</div>`;
     }
-    return `<div class="qrow st-${st} ${open ? 'open' : ''}" id="q-${t.id}" data-task="${t.id}">
+    return TX`<div class="qrow st-${st} ${open ? 'open' : ''}" id="q-${t.id}" data-task="${t.id}">
       <div class="qr-main" data-expand="1">
         <span class="qr-chev">${open ? '▾' : '▸'}</span>
         <img src="${esc(tr.image)}" alt="" loading="lazy">
         <span class="qr-name">${goalBadge(t)}${esc(t.name)}${t.kappa ? ' <span class="badge kappa">K</span>' : ''}${t.lightkeeper ? ' <span class="badge lk">LK</span>' : ''}${llPending(t, st)}</span>
         <span class="qr-col">${esc(tr.name)}</span>
-        <span class="qr-col">${t.map ? esc(mapName(t.map)) : '<span class="muted">Varios</span>'}</span>
+        <span class="qr-col">${t.map ? esc(mapName(t.map)) : TX('<span class="muted">Varios</span>')}</span>
         <span class="qr-col qr-num">Nv ${t.minLevel || 1}</span>
         <span class="qr-col qr-num">${done}/${t.objectives.length}</span>
         <span class="pill ${st}">${L.STATUS_LABEL[st]}</span>
@@ -299,7 +299,7 @@ window.TT = window.TT || {};
     const tr = traderOf(t);
     const badges = [];
     if (t.map) badges.push(`<span class="badge">${esc(mapName(t.map))}</span>`);
-    badges.push(`<span class="badge">Nv ${t.minLevel || 1}</span>`);
+    badges.push(TX`<span class="badge">Nv ${t.minLevel || 1}</span>`);
     if (t.kappa) badges.push('<span class="badge kappa">Kappa</span>');
     if (t.lightkeeper) badges.push('<span class="badge lk">Lightkeeper</span>');
     if (goalSet.has(t.id)) badges.unshift(goalBadge(t, true));
@@ -308,20 +308,20 @@ window.TT = window.TT || {};
     let req = '';
     if (st === 'locked') {
       const reasons = L.lockReasons(t);
-      if (reasons.length) req = `<div class="q-req">Requiere: ${t.prereqs.filter((r) => TT.D.tasks[r.task]).map((r) => `<a data-goto="${r.task}">${esc(TT.D.tasks[r.task].name)}</a>`).join(', ')}${t.minLevel > TT.progress.level ? ` · nivel ${t.minLevel}` : ''}</div>`;
+      if (reasons.length) req = TX`<div class="q-req">Requiere: ${t.prereqs.filter((r) => TT.D.tasks[r.task]).map((r) => `<a data-goto="${r.task}">${esc(TT.D.tasks[r.task].name)}</a>`).join(', ')}${t.minLevel > TT.progress.level ? TX` · nivel ${t.minLevel}` : ''}</div>`;
     }
     if (t.neededKeys.length) {
       const keys = t.neededKeys.flatMap((nk) => nk.keys).map(itemName);
-      req += `<div class="q-req">🔑 Llaves: ${esc(keys.join(', '))}</div>`;
+      req += TX`<div class="q-req">🔑 Llaves: ${esc(keys.join(', '))}</div>`;
     }
     const acts = [];
-    if (st === 'available' || st === 'locked') acts.push(`<button class="btn small" data-act="active">Aceptar</button>`);
-    if (st !== 'completed' && st !== 'failed') acts.push(`<button class="btn small primary" data-act="completed">Completar</button>`);
-    if (st === 'active') acts.push(`<button class="btn small" data-act="failed">Fallar</button><button class="btn small" data-act="">Quitar de activas</button>`);
-    if (st === 'completed' || st === 'failed') acts.push(`<button class="btn small" data-act="">Deshacer</button>`);
-    if (st !== 'completed' && t.objectives.some((o) => L.objectiveDone(o.id))) acts.push(`<button class="btn small" data-reset="${t.id}" title="Desmarcar todos sus objetivos (por ejemplo, si el juego reinició la misión al no hacerla en una sola incursión)">↺ Reiniciar objetivos</button>`);
-    if (hasLocation(t)) acts.push(`<button class="btn small" data-showmap="1">🗺 Ver en mapa</button>`);
-    if (t.wiki) acts.push(`<button class="btn small" data-ref="1">📷 Imágenes</button>`);
+    if (st === 'available' || st === 'locked') acts.push(TX`<button class="btn small" data-act="active">Aceptar</button>`);
+    if (st !== 'completed' && st !== 'failed') acts.push(TX`<button class="btn small primary" data-act="completed">Completar</button>`);
+    if (st === 'active') acts.push(TX`<button class="btn small" data-act="failed">Fallar</button><button class="btn small" data-act="">Quitar de activas</button>`);
+    if (st === 'completed' || st === 'failed') acts.push(TX`<button class="btn small" data-act="">Deshacer</button>`);
+    if (st !== 'completed' && t.objectives.some((o) => L.objectiveDone(o.id))) acts.push(TX`<button class="btn small" data-reset="${t.id}" title="Desmarcar todos sus objetivos (por ejemplo, si el juego reinició la misión al no hacerla en una sola incursión)">↺ Reiniciar objetivos</button>`);
+    if (hasLocation(t)) acts.push(TX`<button class="btn small" data-showmap="1">🗺 Ver en mapa</button>`);
+    if (t.wiki) acts.push(TX`<button class="btn small" data-ref="1">📷 Imágenes</button>`);
     if (t.wiki) acts.push(`<a class="btn small" href="${esc(t.wiki)}" target="_blank" rel="noopener">Wiki</a>`);
     return `<article class="quest st-${st}" id="q-${t.id}" data-task="${t.id}">
       <div class="q-head"><img src="${esc(tr.image)}" alt="" loading="lazy">
@@ -338,7 +338,7 @@ window.TT = window.TT || {};
   let storyLoading = false;
   const storyDone = (title, key) => !!((TT.progress.story || {})[title] || {})[key];
   // Pasos de Historia en español (js/storyes.js); al pasar el mouse se ve el original en inglés.
-  const stT = (text) => (TT.storyES ? TT.storyES.t(text) : text);
+  const stT = (text) => (TT.storyES && !TX.en ? TT.storyES.t(text) : text);
   // Marca o desmarca un paso de Historia (no guarda: quien llama hace TT.saveProgress()).
   // Al marcar: los capítulos van en orden, así que también se marcan los anteriores y sus subpasos.
   // Los opcionales no se tocan (pudo saltárselos). Con rutas (The Ticket): solo los de la misma ruta y
@@ -378,8 +378,8 @@ window.TT = window.TT || {};
         // Clic en el título: pliega o despliega la ruta. Las rutas que el jugador no tomó parten plegadas.
         const folded = routeFolded(ch, o);
         const n = TT.story.countSteps(o.sub);
-        return `<li class="st-route ${o.cond ? 'cond' : ''} ${folded ? 'folded' : ''}"><button class="st-route-t" data-sroute="${esc(o.key)}" data-schap="${esc(ch.title)}" title="${esc(o.text)} · Clic para ${folded ? 'desplegar' : 'plegar'}">
-          <span class="chev">${folded ? '▸' : '▾'}</span>${o.cond ? '⑂ ' : ''}${esc(stT(o.text))}${folded ? `<span class="st-route-n">${n} pasos</span>` : ''}</button>${folded ? '' : storyObjHtml(ch, o.sub)}</li>`;
+        return TX`<li class="st-route ${o.cond ? 'cond' : ''} ${folded ? 'folded' : ''}"><button class="st-route-t" data-sroute="${esc(o.key)}" data-schap="${esc(ch.title)}" title="${esc(o.text)} · Clic para ${folded ? TX('desplegar') : TX('plegar')}">
+          <span class="chev">${folded ? '▸' : '▾'}</span>${o.cond ? '⑂ ' : ''}${esc(stT(o.text))}${folded ? TX`<span class="st-route-n">${n} pasos</span>` : ''}</button>${folded ? '' : storyObjHtml(ch, o.sub)}</li>`;
       })()
       : `<li class="${storyDone(ch.title, o.key) ? 'done' : ''} ${o.optional ? 'opt' : ''}">
       <label title="${esc(o.text)}"><input type="checkbox" data-story="${esc(ch.title)}" data-skey="${o.key}" ${storyDone(ch.title, o.key) ? 'checked' : ''}><span>${esc(stT(o.text))}</span></label>
@@ -402,11 +402,11 @@ window.TT = window.TT || {};
       ${ch.banner ? `<div class="sc-banner" style="background-image:url('${esc(ch.banner)}')"></div>` : ''}
       <div class="sc-head" data-stoggle="${esc(ch.title)}"><span class="chev">${open ? '▾' : '▸'}</span><h3>${esc(ch.name)}</h3>
         <span class="sc-prog"><span class="sc-bar"><i style="width:${pct}%"></i></span>${done}/${total}</span></div>
-      ${open ? `<div class="sc-body">
+      ${open ? TX`<div class="sc-body">
         ${ch.description ? `<p class="sc-desc">${esc(ch.description)}</p>` : ''}
         ${ch.requirements ? `<p class="muted small" title="${esc(ch.requirements)}">${esc(stT(ch.requirements))}</p>` : ''}
         <h4>Objetivos</h4>${storyObjHtml(ch, ch.objectives)}
-        ${ch.guide.length ? `<h4>Guía paso a paso</h4>${ch.guide.map((g) => `<details class="sc-step"><summary title="${esc(g.title)}">${esc(stT(g.title))}${g.images.length ? ` <span class="muted small">· ${g.images.length} ${g.images.length > 1 ? 'imágenes' : 'imagen'}</span>` : ''}</summary>
+        ${ch.guide.length ? TX`<h4>Guía paso a paso</h4>${ch.guide.map((g) => `<details class="sc-step"><summary title="${esc(g.title)}">${esc(stT(g.title))}${g.images.length ? ` <span class="muted small">· ${g.images.length} ${g.images.length > 1 ? TX('imágenes') : TX('imagen')}</span>` : ''}</summary>
           ${g.text.map((t) => `<p>${esc(t)}</p>`).join('')}
           ${g.images.length ? `<div class="ref-grid">${g.images.map((im) => `<figure><div class="img-load"><img src="${esc(im.src)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
         </details>`).join('')}` : ''}
@@ -420,19 +420,19 @@ window.TT = window.TT || {};
     if (!storyChapters || force) {
       if (storyLoading) return;
       storyLoading = true;
-      $('#quest-list').innerHTML = '<div class="empty">Cargando la Historia desde la wiki…</div>';
+      $('#quest-list').innerHTML = TX('<div class="empty">Cargando la Historia desde la wiki…</div>');
       try {
         storyChapters = await TT.story.load({ force, onStatus: (m) => { if (TT.settings.questKind === 'story') $('#quest-list').innerHTML = `<div class="empty">${esc(m)}</div>`; } });
       } catch (e) {
-        $('#quest-list').innerHTML = `<div class="empty">No pude leer la wiki: ${esc(e.message)}</div>`;
+        $('#quest-list').innerHTML = TX`<div class="empty">No pude leer la wiki: ${esc(e.message)}</div>`;
         storyLoading = false;
         return;
       }
       storyLoading = false;
       if (TT.settings.questKind !== 'story') return;
     }
-    $('#quest-count').textContent = `${storyChapters.length} capítulos`;
-    $('#quest-list').innerHTML = `<div class="story-note muted small">Los capítulos vienen de la wiki: cada paso trae su guía con imágenes (los textos largos están en inglés). Marca los pasos a mano; los que tienen lugar aparecen en el mapa. <button class="btn small" data-story-refresh>Actualizar desde la wiki</button></div>
+    $('#quest-count').textContent = TX`${storyChapters.length} capítulos`;
+    $('#quest-list').innerHTML = TX`<div class="story-note muted small">Los capítulos vienen de la wiki: cada paso trae su guía con imágenes (los textos largos están en inglés). Marca los pasos a mano; los que tienen lugar aparecen en el mapa. <button class="btn small" data-story-refresh>Actualizar desde la wiki</button></div>
       ${storyChapters.map(storyCardHtml).join('')}`;
   }
 
@@ -442,7 +442,7 @@ window.TT = window.TT || {};
     const st = L.taskStatus(t);
     const tr = traderOf(t);
     const done = t.objectives.filter((o) => L.objectiveDone(o.id)).length;
-    return `<button class="tnode st-${st} ${matches(t) ? '' : 'dim'} ${ext ? 'ext' : ''}" id="tn-${t.id}" data-tnode="${t.id}" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px"
+    return TX`<button class="tnode st-${st} ${matches(t) ? '' : 'dim'} ${ext ? 'ext' : ''}" id="tn-${t.id}" data-tnode="${t.id}" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px"
       title="${esc(t.name)} · ${esc(tr.name)} · ${L.STATUS_LABEL[st]}">
       <img class="tn-tr" src="${esc(tr.image)}" alt="">
       <span class="tn-body"><span class="tn-name">${esc(t.name)}${t.kappa ? ' <b class="tn-k">K</b>' : ''}</span>
@@ -480,16 +480,16 @@ window.TT = window.TT || {};
     const looseHtml = loose.map((t, i) => treeNodeHtml(t, { x: 16 + (i % cols) * 256, y: 34 + Math.floor(i / cols) * 54, w: 240, h: 46 }, matches, false)).join('');
     const looseH = loose.length ? 50 + Math.ceil(loose.length / cols) * 54 : 0;
     const total = own.size;
-    const trName = f.trader === 'all' ? 'Todos los vendedores' : (TT.D.traders[f.trader] || {}).name;
-    $('#quest-count').textContent = `${total} misiones`;
+    const trName = f.trader === 'all' ? TX('Todos los vendedores') : (TT.D.traders[f.trader] || {}).name;
+    $('#quest-count').textContent = TX`${total} misiones`;
     const keepView = renderQuestTree.lastKey === f.trader && treeView.k;
     renderQuestTree.lastKey = f.trader;
-    $('#quest-list').innerHTML = `<div class="tree-legend"><span><i class="dotst available"></i>Disponible</span><span><i class="dotst active"></i>Activa</span><span><i class="dotst locked"></i>Bloqueada</span><span><i class="dotst completed"></i>Completada</span><span class="tl-ext">Borde punteado = misión previa de otro vendedor</span>
+    $('#quest-list').innerHTML = TX`<div class="tree-legend"><span><i class="dotst available"></i>Disponible</span><span><i class="dotst active"></i>Activa</span><span><i class="dotst locked"></i>Bloqueada</span><span><i class="dotst completed"></i>Completada</span><span class="tl-ext">Borde punteado = misión previa de otro vendedor</span>
       <span class="muted">Arrastra para moverte, rueda para acercar, clic para ver la misión.</span></div>
       <div class="tree-viewport" id="tree-vp"><div class="tree-world" id="tree-world">
         <h3 class="tree-title">${f.trader !== 'all' ? `<img src="${esc((TT.D.traders[f.trader] || {}).image)}" alt="">` : ''}${esc(trName)} · cadenas de misiones</h3>
         <div class="tree-canvas" style="width:${Math.max(g.width, 300)}px;height:${g.height}px">${svg}${nodes}</div>
-        ${loose.length ? `<h3 class="tree-title">Sin cadena <span class="muted">(se desbloquean solo por nivel y no desbloquean otras)</span></h3>
+        ${loose.length ? TX`<h3 class="tree-title">Sin cadena <span class="muted">(se desbloquean solo por nivel y no desbloquean otras)</span></h3>
           <div class="tree-canvas" style="width:${16 + cols * 256}px;height:${looseH}px">${looseHtml}</div>` : ''}
       </div>
         <div class="tree-ctrls"><button data-tz="in" title="Acercar">+</button><button data-tz="out" title="Alejar">−</button><button data-tz="fit" title="Centrar y ver todo">⌖ Centrar</button></div></div>`;
@@ -590,9 +590,9 @@ window.TT = window.TT || {};
     if (view === 'tree') return renderQuestTree();
     const list = filteredTasks();
     const asList = view === 'list';
-    $('#quest-count').textContent = `${list.length} misiones`;
-    const head = asList && list.length ? `<div class="qrow qr-header"><div class="qr-main"><span class="qr-chev"></span><span class="qr-img"></span><span class="qr-name">Misión</span><span class="qr-col">Comerciante</span><span class="qr-col">Mapa</span><span class="qr-col qr-num">Nivel</span><span class="qr-col qr-num">Obj.</span><span class="pill">Estado</span><span class="qr-acts"></span></div></div>` : '';
-    $('#quest-list').innerHTML = head + groupedQuestsHtml(list) || '<div class="empty">No hay misiones con estos filtros.</div>';
+    $('#quest-count').textContent = TX`${list.length} misiones`;
+    const head = asList && list.length ? TX`<div class="qrow qr-header"><div class="qr-main"><span class="qr-chev"></span><span class="qr-img"></span><span class="qr-name">Misión</span><span class="qr-col">Comerciante</span><span class="qr-col">Mapa</span><span class="qr-col qr-num">Nivel</span><span class="qr-col qr-num">Obj.</span><span class="pill">Estado</span><span class="qr-acts"></span></div></div>` : '';
+    $('#quest-list').innerHTML = head + groupedQuestsHtml(list) || TX('<div class="empty">No hay misiones con estos filtros.</div>');
   }
 
   function refreshQuestCard(taskId) {
@@ -667,7 +667,7 @@ window.TT = window.TT || {};
       if (!t) return;
       const chapter = storyChapters.find((c) => c.title === t);
       const extra = setStoryStep(chapter || { title: t, objectives: [] }, e.target.dataset.skey, e.target.checked);
-      if (extra) toast(`También marqué ${extra} paso${extra > 1 ? 's' : ''} anterior${extra > 1 ? 'es' : ''} de este capítulo.`);
+      if (extra) toast(TX`También marqué ${extra} paso${extra > 1 ? 's' : ''} anterior${extra > 1 ? 'es' : ''} de este capítulo.`);
       TT.saveProgress();
       const card = e.target.closest('[data-chapter]');
       if (card && chapter) card.outerHTML = storyCardHtml(chapter);
@@ -732,7 +732,7 @@ window.TT = window.TT || {};
       const act = e.target.closest('[data-act]');
       if (act) {
         const cascaded = L.setTaskStatus(taskId, act.dataset.act || null);
-        if (cascaded) toast(`También marqué ${cascaded} misiones previas como completadas.`);
+        if (cascaded) toast(TX`También marqué ${cascaded} misiones previas como completadas.`);
         afterProgressChange();
         refreshQuestCard(taskId);
       }
@@ -781,7 +781,7 @@ window.TT = window.TT || {};
   function goalBadge(t, long) {
     const why = goalSet.get(t.id);
     if (!why) return '';
-    return `<span class="badge goal" title="Necesaria para: ${esc(why.join(', '))}">🎯${long ? ' Objetivo' : ''}</span>${long ? '' : ' '}`;
+    return TX`<span class="badge goal" title="Necesaria para: ${esc(why.join(', '))}">🎯${long ? TX(' Objetivo') : ''}</span>${long ? '' : ' '}`;
   }
 
   // Estado de un capítulo de Historia (los capítulos se leen de la wiki la primera vez).
@@ -804,26 +804,26 @@ window.TT = window.TT || {};
     const parts = [];
     if (g.ending) {
       const c = TT.goals.choice();
-      parts.push(`<div class="gc-choice"><span class="muted small">¿Qué haces con el maletín blindado de «Falling Skies»?</span>
-        <div class="seg">${[['', 'Aún no decido'], ['kept', 'Me lo quedo'], ['gave', 'Se lo doy a Prapor']].map(([v, l]) => `<button data-case="${v}" class="${c === v ? 'active' : ''}">${l}</button>`).join('')}</div></div>`);
+      parts.push(TX`<div class="gc-choice"><span class="muted small">¿Qué haces con el maletín blindado de «Falling Skies»?</span>
+        <div class="seg">${[['', TX('Aún no decido')], ['kept', TX('Me lo quedo')], ['gave', TX('Se lo doy a Prapor')]].map(([v, l]) => `<button data-case="${v}" class="${c === v ? 'active' : ''}">${l}</button>`).join('')}</div></div>`);
     }
     if (g.now.length) {
       const chips = g.now.slice(0, 10).map((p) => {
         const t = TT.D.tasks[p.id];
         const tr = traderOf(t);
         const act = TT.progress.tasks[p.id] === 'active';
-        return `<button class="gc-q ${act ? 'active' : ''}" data-goto="${p.id}" title="${esc(tr.name)} · Nv ${t.minLevel || 1}${act ? ' · activa' : ''}${p.unblocks ? ` · abre ${p.unblocks} misiones más del camino` : ''}">
+        return TX`<button class="gc-q ${act ? 'active' : ''}" data-goto="${p.id}" title="${esc(tr.name)} · Nv ${t.minLevel || 1}${act ? TX(' · activa') : ''}${p.unblocks ? TX` · abre ${p.unblocks} misiones más del camino` : ''}">
           <img src="${esc(tr.image)}" alt="" loading="lazy"><span>${esc(t.name)}</span>${p.unblocks ? `<small>+${p.unblocks}</small>` : ''}</button>`;
       }).join('');
-      parts.push(`<div class="gc-sec"><h5>Haz primero <span class="muted small">(las que puedes hacer ya; +N = cuántas del camino abre)</span></h5>
-        <div class="gc-qs">${chips}${g.now.length > 10 ? `<button class="btn small" data-goal-filter="1">y ${g.now.length - 10} más…</button>` : ''}</div></div>`);
+      parts.push(TX`<div class="gc-sec"><h5>Haz primero <span class="muted small">(las que puedes hacer ya; +N = cuántas del camino abre)</span></h5>
+        <div class="gc-qs">${chips}${g.now.length > 10 ? TX`<button class="btn small" data-goal-filter="1">y ${g.now.length - 10} más…</button>` : ''}</div></div>`);
     }
     const miss = [];
-    if (g.level.need > g.level.have) miss.push(`<li>Nivel <b>${g.level.need}</b> <span class="muted">(tienes ${g.level.have})</span></li>`);
+    if (g.level.need > g.level.have) miss.push(TX`<li>Nivel <b>${g.level.need}</b> <span class="muted">(tienes ${g.level.have})</span></li>`);
     const ll = g.traders.filter((x) => x.need > x.have);
-    if (ll.length) miss.push(`<li>Lealtad: ${ll.map((x) => `<b>${esc(TT.D.traders[x.id].name)} LL${x.need}</b> <span class="muted">(tienes LL${x.have})</span>`).join(' · ')}</li>`);
+    if (ll.length) miss.push(TX`<li>Lealtad: ${ll.map((x) => TX`<b>${esc(TT.D.traders[x.id].name)} LL${x.need}</b> <span class="muted">(tienes LL${x.have})</span>`).join(' · ')}</li>`);
     const soon = [...g.ids].map((id) => TT.D.tasks[id]).filter((t) => L.taskStatus(t) === 'locked' && t.prereqs.every(L.prereqMet));
-    if (soon.length) miss.push(`<li>Se abren al subir de nivel o lealtad: ${soon.slice(0, 5).map((t) => `<a data-goto="${t.id}">${esc(t.name)}</a> <span class="muted">(${esc(L.lockReasons(t).join(', '))})</span>`).join(' · ')}${soon.length > 5 ? ` y ${soon.length - 5} más` : ''}</li>`);
+    if (soon.length) miss.push(TX`<li>Se abren al subir de nivel o lealtad: ${soon.slice(0, 5).map((t) => `<a data-goto="${t.id}">${esc(t.name)}</a> <span class="muted">(${esc(L.lockReasons(t).join(', '))})</span>`).join(' · ')}${soon.length > 5 ? TX` y ${soon.length - 5} más` : ''}</li>`);
     const build = g.build || [];
     if (build.length) {
       // Un chip por módulo, con los niveles que faltan ("Generador 1–3"), en orden de construcción.
@@ -834,28 +834,28 @@ window.TT = window.TT || {};
         x.ready = x.ready || b.ready; x.optional = x.optional && b.optional;
         by.set(b.station.id, x);
       }
-      miss.push(`<li>Hideout <span class="muted small">(según lo que marcaste en la pestaña Hideout)</span>: ${[...by.values()].map((x) => `<span class="gc-chip ${x.ready ? 'ready' : ''} ${x.optional ? 'opt' : ''}" title="${x.ready ? 'Ya puedes construir el siguiente nivel' : 'Primero lo que pide antes'}${x.optional ? ' · opcional' : ''}">${esc(x.name)} ${x.from === x.to ? x.from : `${x.from}–${x.to}`}${x.optional ? ' (opcional)' : ''}</span>`).join('')}</li>`);
+      miss.push(TX`<li>Hideout <span class="muted small">(según lo que marcaste en la pestaña Hideout)</span>: ${[...by.values()].map((x) => `<span class="gc-chip ${x.ready ? 'ready' : ''} ${x.optional ? 'opt' : ''}" title="${x.ready ? TX('Ya puedes construir el siguiente nivel') : TX('Primero lo que pide antes')}${x.optional ? TX(' · opcional') : ''}">${esc(x.name)} ${x.from === x.to ? x.from : `${x.from}–${x.to}`}${x.optional ? TX(' (opcional)') : ''}</span>`).join('')}</li>`);
     }
     if (g.story && g.story.length) {
-      miss.push(`<li>Historia: ${g.story.map((s) => { const st = chapterState(s); return `<span class="gc-chip story ${st || ''}" data-story-open="1" title="Ver en 📖 Historia">${st === 'done' ? '✓' : st === 'part' ? '◐' : '○'} ${esc(s)}</span>`; }).join('')}</li>`);
+      miss.push(TX`<li>Historia: ${g.story.map((s) => { const st = chapterState(s); return TX`<span class="gc-chip story ${st || ''}" data-story-open="1" title="Ver en 📖 Historia">${st === 'done' ? '✓' : st === 'part' ? '◐' : '○'} ${esc(s)}</span>`; }).join('')}</li>`);
     }
     for (const o of g.optTargets || []) {
       const t = TT.D.tasks[o.id];
-      if (t && TT.progress.tasks[o.id] !== 'completed') miss.push(`<li class="muted">Opcional: <a data-goto="${t.id}">${esc(t.name)}</a> (${esc(o.why)})</li>`);
+      if (t && TT.progress.tasks[o.id] !== 'completed') miss.push(TX`<li class="muted">Opcional: <a data-goto="${t.id}">${esc(t.name)}</a> (${esc(o.why)})</li>`);
     }
     const locked = g.ids.size - g.now.length - soon.length;
-    if (locked > 0) miss.push(`<li class="muted">${locked} misiones más del camino se irán abriendo al terminar las de arriba. <a data-goal-filter="1">Ver todas</a></li>`);
-    if (miss.length) parts.push(`<div class="gc-sec"><h5>Te falta</h5><ul class="gc-miss">${miss.join('')}</ul></div>`);
-    if (!g.now.length && !miss.length) parts.push('<div class="gc-ok">✓ Ya tienes todo lo que Traktov puede comprobar para este objetivo.</div>');
+    if (locked > 0) miss.push(TX`<li class="muted">${locked} misiones más del camino se irán abriendo al terminar las de arriba. <a data-goal-filter="1">Ver todas</a></li>`);
+    if (miss.length) parts.push(TX`<div class="gc-sec"><h5>Te falta</h5><ul class="gc-miss">${miss.join('')}</ul></div>`);
+    if (!g.now.length && !miss.length) parts.push(TX('<div class="gc-ok">✓ Ya tienes todo lo que Traktov puede comprobar para este objetivo.</div>'));
     if (g.notes) parts.push(`<ul class="gc-miss gc-notes">${g.notes.map((n) => `<li>${esc(n.t)}</li>`).join('')}</ul>`);
     if (g.steps) {
-      parts.push(`<details class="gc-steps"><summary>Paso a paso del final</summary><ol>${g.steps.map((s) => `<li>${s.cond ? `<span class="tag opt">${s.cond === 'gave' ? 'si se lo das a Prapor' : 'si te lo quedas'}</span> ` : ''}${esc(s.t)}</li>`).join('')}</ol>
+      parts.push(TX`<details class="gc-steps"><summary>Paso a paso del final</summary><ol>${g.steps.map((s) => `<li>${s.cond ? `<span class="tag opt">${s.cond === 'gave' ? TX('si se lo das a Prapor') : TX('si te lo quedas')}</span> ` : ''}${esc(s.t)}</li>`).join('')}</ol>
         <div class="muted small">Resumen del capítulo «The Ticket» de la wiki. Las decisiones son definitivas. Marca tu avance en 📖 Historia.</div></details>`);
     }
-    return `<article class="goal-card" data-goal="${esc(g.key)}">
+    return TX`<article class="goal-card" data-goal="${esc(g.key)}">
       <div class="gc-head"><span class="gc-icon">${g.icon}</span>
         <div class="gc-tt"><div class="gc-title">${esc(g.title)}</div><div class="muted small">${esc(g.sub)}</div></div>
-        <div class="gc-prog" title="Misiones del camino terminadas">${g.total ? `<div class="gc-bar"><i style="width:${pct}%"></i></div><span>${g.done}/${g.total} misiones</span>` : '<span>no pide misiones normales</span>'}</div>
+        <div class="gc-prog" title="Misiones del camino terminadas">${g.total ? TX`<div class="gc-bar"><i style="width:${pct}%"></i></div><span>${g.done}/${g.total} misiones</span>` : TX('<span>no pide misiones normales</span>')}</div>
         <button class="btn small" data-goal-rm="${esc(g.key)}" title="Quitar este objetivo">✕</button></div>
       ${parts.join('')}
     </article>`;
@@ -865,16 +865,16 @@ window.TT = window.TT || {};
     computeGoals();
     const open = !$('#goal-panel').classList.contains('hidden');
     $('#goal-toggle').classList.toggle('active', open);
-    $('#goal-toggle').textContent = goalComps.length ? `🎯 Objetivos (${goalComps.length})` : '🎯 Objetivo';
+    $('#goal-toggle').textContent = goalComps.length ? TX`🎯 Objetivos (${goalComps.length})` : TX('🎯 Objetivo');
     if (open) {
       const q = $('#goal-input').value;
       const chosen = new Set(TT.goals.list());
       const res = TT.goals.search(q);
-      $('#goal-results').innerHTML = (q.trim() ? '' : '<div class="muted small">Sugerencias (o escribe, por ejemplo: «Jaeger», «M4A1», «Granja de Bitcoins», el nombre de una misión…):</div>')
+      $('#goal-results').innerHTML = (q.trim() ? '' : TX('<div class="muted small">Sugerencias (o escribe, por ejemplo: «Jaeger», «M4A1», «Granja de Bitcoins», el nombre de una misión…):</div>'))
         + (res.length ? res.map((r) => `<div class="qa-row">${r.item && itemIcon(r.item) ? `<img src="${esc(itemIcon(r.item))}" alt="" loading="lazy">` : `<span class="gr-icon">${r.icon}</span>`}
           <span class="qa-name">${esc(r.title)}</span><span class="muted small gr-sub">${esc(r.kind)} · ${esc(r.sub)}</span>
-          ${chosen.has(r.key) ? '<span class="pill completed">Elegido</span>' : `<button class="btn small primary" data-goal-add="${esc(r.key)}">Elegir</button>`}</div>`).join('')
-          : '<div class="muted small pad-s">Nada con ese nombre.</div>');
+          ${chosen.has(r.key) ? TX('<span class="pill completed">Elegido</span>') : TX`<button class="btn small primary" data-goal-add="${esc(r.key)}">Elegir</button>`}</div>`).join('')
+          : TX('<div class="muted small pad-s">Nada con ese nombre.</div>'));
       $('#goal-list').innerHTML = goalComps.map(goalCardHtml).join('');
     }
     const bar = $('#goal-bar');
@@ -884,8 +884,8 @@ window.TT = window.TT || {};
       const now = [];
       for (const g of goalComps) for (const p of g.now) if (!now.some((x) => x.id === p.id)) now.push(p);
       now.sort((a, b) => (TT.progress.tasks[b.id] === 'active') - (TT.progress.tasks[a.id] === 'active') || b.unblocks - a.unblocks);
-      bar.innerHTML = `${goalComps.map((g) => `<button class="gb-goal" data-goal-open="1" title="${esc(g.sub)}">${g.icon} ${esc(g.title)} <b>${g.done}/${g.total}</b></button>`).join('')}
-        ${now.length ? `<span class="muted small">Haz primero:</span>${now.slice(0, 4).map((p) => `<a class="gb-q" data-goto="${p.id}">${esc(TT.D.tasks[p.id].name)}</a>`).join('')}` : ''}
+      bar.innerHTML = TX`${goalComps.map((g) => `<button class="gb-goal" data-goal-open="1" title="${esc(g.sub)}">${g.icon} ${esc(g.title)} <b>${g.done}/${g.total}</b></button>`).join('')}
+        ${now.length ? TX`<span class="muted small">Haz primero:</span>${now.slice(0, 4).map((p) => `<a class="gb-q" data-goto="${p.id}">${esc(TT.D.tasks[p.id].name)}</a>`).join('')}` : ''}
         <button class="btn small" data-goal-open="1">Ver detalle</button>`;
     }
   }
@@ -907,7 +907,7 @@ window.TT = window.TT || {};
         TT.goals.add(add.dataset.goalAdd);
         $('#goal-input').value = '';
         const g = TT.goals.compute(add.dataset.goalAdd);
-        toast(g ? `Objetivo: ${g.title}. Te marqué con 🎯 las ${g.ids.size} misiones que te faltan para llegar.` : 'Objetivo agregado.');
+        toast(g ? TX`Objetivo: ${g.title}. Te marqué con 🎯 las ${g.ids.size} misiones que te faltan para llegar.` : TX('Objetivo agregado.'));
         return renderQuests();
       }
       const rm = e.target.closest('[data-goal-rm]');
@@ -942,22 +942,22 @@ window.TT = window.TT || {};
         const st = L.taskStatus(t);
         const tr = traderOf(t);
         const btn = st === 'active'
-          ? `<button class="btn small" data-qa="" data-task="${t.id}" title="Quitar de activas">Quitar</button>`
-          : `<button class="btn small primary" data-qa="active" data-task="${t.id}">Marcar activa</button>`;
-        return `<div class="qa-row ${i === 0 ? 'first' : ''}"><img src="${esc(tr.image)}" alt="" loading="lazy">
+          ? TX`<button class="btn small" data-qa="" data-task="${t.id}" title="Quitar de activas">Quitar</button>`
+          : TX`<button class="btn small primary" data-qa="active" data-task="${t.id}">Marcar activa</button>`;
+        return TX`<div class="qa-row ${i === 0 ? 'first' : ''}"><img src="${esc(tr.image)}" alt="" loading="lazy">
           <span class="qa-name">${esc(t.name)}</span><span class="muted small">${esc(tr.name)} · Nv ${t.minLevel || 1}</span>
           <span class="pill ${st}">${L.STATUS_LABEL[st]}</span>${btn}</div>`;
       }).join('')
-      : '<div class="muted small pad-s">Ninguna misión con ese nombre.</div>';
+      : TX('<div class="muted small pad-s">Ninguna misión con ese nombre.</div>');
     const active = Object.values(TT.D.tasks).filter((t) => TT.progress.tasks[t.id] === 'active').sort((a, b) => a.name.localeCompare(b.name));
     $('#qa-active').innerHTML = active.length
-      ? `<span class="muted small">Activas ahora (${active.length}):</span>${active.map((t) => `<span class="qa-chip">${esc(t.name)}<button data-qa="" data-task="${t.id}" title="Quitar de activas">✕</button></span>`).join('')}`
-      : '<span class="muted small">Todavía no tienes misiones activas marcadas.</span>';
+      ? TX`<span class="muted small">Activas ahora (${active.length}):</span>${active.map((t) => TX`<span class="qa-chip">${esc(t.name)}<button data-qa="" data-task="${t.id}" title="Quitar de activas">✕</button></span>`).join('')}`
+      : TX('<span class="muted small">Todavía no tienes misiones activas marcadas.</span>');
   }
 
   function quickSet(taskId, status) {
     const cascaded = L.setTaskStatus(taskId, status || null);
-    if (status) toast(cascaded ? `«${TT.D.tasks[taskId].name}» activa. También marqué ${cascaded} misiones previas como completadas.` : `«${TT.D.tasks[taskId].name}» activa.`);
+    if (status) toast(cascaded ? TX`«${TT.D.tasks[taskId].name}» activa. También marqué ${cascaded} misiones previas como completadas.` : TX`«${TT.D.tasks[taskId].name}» activa.`);
     afterProgressChange();
     const input = $('#qa-input');
     input.focus();
@@ -994,17 +994,17 @@ window.TT = window.TT || {};
 
   // Grupos de la leyenda. Cada entrada se activa/desactiva con un clic; "Contenedores" se arma según el mapa.
   const LEGEND = [
-    { id: 'quests', title: 'Misiones', keys: ['q_visit', 'q_mark', 'q_plant', 'q_item', 'q_kill', 'q_other'] },
-    { id: 'story', title: 'Historia', keys: [] },
-    { id: 'hunt', title: 'Ítems buscados', keys: [] },
-    { id: 'exits', title: 'Salidas', keys: ['expmc', 'exscav', 'exshared', 'extransit'] },
-    { id: 'spawns', title: 'Spawns de jugadores', keys: ['spawnpmc', 'spawnscav'] },
-    { id: 'enemies', title: 'Enemigos', keys: ['boss', 'cultist', 'rogue', 'raider', 'blackdiv', 'sniper'] },
-    { id: 'loot', title: 'Botín', keys: ['key'] },
-    { id: 'containers', title: 'Contenedores', keys: [] },
-    { id: 'mechanics', title: 'Llaves y mecanismos', keys: ['keyspawn', 'lock', 'switch'] },
-    { id: 'other', title: 'Peligros y otros', keys: ['minefield', 'stationary', 'btr'] },
-    { id: 'map', title: 'Mapa', keys: ['labels'] },
+    { id: 'quests', title: TX('Misiones'), keys: ['q_visit', 'q_mark', 'q_plant', 'q_item', 'q_kill', 'q_other'] },
+    { id: 'story', title: TX('Historia'), keys: [] },
+    { id: 'hunt', title: TX('Ítems buscados'), keys: [] },
+    { id: 'exits', title: TX('Salidas'), keys: ['expmc', 'exscav', 'exshared', 'extransit'] },
+    { id: 'spawns', title: TX('Spawns de jugadores'), keys: ['spawnpmc', 'spawnscav'] },
+    { id: 'enemies', title: TX('Enemigos'), keys: ['boss', 'cultist', 'rogue', 'raider', 'blackdiv', 'sniper'] },
+    { id: 'loot', title: TX('Botín'), keys: ['key'] },
+    { id: 'containers', title: TX('Contenedores'), keys: [] },
+    { id: 'mechanics', title: TX('Llaves y mecanismos'), keys: ['keyspawn', 'lock', 'switch'] },
+    { id: 'other', title: TX('Peligros y otros'), keys: ['minefield', 'stationary', 'btr'] },
+    { id: 'map', title: TX('Mapa'), keys: ['labels'] },
   ];
   const LAYER_DEFAULTS = { q_visit: true, q_mark: true, q_plant: true, q_item: true, q_kill: true, q_other: true, expmc: true, exshared: true, extransit: true, labels: true, story: true, keyspawn: true };
   const GROUP_COLLAPSED_DEFAULT = { containers: true, mechanics: true, other: true, spawns: true };
@@ -1013,7 +1013,7 @@ window.TT = window.TT || {};
   const huntList = () => (TT.settings.huntItems = TT.settings.huntItems || []);
   const huntKeys = () => huntList().map((h) => 'h:' + h.id);
   const huntOnlyLikely = () => TT.settings.huntOnlyLikely !== false;
-  const HUNT_TIER = { 1: '<b>Probabilidad alta</b>', 2: 'Probabilidad media', 3: 'Probabilidad baja' };
+  const HUNT_TIER = { 1: TX('<b>Probabilidad alta</b>'), 2: TX('Probabilidad media'), 3: TX('Probabilidad baja') };
   const registerHunts = () => { for (const h of huntList()) TT.icons.registerHunt(h.id, itemName(h.id), h.color, h.glyph); };
   let lastContainerKeys = [];
   // Entradas de un grupo de la leyenda: los contenedores dependen del mapa.
@@ -1050,7 +1050,7 @@ window.TT = window.TT || {};
     const center = pts.reduce((a, b) => (dist(b) < dist(a) ? b : a));
     return {
       kind: center.kind, p: center.p, done, objectiveId: o.id,
-      tooltip: `<b>${esc(t.name)}</b><br>${esc(objDesc(o))}<br><span class="muted">Aparece en uno de ${pts.length} lugares posibles</span>`,
+      tooltip: TX`<b>${esc(t.name)}</b><br>${esc(objDesc(o))}<br><span class="muted">Aparece en uno de ${pts.length} lugares posibles</span>`,
       group: pts.map((pt, i) => ({ p: pt.p, popup: (floor) => popupFor(t, tr, o, floor, { i: i + 1, n: pts.length, loc: true, key: pt.p.join(',') }) })),
     };
   }
@@ -1159,27 +1159,27 @@ window.TT = window.TT || {};
     const m = Object.values(TT.D.maps).find((x) => x.normalizedName === cfg.key);
     const containerKeys = [];
     if (m) {
-      const factionLabel = { pmc: 'PMC', scav: 'Scav', shared: 'PMC y Scav' };
+      const factionLabel = { pmc: 'PMC', scav: 'Scav', shared: TX('PMC y Scav') };
       const exPhotos = (TT.salidas || {})[cfg.key] || {};
       for (const ex of m.extracts) {
         const key = 'ex' + (factionLabel[ex.faction] ? ex.faction : 'shared');
-        const title = `Salida ${factionLabel[ex.faction] || ''}`;
+        const title = TX`Salida ${factionLabel[ex.faction] || ''}`;
         const lever = (TT.palancas.exits[cfg.key] || {})[ex.key];
         byKind[key].push({ kind: key, p: ex.pos, tooltip: `<b>${title}</b><br>${esc(ex.name)}`, popup: () => exitPopup(title, ex.name, exPhotos[ex.key], ex.faction === 'scav', lever), onClick: lever && (() => showLever(ex, lever, exPhotos[ex.key])) });
       }
-      for (const tr of m.transits) byKind.extransit.push({ kind: 'extransit', p: tr.pos, tooltip: `<b>Tránsito</b><br>${esc(tr.name)}`, popup: () => exitPopup('Tránsito', tr.name, exPhotos[tr.key]) });
+      for (const tr of m.transits) byKind.extransit.push({ kind: 'extransit', p: tr.pos, tooltip: TX`<b>Tránsito</b><br>${esc(tr.name)}`, popup: () => exitPopup(TX('Tránsito'), tr.name, exPhotos[tr.key]) });
       for (const sp of groupSpawns(m.spawns || [])) {
-        byKind['spawn' + sp.side].push({ kind: 'spawn' + sp.side, p: sp.pos, tooltip: `Spawn de ${sp.side === 'pmc' ? 'PMC' : 'Scav'}${sp.n > 1 ? ` · ${sp.n} puntos juntos` : ''}` });
+        byKind['spawn' + sp.side].push({ kind: 'spawn' + sp.side, p: sp.pos, tooltip: TX`Spawn de ${sp.side === 'pmc' ? 'PMC' : 'Scav'}${sp.n > 1 ? TX` · ${sp.n} puntos juntos` : ''}` });
       }
       for (const n of m.npcs || []) {
         for (const l of n.locs) {
           for (const p of l.positions) {
-            byKind[n.cat].push({ kind: n.cat, p, tooltip: `<b>${esc(n.name)}</b> · ${Math.round(n.chance * 100)}% de aparecer<br>Zona ${esc(l.name)}${n.locs.length > 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}` });
+            byKind[n.cat].push({ kind: n.cat, p, tooltip: TX`<b>${esc(n.name)}</b> · ${Math.round(n.chance * 100)}% de aparecer<br>Zona ${esc(l.name)}${n.locs.length > 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}` });
           }
         }
       }
       for (const lt of m.loot || []) {
-        if (lt.kind === 'key') byKind.key.push({ kind: 'key', p: lt.pos, tooltip: esc(itemName(lt.item)), popup: (floor) => lootPopup(lt.item, floor, 'Punto de aparición posible (no siempre está).') });
+        if (lt.kind === 'key') byKind.key.push({ kind: 'key', p: lt.pos, tooltip: esc(itemName(lt.item)), popup: (floor) => lootPopup(lt.item, floor, TX('Punto de aparición posible (no siempre está).')) });
       }
       for (const c of m.containers || []) {
         const k = 'c:' + c.type;
@@ -1188,7 +1188,7 @@ window.TT = window.TT || {};
       }
       for (const lk of m.locks || []) {
         const card = keycardColor(lk.key);
-        byKind.lock.push({ kind: card ? 'lockcard:' + card : 'lock', p: lk.pos, tooltip: `<b>${card ? 'Puerta con tarjeta' : lk.type === 'door' ? 'Puerta cerrada' : 'Cerradura'}</b><br>${card ? 'Tarjeta' : 'Llave'}: ${esc(lk.keyName)}${lk.power ? '<br>Necesita electricidad' : ''}`, popup: (floor) => lootPopup(lk.key, floor, `${lk.type === 'door' ? 'Puerta' : 'Cerradura'} que abre esta llave.${lk.power ? ' Necesita electricidad.' : ''}`) });
+        byKind.lock.push({ kind: card ? 'lockcard:' + card : 'lock', p: lk.pos, tooltip: `<b>${card ? TX('Puerta con tarjeta') : lk.type === 'door' ? TX('Puerta cerrada') : TX('Cerradura')}</b><br>${card ? TX('Tarjeta') : TX('Llave')}: ${esc(lk.keyName)}${lk.power ? TX('<br>Necesita electricidad') : ''}`, popup: (floor) => lootPopup(lk.key, floor, TX`${lk.type === 'door' ? TX('Puerta') : TX('Cerradura')} que abre esta llave.${lk.power ? TX(' Necesita electricidad.') : ''}`) });
       }
       // Dónde aparecen las llaves de las puertas de este mapa: todos sus puntos de botín suelto (tarkov.dev),
       // también los que comparte con otros ítems (esos no salen en "Llaves y tarjetas sueltas").
@@ -1201,18 +1201,18 @@ window.TT = window.TT || {};
             const lk = lockKeys.get(pt[j]);
             if (!lk) continue;
             const extra = KEY_SPAWN_NOTES[lk.key] ? ' ' + KEY_SPAWN_NOTES[lk.key] : '';
-            byKind.keyspawn.push({ kind: 'keyspawn', p: [pt[0], pt[1], pt[2]], tooltip: `<b>${esc(lk.keyName)}</b><br>Puede aparecer aquí${extra ? '<br>' + esc(extra.trim()) : ''}`,
-              popup: (floor) => lootPopup(lk.key, floor, `Punto donde puede aparecer esta llave. Abre una puerta de este mapa (candado amarillo).${extra}`) });
+            byKind.keyspawn.push({ kind: 'keyspawn', p: [pt[0], pt[1], pt[2]], tooltip: TX`<b>${esc(lk.keyName)}</b><br>Puede aparecer aquí${extra ? '<br>' + esc(extra.trim()) : ''}`,
+              popup: (floor) => lootPopup(lk.key, floor, TX`Punto donde puede aparecer esta llave. Abre una puerta de este mapa (candado amarillo).${extra}`) });
           }
         }
       }
-      for (const sw of m.switches || []) byKind.switch.push({ kind: 'switch', p: sw.pos, tooltip: esc(TT.palancas.es[sw.name] || sw.name) });
+      for (const sw of m.switches || []) byKind.switch.push({ kind: 'switch', p: sw.pos, tooltip: esc((!TX.en && TT.palancas.es[sw.name]) || sw.name) });
       for (const hz of m.hazards || []) {
         const k = hz.type === 'sniper' ? 'sniper' : 'minefield';
-        byKind[k].push({ kind: k, p: hz.pos, outline: hz.outline, tooltip: k === 'sniper' ? 'Zona de francotirador scav' : `Peligro: ${esc(hz.type === 'minefield' ? 'campo minado' : hz.name)}` });
+        byKind[k].push({ kind: k, p: hz.pos, outline: hz.outline, tooltip: k === 'sniper' ? TX('Zona de francotirador scav') : TX`Peligro: ${esc(hz.type === 'minefield' ? TX('campo minado') : hz.name)}` });
       }
       for (const w of m.stationary || []) byKind.stationary.push({ kind: 'stationary', p: w.pos, tooltip: esc(w.name) });
-      for (const b of m.btr || []) byKind.btr.push({ kind: 'btr', p: b.pos, tooltip: `<b>Parada del BTR</b>${b.name && !b.name.includes('/') ? '<br>' + esc(b.name) : ''}` });
+      for (const b of m.btr || []) byKind.btr.push({ kind: 'btr', p: b.pos, tooltip: TX`<b>Parada del BTR</b>${b.name && !b.name.includes('/') ? '<br>' + esc(b.name) : ''}` });
     }
     // Historia (js/storyspots.js): ítems y lugares de cada capítulo, ubicados a mano desde los mapas y
     // fotos de la wiki. Un interruptor por capítulo (su color); libro = ítem, pin = lugar.
@@ -1244,9 +1244,9 @@ window.TT = window.TT || {};
           const tier = n <= 3 ? 1 : n <= 10 ? 2 : 3;
           looseHere.add(h.id);
           if (tier === 3 && huntOnlyLikely()) continue;
-          const odds = n === 1 ? 'Punto fijo: aquí solo puede salir este ítem' : `Puede salir 1 de ${n} ítems distintos`;
+          const odds = n === 1 ? TX('Punto fijo: aquí solo puede salir este ítem') : TX`Puede salir 1 de ${n} ítems distintos`;
           byKind[k].push({ kind: `${k}~${tier}`, p: [pt[0], pt[1], pt[2]], tooltip: `<b>${esc(itemName(h.id))}</b><br>${HUNT_TIER[tier]} · ${esc(odds)}`,
-            popup: (floor) => lootPopup(h.id, floor, `${HUNT_TIER[tier].replace(/<[^>]+>/g, '')}. ${odds}. Botín suelto: no siempre está. Datos: tarkov.dev.`) });
+            popup: (floor) => lootPopup(h.id, floor, TX`${HUNT_TIER[tier].replace(/<[^>]+>/g, '')}. ${odds}. Botín suelto: no siempre está. Datos: tarkov.dev.`) });
         }
       }
     }
@@ -1261,8 +1261,8 @@ window.TT = window.TT || {};
         if (tier === 3 && huntOnlyLikely()) continue;
         for (const c of m.containers || []) {
           if (!h.conts.includes(c.type)) continue;
-          byKind[k].push({ kind: `${k}~${tier}`, p: c.pos, tooltip: `<b>${esc(itemName(h.id))}</b><br>${HUNT_TIER[tier]} · Dentro de: ${esc(c.name)}`,
-            popup: (floor) => lootPopup(h.id, floor, `Dentro de: ${c.name}. Según la wiki puede salir en este tipo de contenedor; no siempre está.`) });
+          byKind[k].push({ kind: `${k}~${tier}`, p: c.pos, tooltip: TX`<b>${esc(itemName(h.id))}</b><br>${HUNT_TIER[tier]} · Dentro de: ${esc(c.name)}`,
+            popup: (floor) => lootPopup(h.id, floor, TX`Dentro de: ${c.name}. Según la wiki puede salir en este tipo de contenedor; no siempre está.`) });
         }
       }
     }
@@ -1277,7 +1277,7 @@ window.TT = window.TT || {};
     const capEs = (TT.capituloEs || {})[sp.chapter] || sp.chapter;
     const steps = sp.steps || [sp.step];
     if (steps.length < 2) return `<b>${esc(sp.name)}</b><br>${esc(capEs)} · ${esc(sp.where)}`;
-    return `<b>${steps.length} pasos aquí</b><br>${esc(capEs)} · ${esc(String(sp.where || '').split(' | ')[0])}<br><span class="muted">Clic para ver la lista.</span>`;
+    return TX`<b>${steps.length} pasos aquí</b><br>${esc(capEs)} · ${esc(String(sp.where || '').split(' | ')[0])}<br><span class="muted">Clic para ver la lista.</span>`;
   }
   // Objeto de la Historia: misma ficha con foto que las salidas, más dónde está y qué hacer con él.
   function storySpotPopup(sp) {
@@ -1286,12 +1286,12 @@ window.TT = window.TT || {};
     const wheres = String(sp.where || '').split(' | ');
     const multi = steps.length > 1 && wheres.length === steps.length;
     const capEs = (TT.capituloEs || {})[sp.chapter] || sp.chapter;
-    const title = multi ? `${capEs} · ${steps.length} pasos en este lugar` : `${capEs} · ${steps.map(stT).join(' · ')}`;
+    const title = multi ? TX`${capEs} · ${steps.length} pasos en este lugar` : `${capEs} · ${steps.map(stT).join(' · ')}`;
     const corto = wheres[0].split(/[:.]/)[0];
-    const name = multi ? (corto.length <= 70 ? corto : `${steps.length} pasos aquí`) : sp.name;
+    const name = multi ? (corto.length <= 70 ? corto : TX`${steps.length} pasos aquí`) : sp.name;
     const el = exitPopup(title, name, { img: sp.img || [], page: sp.page, anchor: sp.anchor, wiki: capEs });
     const info = document.createElement('div');
-    const approx = sp.conf === 'baja' ? '≈ Ubicación aproximada (sacada del texto de la wiki, sin mapa marcado).' : '≈ Ubicación aproximada: guíate por la foto.';
+    const approx = sp.conf === 'baja' ? TX('≈ Ubicación aproximada (sacada del texto de la wiki, sin mapa marcado).') : TX('≈ Ubicación aproximada: guíate por la foto.');
     // Casilla "Paso hecho", como en las misiones secundarias: marca el paso (y los anteriores de su ruta).
     const ch = storyChapterOf(sp.chapter);
     const keys = ch ? storySpotKeys(ch, sp) : [];
@@ -1299,15 +1299,15 @@ window.TT = window.TT || {};
       ? `<ol class="pp-steps">${steps.map((st, i) => `<li class="${storyStepDone(sp.chapter, st) ? 'done' : ''}"><b>${esc(stT(st))}</b><span>${esc(wheres[i])}</span></li>`).join('')}</ol>`
       : `<div class="pp-obj"><span>${esc(sp.where)}</span></div>`;
     info.innerHTML = `${lista}<div class="pp-floor">${approx}${sp.note ? ' ' + esc(sp.note) : ''}</div>
-      ${keys.length ? `<label class="chk"><input type="checkbox" data-story-spot ${storySpotDone(sp) ? 'checked' : ''}> Paso hecho${keys.length > 1 ? ` (${keys.length} pasos)` : ''}</label>`
-        : '<div class="muted small">Este punto no corresponde a un paso que se marque en 📖 Historia.</div>'}`;
+      ${keys.length ? TX`<label class="chk"><input type="checkbox" data-story-spot ${storySpotDone(sp) ? 'checked' : ''}> Paso hecho${keys.length > 1 ? TX` (${keys.length} pasos)` : ''}</label>`
+        : TX('<div class="muted small">Este punto no corresponde a un paso que se marque en 📖 Historia.</div>')}`;
     el.insertBefore(info, el.lastElementChild);
     const box = info.querySelector('[data-story-spot]');
     if (box) box.addEventListener('change', () => {
       let extra = 0;
       for (const k of keys) extra += setStoryStep(ch, k, box.checked);
       TT.saveProgress();
-      if (box.checked) toast(`Marcado como hecho${extra ? ` (y ${extra} paso${extra > 1 ? 's' : ''} anterior${extra > 1 ? 'es' : ''})` : ''}.`);
+      if (box.checked) toast(TX`Marcado como hecho${extra ? TX` (y ${extra} paso${extra > 1 ? 's' : ''} anterior${extra > 1 ? 'es' : ''})` : ''}.`);
       refreshMapMarkers();
     });
     return el;
@@ -1479,7 +1479,7 @@ window.TT = window.TT || {};
       id: ex.key,
       exit: { p: ex.pos, label: `<b>${esc(ex.name)}</b><br>${esc(lever.end)}` },
       steps: lever.steps.map((st) => ({ p: st.p, label: esc(st.es),
-        popup: imgs[st.img] ? () => exitPopup(`Activa: ${ex.name}`, st.es, Object.assign({}, ph, { img: [imgs[st.img]] })) : null })),
+        popup: imgs[st.img] ? () => exitPopup(TX`Activa: ${ex.name}`, st.es, Object.assign({}, ph, { img: [imgs[st.img]] })) : null })),
     });
   }
 
@@ -1488,18 +1488,18 @@ window.TT = window.TT || {};
   function exitPopup(title, name, ph, scav, lever) {
     const el = document.createElement('div');
     const imgs = (ph && ph.img) || [];
-    el.innerHTML = `${imgs.length ? `<div class="img-load pp-ref-wrap pp-car"><img class="pp-ref" alt="" referrerpolicy="no-referrer" title="Clic para ampliar">
-        ${imgs.length > 1 ? '<button class="car-btn car-prev" title="Foto anterior">‹</button><button class="car-btn car-next" title="Foto siguiente">›</button><div class="pp-ref-note"></div>' : ''}</div>` : ''}
+    el.innerHTML = `${imgs.length ? TX`<div class="img-load pp-ref-wrap pp-car"><img class="pp-ref" alt="" referrerpolicy="no-referrer" title="Clic para ampliar">
+        ${imgs.length > 1 ? TX('<button class="car-btn car-prev" title="Foto anterior">‹</button><button class="car-btn car-next" title="Foto siguiente">›</button><div class="pp-ref-note"></div>') : ''}</div>` : ''}
       <div class="pp-task">${esc(name)}</div><div class="pp-trader">${esc(title)}</div>
-      ${lever ? `<div class="pp-lever">🔒 Hay que activarla: ${lever.steps.map((x) => esc(x.es)).join(' → ')} → ${esc(lever.end)}.<br><b>Clic en la salida para ver dónde.</b></div>` : ''}
+      ${lever ? TX`<div class="pp-lever">🔒 Hay que activarla: ${lever.steps.map((x) => esc(x.es)).join(' → ')} → ${esc(lever.end)}.<br><b>Clic en la salida para ver dónde.</b></div>` : ''}
       ${imgs.length
-        ? `<div class="muted small">Foto: <a href="https://escapefromtarkov.fandom.com/wiki/${encodeURIComponent(ph.page)}#${encodeURIComponent(ph.anchor || 'Extractions')}" target="_blank" rel="noopener">wiki</a> (${esc(ph.wiki)})</div>`
-        : `<div class="muted small">La wiki no tiene foto de esta salida${scav ? ' (pasa con varias salidas solo de scav)' : ''}.</div>`}`;
+        ? TX`<div class="muted small">Foto: <a href="https://escapefromtarkov.fandom.com/wiki/${encodeURIComponent(ph.page)}#${encodeURIComponent(ph.anchor || 'Extractions')}" target="_blank" rel="noopener">wiki</a> (${esc(ph.wiki)})</div>`
+        : TX`<div class="muted small">La wiki no tiene foto de esta salida${scav ? TX(' (pasa con varias salidas solo de scav)') : ''}.</div>`}`;
     if (!imgs.length) return el;
     let i = 0;
     const img = el.querySelector('.pp-ref');
     const note = el.querySelector('.pp-ref-note');
-    const show = () => { img.src = imgs[i]; if (note) note.textContent = `Foto ${i + 1} de ${imgs.length}`; };
+    const show = () => { img.src = imgs[i]; if (note) note.textContent = TX`Foto ${i + 1} de ${imgs.length}`; };
     el.querySelector('.pp-car').addEventListener('click', (e) => {
       if (e.target.closest('.car-prev')) { i = (i - 1 + imgs.length) % imgs.length; show(); }
       else if (e.target.closest('.car-next')) { i = (i + 1) % imgs.length; show(); }
@@ -1514,13 +1514,13 @@ window.TT = window.TT || {};
 
   // Llaves que el juego pone siempre en uno de sus puntos (wiki).
   const KEY_SPAWN_NOTES = {
-    '679baace4e9ca6b3d80586b2': 'Siempre está en la mano de uno de los científicos muertos.',
-    '679bab714e9ca6b3d80586b4': 'Siempre está en uno de sus 6 puntos (también la puede llevar la Sombra de Tagilla).',
+    '679baace4e9ca6b3d80586b2': TX('Siempre está en la mano de uno de los científicos muertos.'),
+    '679bab714e9ca6b3d80586b4': TX('Siempre está en uno de sus 6 puntos (también la puede llevar la Sombra de Tagilla).'),
   };
   function lootPopup(itemId, floor, note) {
     const el = document.createElement('div');
     el.innerHTML = `<div class="pp-head"><img class="pp-icon" src="${esc(itemIcon(itemId))}" alt=""><div><div class="pp-task">${esc(itemName(itemId))}</div>
-      ${floor ? `<div class="pp-floor">Piso: ${esc(floor)}</div>` : ''}</div></div><div class="muted small">${esc(note)}</div>`;
+      ${floor ? TX`<div class="pp-floor">Piso: ${esc(TX(floor))}</div>` : ''}</div></div><div class="muted small">${esc(note)}</div>`;
     return el;
   }
 
@@ -1593,7 +1593,7 @@ window.TT = window.TT || {};
     const lootIds = TT.D.lootIds || [];
     const body = $('#modal-body');
     if (!Object.keys(cat).length) {
-      body.innerHTML = '<h3>🎯 Buscar un ítem</h3><p class="muted">Faltan los datos de ítems. Ve a <b>Sincronizar</b> y actualiza los datos de tarkov.dev.</p>';
+      body.innerHTML = TX('<h3>🎯 Buscar un ítem</h3><p class="muted">Faltan los datos de ítems. Ve a <b>Sincronizar</b> y actualiza los datos de tarkov.dev.</p>');
       $('#modal').classList.remove('hidden');
       return;
     }
@@ -1611,13 +1611,13 @@ window.TT = window.TT || {};
       wiki: prev ? { types: prev.conts || [], other: prev.other || [] } : null,
     };
     const all = Object.entries(cat).map(([id, c]) => ({ id, name: c[0], short: c[1], wiki: c[2], loose: stats.get(lootIdx.get(id)) || null }));
-    body.innerHTML = `<h3>🎯 ${editId ? 'Cambiar símbolo y color' : 'Buscar un ítem'}</h3>
+    body.innerHTML = TX`<h3>🎯 ${editId ? TX('Cambiar símbolo y color') : TX('Buscar un ítem')}</h3>
       <p class="muted small">El mapa marca dónde puede aparecer el ítem: los puntos donde sale <b>suelto</b> (tarkov.dev) y los <b>contenedores</b> donde sale según la wiki (cajas de herramientas, bolsos…). Nada asegura que esté: son lugares posibles.</p>
-      ${editId ? '' : '<input id="hd-q" class="hd-q" type="search" placeholder="Escribe el nombre: taladro, LCD, convertidor…" autocomplete="off"><div id="hd-list" class="hd-list"></div>'}
+      ${editId ? '' : TX('<input id="hd-q" class="hd-q" type="search" placeholder="Escribe el nombre: taladro, LCD, convertidor…" autocomplete="off"><div id="hd-list" class="hd-list"></div>')}
       <div id="hd-sel" class="hd-sel"></div>
       <div class="hd-pick"><span class="muted small">Símbolo</span><div id="hd-glyphs" class="hd-opts"></div></div>
       <div class="hd-pick"><span class="muted small">Color</span><div id="hd-colors" class="hd-opts"></div></div>
-      <div class="hd-actions"><button id="hd-ok" class="btn primary" disabled>${editId ? 'Guardar' : 'Buscar en el mapa'}</button></div>`;
+      <div class="hd-actions"><button id="hd-ok" class="btn primary" disabled>${editId ? TX('Guardar') : TX('Buscar en el mapa')}</button></div>`;
     const curMap = () => Object.values(TT.D.maps).find((x) => x.normalizedName === TT.settings.mapKey);
     const here = (x) => { const m = curMap(); return m && x.loose ? x.loose.maps[m.name] || 0 : 0; };
     const mapsTxt = (x) => (x.loose ? Object.entries(x.loose.maps).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n} (${c})`).join(', ') : '');
@@ -1625,15 +1625,15 @@ window.TT = window.TT || {};
       const x = st.id && all.find((a) => a.id === st.id);
       let wikiHtml = '';
       if (x) {
-        if (!st.wiki) wikiHtml = '<div class="muted small">Buscando en la wiki en qué contenedores sale…</div>';
-        else if (st.wiki.error) wikiHtml = '<div class="muted small">No pude leer la wiki ahora; solo se marcan los puntos sueltos.</div>';
+        if (!st.wiki) wikiHtml = TX('<div class="muted small">Buscando en la wiki en qué contenedores sale…</div>');
+        else if (st.wiki.error) wikiHtml = TX('<div class="muted small">No pude leer la wiki ahora; solo se marcan los puntos sueltos.</div>');
         else if (st.wiki.types.length) {
-          wikiHtml = `<label class="chk small hd-conts"><input type="checkbox" data-hconts ${st.useConts ? 'checked' : ''}> Marcar también los contenedores donde sale según la wiki: ${esc(st.wiki.types.map((t) => known[t] || t).join(', '))}</label>`;
-        } else wikiHtml = '<div class="muted small">La wiki no indica contenedores para este ítem.</div>';
-        if (st.wiki && st.wiki.other && st.wiki.other.length) wikiHtml += `<div class="muted small">Wiki, además: ${esc(st.wiki.other.slice(0, 6).join(' · '))}</div>`;
+          wikiHtml = TX`<label class="chk small hd-conts"><input type="checkbox" data-hconts ${st.useConts ? 'checked' : ''}> Marcar también los contenedores donde sale según la wiki: ${esc(st.wiki.types.map((t) => known[t] || t).join(', '))}</label>`;
+        } else wikiHtml = TX('<div class="muted small">La wiki no indica contenedores para este ítem.</div>');
+        if (st.wiki && st.wiki.other && st.wiki.other.length) wikiHtml += TX`<div class="muted small">Wiki, además: ${esc(st.wiki.other.slice(0, 6).join(' · '))}</div>`;
       }
       $('#hd-sel').innerHTML = x ? `<div class="hd-item sel"><img src="${esc(itemIcon(x.id))}" alt=""><div><b>${esc(x.name)}</b>
-          <div class="muted small">${x.loose ? `Suelto en ${x.loose.pts} puntos: ${esc(mapsTxt(x))}` : 'No sale suelto en ningún mapa.'}</div>${wikiHtml}</div>${TT.icons.swatch(st.glyph, st.color)}</div>` : '';
+          <div class="muted small">${x.loose ? TX`Suelto en ${x.loose.pts} puntos: ${esc(mapsTxt(x))}` : TX('No sale suelto en ningún mapa.')}</div>${wikiHtml}</div>${TT.icons.swatch(st.glyph, st.color)}</div>` : '';
       $('#hd-glyphs').innerHTML = TT.icons.HUNT_GLYPHS.map((g) => `<button class="hd-opt ${g === st.glyph ? 'on' : ''}" data-glyph="${g}">${TT.icons.swatch(g, st.color)}</button>`).join('');
       $('#hd-colors').innerHTML = TT.icons.HUNT_COLORS.map((c) => `<button class="hd-opt ${c === st.color ? 'on' : ''}" data-color="${c}" title="${c}"><span class="hd-dot" style="background:${c}"></span></button>`).join('');
       $('#hd-ok').disabled = !st.id || !st.wiki;
@@ -1644,9 +1644,9 @@ window.TT = window.TT || {};
       const list = q.length < 2 ? all.filter((x) => x.loose).sort((a, b) => here(b) - here(a) || b.loose.pts - a.loose.pts).slice(0, 12)
         : all.filter((x) => fold(x.name).includes(q) || fold(x.short).includes(q))
           .sort((a, b) => fold(a.name).indexOf(q) - fold(b.name).indexOf(q) || !!b.loose - !!a.loose || a.name.length - b.name.length).slice(0, 40);
-      $('#hd-list').innerHTML = (q.length < 2 ? '<div class="muted small">Escribe al menos 2 letras. Algunos ítems sueltos de este mapa:</div>' : '') + (list.length ? list.map((x) => `<button class="hd-item ${x.id === st.id ? 'sel' : ''}" data-hpick="${esc(x.id)}" ${taken.has(x.id) ? 'disabled title="Ya lo estás buscando"' : ''}>
-          <img src="${esc(itemIcon(x.id))}" alt="" loading="lazy"><div><b>${esc(x.name)}</b>${taken.has(x.id) ? ' <span class="muted small">· ya lo buscas</span>' : ''}<div class="muted small">${x.loose ? 'Suelto: ' + esc(mapsTxt(x)) : 'Solo en contenedores, recompensas o comerciantes'}</div></div></button>`).join('')
-        : '<p class="muted small">Ningún ítem con ese nombre.</p>');
+      $('#hd-list').innerHTML = (q.length < 2 ? TX('<div class="muted small">Escribe al menos 2 letras. Algunos ítems sueltos de este mapa:</div>') : '') + (list.length ? list.map((x) => `<button class="hd-item ${x.id === st.id ? 'sel' : ''}" data-hpick="${esc(x.id)}" ${taken.has(x.id) ? TX('disabled title="Ya lo estás buscando"') : ''}>
+          <img src="${esc(itemIcon(x.id))}" alt="" loading="lazy"><div><b>${esc(x.name)}</b>${taken.has(x.id) ? TX(' <span class="muted small">· ya lo buscas</span>') : ''}<div class="muted small">${x.loose ? TX('Suelto: ') + esc(mapsTxt(x)) : TX('Solo en contenedores, recompensas o comerciantes')}</div></div></button>`).join('')
+        : TX('<p class="muted small">Ningún ítem con ese nombre.</p>'));
     };
     const loadWiki = async (x) => {
       st.wiki = null;
@@ -1685,7 +1685,7 @@ window.TT = window.TT || {};
         body.onclick = null;
         refreshMapMarkers();
         const n = (refreshMapMarkers.byKind || {})['h:' + st.id];
-        toast(n && n.length ? `${itemName(st.id)}: ${n.length} lugares posibles en este mapa.` : `${itemName(st.id)}: nada en este mapa; mira los otros mapas.`);
+        toast(n && n.length ? TX`${itemName(st.id)}: ${n.length} lugares posibles en este mapa.` : TX`${itemName(st.id)}: nada en este mapa; mira los otros mapas.`);
       }
     };
     if (!editId) {
@@ -1716,27 +1716,27 @@ window.TT = window.TT || {};
       const collapsed = groupCollapsed(g.id);
       const rows = collapsed ? '' : present.map((k) => {
         const n = (byKind[k] || []).length;
-        const btn = `<button class="lg-item ${layerOn(k) ? '' : 'off'}" data-layer="${esc(k)}" title="Clic para ${layerOn(k) ? 'ocultar' : 'mostrar'}">
+        const btn = TX`<button class="lg-item ${layerOn(k) ? '' : 'off'}" data-layer="${esc(k)}" title="Clic para ${layerOn(k) ? TX('ocultar') : TX('mostrar')}">
           ${TT.icons.chip(k)}<span class="lg-label">${esc(TT.icons.info(k).label)}</span><span class="lg-n">${n || (isHunt ? '0' : '')}</span></button>`;
         if (!isHunt) return btn;
         const id = esc(k.slice(2));
-        return `<div class="lg-hrow">${btn}<button class="lg-x" data-hunt-edit="${id}" title="Cambiar símbolo y color">✎</button><button class="lg-x" data-hunt-del="${id}" title="Dejar de buscar este ítem">×</button></div>`;
-      }).join('') + (isHunt && !collapsed && present.length ? `<label class="chk small lg-floor" title="Oculta los lugares con poca probabilidad (puntos donde compiten muchos ítems). Los de probabilidad alta se ven más grandes."><input type="checkbox" data-hunt-likely ${huntOnlyLikely() ? 'checked' : ''}> Solo lugares probables</label>` : '')
-        + (g.id === 'story' && !collapsed ? `<label class="chk small lg-floor" title="Muestra solo los próximos pasos pendientes de cada capítulo (lo que el juego tiene activo). Apágalo para ver todo el capítulo."><input type="checkbox" data-story-now ${storyOnlyNow() ? 'checked' : ''}> Solo lo que toca ahora</label>` : '')
-        + (isHunt && !collapsed ? '<button class="lg-add" data-hunt-add title="Elige un ítem y el mapa muestra dónde puede aparecer suelto">＋ Buscar un ítem…</button>' : '');
-      return `<div class="lg-group ${collapsed ? 'collapsed' : ''}">
+        return TX`<div class="lg-hrow">${btn}<button class="lg-x" data-hunt-edit="${id}" title="Cambiar símbolo y color">✎</button><button class="lg-x" data-hunt-del="${id}" title="Dejar de buscar este ítem">×</button></div>`;
+      }).join('') + (isHunt && !collapsed && present.length ? TX`<label class="chk small lg-floor" title="Oculta los lugares con poca probabilidad (puntos donde compiten muchos ítems). Los de probabilidad alta se ven más grandes."><input type="checkbox" data-hunt-likely ${huntOnlyLikely() ? 'checked' : ''}> Solo lugares probables</label>` : '')
+        + (g.id === 'story' && !collapsed ? TX`<label class="chk small lg-floor" title="Muestra solo los próximos pasos pendientes de cada capítulo (lo que el juego tiene activo). Apágalo para ver todo el capítulo."><input type="checkbox" data-story-now ${storyOnlyNow() ? 'checked' : ''}> Solo lo que toca ahora</label>` : '')
+        + (isHunt && !collapsed ? TX('<button class="lg-add" data-hunt-add title="Elige un ítem y el mapa muestra dónde puede aparecer suelto">＋ Buscar un ítem…</button>') : '');
+      return TX`<div class="lg-group ${collapsed ? 'collapsed' : ''}">
         <div class="lg-ghead"><button class="lg-gtoggle" data-group="${g.id}"><span class="chev"></span>${g.title}<span class="lg-gcount">${onCount}/${present.length}</span></button>
           <button class="lg-pm" data-group-all="${g.id}" data-on="0" title="Ocultar todo el grupo">−</button><button class="lg-pm" data-group-all="${g.id}" data-on="1" title="Mostrar todo el grupo">+</button></div>
         ${rows}</div>`;
     }).join('');
     const note = (layerOn('boss') || layerOn('cultist')) && missingNpcs.length
-      ? `<p class="lg-note">Sin coordenadas en los datos: ${missingNpcs.map((n) => `${esc(n.name)} (${esc(n.missing.join(', '))})`).join(' · ')}</p>` : '';
+      ? TX`<p class="lg-note">Sin coordenadas en los datos: ${missingNpcs.map((n) => `${esc(n.name)} (${esc(n.missing.join(', '))})`).join(' · ')}</p>` : '';
     const el = $('#m-legend');
     el.className = 'legend' + (open ? ' open' : '');
     const floorOpt = (renderMap.floors || []).length
-      ? `<label class="chk small lg-floor" title="Oculta todo lo que está en otros pisos (si no, se ve más tenue y con una flecha ▲▼)"><input type="checkbox" data-only-floor ${TT.settings.mapOnlyFloor ? 'checked' : ''}> Mostrar solo lo de este piso</label>` : '';
-    el.innerHTML = `<div class="lg-head" title="Arrastra para mover"><span class="lg-grip">⠿</span><span class="lg-title-main">Leyenda</span>
-        <button class="lg-collapse lg-volver" data-legend-home title="Devolver a su lugar" aria-label="Devolver a su lugar">↩</button><button class="lg-collapse" data-legend-toggle title="${open ? 'Plegar' : 'Desplegar'}">${open ? '–' : '+'}</button></div>
+      ? TX`<label class="chk small lg-floor" title="Oculta todo lo que está en otros pisos (si no, se ve más tenue y con una flecha ▲▼)"><input type="checkbox" data-only-floor ${TT.settings.mapOnlyFloor ? 'checked' : ''}> Mostrar solo lo de este piso</label>` : '';
+    el.innerHTML = TX`<div class="lg-head" title="Arrastra para mover"><span class="lg-grip">⠿</span><span class="lg-title-main">Leyenda</span>
+        <button class="lg-collapse lg-volver" data-legend-home title="Devolver a su lugar" aria-label="Devolver a su lugar">↩</button><button class="lg-collapse" data-legend-toggle title="${open ? TX('Plegar') : TX('Desplegar')}">${open ? '–' : '+'}</button></div>
       <div class="lg-body">${floorOpt}${groups}${note}</div>${TT.paneles.TIRADORES}`;
     placeLegend();
   }
@@ -1790,16 +1790,16 @@ window.TT = window.TT || {};
 
   async function openReference(task) {
     const body = $('#modal-body');
-    body.innerHTML = `<h3>${esc(task.name)}</h3><p class="muted">Buscando imágenes en la wiki…</p>`;
+    body.innerHTML = TX`<h3>${esc(task.name)}</h3><p class="muted">Buscando imágenes en la wiki…</p>`;
     $('#modal').classList.remove('hidden');
     try {
       const r = await TT.wiki.images(task);
-      body.innerHTML = `<h3>${esc(task.name)}</h3>
+      body.innerHTML = TX`<h3>${esc(task.name)}</h3>
         <p class="muted small">Imágenes de la <a href="${esc(r.url)}" target="_blank" rel="noopener">wiki de Escape from Tarkov</a> (CC BY-SA). Haz clic en una para ampliarla.</p>
         ${r.images.length ? `<div class="ref-grid">${r.images.map((im) => `<figure><div class="img-load"><img src="${esc(im.src)}" alt="" referrerpolicy="no-referrer"></div>${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
-          : '<p>La wiki no tiene imágenes para esta misión.</p>'}`;
+          : TX('<p>La wiki no tiene imágenes para esta misión.</p>')}`;
     } catch (e) {
-      body.innerHTML = `<h3>${esc(task.name)}</h3><p>No pude cargar la wiki: ${esc(e.message)}</p><a class="btn" href="${esc(task.wiki)}" target="_blank" rel="noopener">Abrir la wiki</a>`;
+      body.innerHTML = TX`<h3>${esc(task.name)}</h3><p>No pude cargar la wiki: ${esc(e.message)}</p><a class="btn" href="${esc(task.wiki)}" target="_blank" rel="noopener">Abrir la wiki</a>`;
     }
   }
 
@@ -1838,12 +1838,12 @@ window.TT = window.TT || {};
 
   function neededHtml(t, o, p) {
     const chip = (id) => `<span class="pp-item"><img src="${esc(itemIcon(id))}" alt="" loading="lazy">${esc(itemName(id))}</span>`;
-    const list = (ids) => ids.slice(0, 4).map(chip).join('<span class="muted"> o </span>') + (ids.length > 4 ? `<span class="muted"> (o ${ids.length - 4} más)</span>` : '');
+    const list = (ids) => ids.slice(0, 4).map(chip).join(`<span class="muted"> ${TX.en ? 'or' : 'o'} </span>`) + (ids.length > 4 ? TX`<span class="muted"> (o ${ids.length - 4} más)</span>` : '');
     const rows = [];
     let carry = [];
     if (o.type === 'mark' && o.markerItem) carry = [o.markerItem];
     else if (/^(plantItem|useItem)$/.test(o.type) && o.items) carry = o.items;
-    if (carry.length) rows.push(`<div class="pp-need"><b>Llevar:</b> ${list(carry)}</div>`);
+    if (carry.length) rows.push(TX`<div class="pp-need"><b>Llevar:</b> ${list(carry)}</div>`);
     const cfg = TT.mapview.currentConfig();
     const ids = cfg ? L.mapIdsForConfig(cfg) : [];
     const keys = [...new Set((t.neededKeys || []).filter((k) => !k.map || ids.includes(k.map)).flatMap((k) => k.keys))];
@@ -1851,12 +1851,12 @@ window.TT = window.TT || {};
       const { near, far, unknown } = keysForPoint(keys, ids, p);
       if (near.length) {
         near.sort((a, b) => a.d - b.d);
-        rows.push(`<div class="pp-need"><b>🔑 Llave:</b> ${list(near.map((n) => n.k))}<span class="muted"> · su puerta está a ${Math.round(near[0].d)} m de este punto</span></div>`);
+        rows.push(TX`<div class="pp-need"><b>🔑 Llave:</b> ${list(near.map((n) => n.k))}<span class="muted"> · su puerta está a ${Math.round(near[0].d)} m de este punto</span></div>`);
       }
-      if (unknown.length) rows.push(`<div class="pp-need"><b>🔑 Llave:</b> ${list(unknown)}<span class="muted"> · la misión la pide en este mapa (no hay datos de cuál puerta abre)</span></div>`);
+      if (unknown.length) rows.push(TX`<div class="pp-need"><b>🔑 Llave:</b> ${list(unknown)}<span class="muted"> · la misión la pide en este mapa (no hay datos de cuál puerta abre)</span></div>`);
       if (!near.length && !unknown.length) {
         far.sort((a, b) => a.d - b.d);
-        rows.push(`<div class="pp-need muted">🔑 Probablemente sin llave: la puerta de ${esc(itemName(far[0].k))} está a ${Math.round(far[0].d)} m${far.length > 1 ? ' (y las otras llaves, más lejos)' : ''}; es para otro de los lugares.</div>`);
+        rows.push(TX`<div class="pp-need muted">🔑 Probablemente sin llave: la puerta de ${esc(itemName(far[0].k))} está a ${Math.round(far[0].d)} m${far.length > 1 ? TX(' (y las otras llaves, más lejos)') : ''}; es para otro de los lugares.</div>`);
       }
     }
     // Puerta con llave en el mismo punto, aunque la misión no diga qué llave es (cuartos marcados, oficinas, salidas).
@@ -1865,7 +1865,7 @@ window.TT = window.TT || {};
       const aqui = Object.values(TT.D.maps).filter((m) => ids.includes(m.id)).flatMap((m) => m.locks || [])
         .map((lk) => ({ key: lk.key, d: Math.abs((lk.pos[1] || 0) - (p[1] || 0)) < 3 ? Math.hypot(lk.pos[0] - p[0], lk.pos[2] - p[2]) : Infinity }))
         .filter((x) => x.d <= 2.2 && !keys.includes(x.key)).sort((x, y) => x.d - y.d);
-      if (aqui.length) rows.push(`<div class="pp-need"><b>🔑 Puerta con llave aquí mismo:</b> ${list([...new Set(aqui.map((x) => x.key))])}</div>`);
+      if (aqui.length) rows.push(TX`<div class="pp-need"><b>🔑 Puerta con llave aquí mismo:</b> ${list([...new Set(aqui.map((x) => x.key))])}</div>`);
     }
     return rows.join('');
   }
@@ -1874,9 +1874,9 @@ window.TT = window.TT || {};
   // un objetivo de "cualquiera" o varios puntos que hay que hacer todos.
   function spotHtml(o, spot) {
     if (!spot) return '';
-    const what = spot.loc ? `Lugar posible <b>${spot.i} de ${spot.n}</b>: el objeto aparece solo en uno de ellos.`
-      : o.merged || /\bany\b/i.test(o.descEn || '') ? `Punto <b>${spot.i} de ${spot.n}</b>: sirve cualquiera.`
-      : `Punto <b>${spot.i} de ${spot.n}</b>.`;
+    const what = spot.loc ? TX`Lugar posible <b>${spot.i} de ${spot.n}</b>: el objeto aparece solo en uno de ellos.`
+      : o.merged || /\bany\b/i.test(o.descEn || '') ? TX`Punto <b>${spot.i} de ${spot.n}</b>: sirve cualquiera.`
+      : TX`Punto <b>${spot.i} de ${spot.n}</b>.`;
     const k = ((TT.spotphotos || {})[o.id] || {})[spot.key];
     const lugar = k && k.lugar ? `<div class="pp-spot"><b>${esc(k.lugar)}</b>${k.llave ? `<br>🔑 <span class="pp-item"><img src="${esc(itemIcon(k.llave))}" alt="" loading="lazy">${esc(itemName(k.llave))}</span>` : ''}</div>` : '';
     return `${lugar}<div class="pp-spot">📍 ${what}</div>`;
@@ -1902,7 +1902,7 @@ window.TT = window.TT || {};
       const pickedAt = list.findIndex((im) => im.name === picks()[spot.key]);
       let i = pickedAt >= 0 ? pickedAt : Math.max(0, best && (!mineList.length || mineList.some((k) => k.name === best.name)) ? list.findIndex((im) => im.name === best.name) : 0);
       el.insertAdjacentHTML('afterbegin', `<div class="img-load pp-ref-wrap pp-car"><img class="pp-ref" alt="" referrerpolicy="no-referrer">
-        ${list.length > 1 ? '<button class="car-btn car-prev" title="Foto anterior">‹</button><button class="car-btn car-next" title="Foto siguiente">›</button>' : ''}
+        ${list.length > 1 ? TX('<button class="car-btn car-prev" title="Foto anterior">‹</button><button class="car-btn car-next" title="Foto siguiente">›</button>') : ''}
         <div class="pp-ref-note"></div></div>`);
       const img = el.querySelector('.pp-ref');
       const note = el.querySelector('.pp-ref-note');
@@ -1911,12 +1911,12 @@ window.TT = window.TT || {};
         img.src = im.src;
         img.title = im.caption || im.name;
         const k = mineList.findIndex((x) => x.name === im.name);
-        const more = mineList.length > 1 ? ` · foto ${k + 1} de ${mineList.length}` : '';
-        if (picks()[spot.key] === im.name) note.innerHTML = '📌 Foto que elegiste para este lugar <button class="car-pick" data-unpick>Quitar</button>';
-        else if (k >= 0 && known.sure) note.innerHTML = `📍 ${known.lugar ? esc(known.lugar) : `Lugar ${known.n}º de la wiki`}${more}`;
-        else if (k >= 0) note.innerHTML = `Probablemente el lugar ${known.n}º de la wiki${more} <button class="car-pick" data-pick>📌 Confirmar</button>`;
-        else if (known) note.innerHTML = `Foto de otro lugar de la wiki${takenElsewhere(im) ? ' (de otro punto)' : ''} <button class="car-pick" data-pick>📌 Es esta</button>`;
-        else note.innerHTML = `Foto ${i + 1} de ${list.length}${takenElsewhere(im) ? ' · elegida para otro lugar' : ''} · la wiki no indica cuál es de este lugar <button class="car-pick" data-pick>📌 Es esta</button>`;
+        const more = mineList.length > 1 ? TX` · foto ${k + 1} de ${mineList.length}` : '';
+        if (picks()[spot.key] === im.name) note.innerHTML = TX('📌 Foto que elegiste para este lugar <button class="car-pick" data-unpick>Quitar</button>');
+        else if (k >= 0 && known.sure) note.innerHTML = `📍 ${known.lugar ? esc(known.lugar) : TX`Lugar ${known.n}º de la wiki`}${more}`;
+        else if (k >= 0) note.innerHTML = TX`Probablemente el lugar ${known.n}º de la wiki${more} <button class="car-pick" data-pick>📌 Confirmar</button>`;
+        else if (known) note.innerHTML = TX`Foto de otro lugar de la wiki${takenElsewhere(im) ? TX(' (de otro punto)') : ''} <button class="car-pick" data-pick>📌 Es esta</button>`;
+        else note.innerHTML = TX`Foto ${i + 1} de ${list.length}${takenElsewhere(im) ? TX(' · elegida para otro lugar') : ''} · la wiki no indica cuál es de este lugar <button class="car-pick" data-pick>📌 Es esta</button>`;
       };
       const step = (d) => { i = (i + d + list.length) % list.length; show(); };
       const save = (name) => {
@@ -1951,11 +1951,11 @@ window.TT = window.TT || {};
   function popupFor(t, tr, o, floor, spot, at) {
     const el = document.createElement('div');
     const kind = TT.icons.questKind(o, !(o.zones && o.zones.length));
-    el.innerHTML = `<div class="pp-head"><img class="pp-icon" src="${esc(tr.image)}" alt=""><div><div class="pp-task">${esc(t.name)}</div><div class="pp-trader">${esc(tr.name)} · ${L.STATUS_LABEL[L.taskStatus(t)]}</div></div></div>
+    el.innerHTML = TX`<div class="pp-head"><img class="pp-icon" src="${esc(tr.image)}" alt=""><div><div class="pp-task">${esc(t.name)}</div><div class="pp-trader">${esc(tr.name)} · ${L.STATUS_LABEL[L.taskStatus(t)]}</div></div></div>
       <div class="pp-obj">${TT.icons.chip(kind)}<span>${esc(objDesc(o))}${o.questItem ? `<br><b>${esc(o.questItem.name)}</b>` : ''}</span></div>
-      ${floor ? `<div class="pp-floor">Piso: ${esc(floor)}</div>` : ''}${spotHtml(o, spot)}${neededHtml(t, o, (at && at.p) || (spot && spot.key ? spot.key.split(',').map(Number) : null))}
+      ${floor ? TX`<div class="pp-floor">Piso: ${esc(TX(floor))}</div>` : ''}${spotHtml(o, spot)}${neededHtml(t, o, (at && at.p) || (spot && spot.key ? spot.key.split(',').map(Number) : null))}
       <label class="chk"><input type="checkbox" ${L.objectiveDone(o.id) ? 'checked' : ''}> Objetivo hecho</label>
-      <div class="q-actions"><button class="btn small" data-goto>Ver misión</button>${t.wiki ? '<button class="btn small" data-ref>📷 Imágenes de referencia</button>' : ''}</div>`;
+      <div class="q-actions"><button class="btn small" data-goto>Ver misión</button>${t.wiki ? TX('<button class="btn small" data-ref>📷 Imágenes de referencia</button>') : ''}</div>`;
     el.querySelector('input').addEventListener('change', (e) => {
       L.toggleObjective(o.id, e.target.checked);
       refreshQuestCard(t.id);
@@ -2058,10 +2058,10 @@ window.TT = window.TT || {};
       $('#m-vista3d [data-v3="caminar"]').classList.toggle('active', real.caminando());
       $('#m-vista3d [data-v3="liviano"]').classList.toggle('active', real.liviano());
     }
-    $('[data-panel="floors"] .panel-hint').textContent = real ? 'E / Q' : 'Alt + rueda';
+    $('[data-panel="floors"] .panel-hint').textContent = real ? 'E / Q' : TX('Alt + rueda');
     $('#m-floors').innerHTML = floors.length
-      ? ['', ...floors].map((f) => `<button data-floor="${esc(f)}" class="${f === cur ? 'active' : ''}"><span class="fl-box"></span>${esc(f || (real ? 'Edificio completo' : 'Planta principal'))}<span class="fl-badge">${f ? esc(TT.mapview.floorBadge(f)) : real ? '' : '1'}</span></button>`).join('')
-      : '<span class="muted small">Este mapa tiene un solo nivel.</span>';
+      ? ['', ...floors].map((f) => `<button data-floor="${esc(f)}" class="${f === cur ? 'active' : ''}"><span class="fl-box"></span>${esc(TX(f) || (real ? TX('Edificio completo') : TX('Planta principal')))}<span class="fl-badge">${f ? esc(TT.mapview.floorBadge(f)) : real ? '' : '1'}</span></button>`).join('')
+      : TX('<span class="muted small">Este mapa tiene un solo nivel.</span>');
     $('#m-only-floor-wrap').classList.toggle('hidden', !floors.length);
     $('#m-only-floor').checked = !!TT.settings.mapOnlyFloor;
     const lgFloor = $('#m-legend [data-only-floor]');
@@ -2093,12 +2093,12 @@ window.TT = window.TT || {};
       renderMap.floors = info.floors;
       renderFloorButtons(info.floors);
       // Vistas: Abstracto (plano por pisos) y 3D (edificios y pisos en altura).
-      const styles = [['svg', 'Abstracto']];
+      const styles = [['svg', TX('Abstracto')]];
       if (TT.mapview.can3d && TT.mapview.can3d(cfg)) styles.push(['3d', '3D']);
       else if (TT.mapas3d.falta(cfg.key)) styles.push(['falta3d', '3D']);
       $('#m-styles').innerHTML = styles.length > 1
-        ? styles.map(([k, t]) => `<button data-style="${k}" class="${info.style === k ? 'active' : ''}"${k === 'falta3d' ? ' title="Falta bajar los mapas 3D"' : k === '3d' ? ' title="Vista 3D. Arrastrar: mover · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"' : ''}>${t}</button>`).join('')
-        : `<button class="active" disabled>${info.style === '3d' ? '3D' : 'Abstracto'}</button>`;
+        ? styles.map(([k, t]) => `<button data-style="${k}" class="${info.style === k ? 'active' : ''}"${k === 'falta3d' ? TX(' title="Falta bajar los mapas 3D"') : k === '3d' ? TX(' title="Vista 3D. Arrastrar: mover · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"') : ''}>${t}</button>`).join('')
+        : `<button class="active" disabled>${info.style === '3d' ? '3D' : TX('Abstracto')}</button>`;
       refreshMapMarkers();
       drawPlayer();
     } else {
@@ -2111,7 +2111,7 @@ window.TT = window.TT || {};
   // Todo lo que hay que meter al inventario para avanzar las misiones de la lista en este mapa: se suman
   // los ítems por colocar, marcar o usar, y cada llave va una sola vez aunque la pidan varias misiones.
   // Las misiones ocultas con el ojo no cuentan, así se elige cuáles se van a hacer.
-  const PACK_GROUPS = [['enter', 'Para entrar'], ['key', 'Llaves y tarjetas'], ['carry', 'Para colocar, marcar o usar'], ['quest', 'Objetos de misión']];
+  const PACK_GROUPS = [['enter', TX('Para entrar')], ['key', TX('Llaves y tarjetas')], ['carry', TX('Para colocar, marcar o usar')], ['quest', TX('Objetos de misión')]];
   function packList(cfg, sideTasks) {
     const ids = L.mapIdsForConfig(cfg);
     const rows = new Map();
@@ -2153,10 +2153,10 @@ window.TT = window.TT || {};
       const ch = storyChapterOf(x.chapter);
       if (!ch || !Object.keys((TT.progress.story || {})[ch.title] || {}).length || !storyWindow(ch).has(stepKey(x.step))) continue;
       const items = x.items.map(itemByWiki).filter(Boolean);
-      add(x.key ? 'key' : 'carry', items, 1, `Historia: ${(TT.capituloEs || {})[ch.title] || ch.title}`, items.length ? '' : x.items.join(' o '));
+      add(x.key ? 'key' : 'carry', items, 1, TX`Historia: ${(TT.capituloEs || {})[ch.title] || ch.title}`, items.length ? '' : x.items.join(TX.en ? ' or ' : ' o '));
     }
     const m = Object.values(TT.D.maps).find((y) => y.normalizedName === cfg.key);
-    if (m && m.access && m.access.length) add('enter', m.access, 1, 'Entrada al mapa');
+    if (m && m.access && m.access.length) add('enter', m.access, 1, TX('Entrada al mapa'));
     return { rows: [...rows.values()], gear };
   }
   function itemByWiki(title) {
@@ -2181,7 +2181,7 @@ window.TT = window.TT || {};
     const left = rows.filter((r) => !isIn(r)).length;
     $('#m-pack-count').textContent = rows.length ? (left || '✓') : '';
     const row = (r) => {
-      const names = r.items.slice(0, 3).map(itemName).map(esc).join(' <span class="muted">o</span> ') + (r.items.length > 3 ? ` <span class="muted">(o ${r.items.length - 3} más)</span>` : '');
+      const names = r.items.slice(0, 3).map(itemName).map(esc).join(` <span class="muted">${TX.en ? 'or' : 'o'}</span> `) + (r.items.length > 3 ? TX` <span class="muted">(o ${r.items.length - 3} más)</span>` : '');
       const why = [...r.why].map(([name, n]) => name + (r.group === 'carry' && n > 1 ? ` ×${n}` : ''));
       return `<label class="pk-row ${isIn(r) ? 'in' : ''}" title="${esc(why.join('\n'))}"><input type="checkbox" data-pack="${esc(r.key)}" data-n="${r.n}" ${isIn(r) ? 'checked' : ''}>
         ${r.items.length ? `<img src="${esc(itemIcon(r.items[0]))}" alt="" loading="lazy">` : '<span class="pk-noimg">?</span>'}
@@ -2192,9 +2192,9 @@ window.TT = window.TT || {};
       return list.length ? `<div class="pk-group">${title}</div>${list.map(row).join('')}` : '';
     }).join('');
     const open = busca.length > 0 || !!(TT.settings.panels || {}).packGear;
-    const vacio = busca.length ? (ropa.length ? '' : `<p class="muted small">Nada de este mapa coincide con «${esc(campo.value.trim())}».</p>`) : '<p class="muted small">Ninguna misión de la lista pide llevar algo a este mapa.</p>';
+    const vacio = busca.length ? (ropa.length ? '' : TX`<p class="muted small">Nada de este mapa coincide con «${esc(campo.value.trim())}».</p>`) : TX('<p class="muted small">Ninguna misión de la lista pide llevar algo a este mapa.</p>');
     $('#m-pack').innerHTML = (html || vacio)
-      + (ropa.length ? `<button class="pk-gear" data-pack-gear>${open ? '▾' : '▸'} Bajas con arma o ropa especial (${ropa.length})</button>${open ? ropa.map(({ t, o }) => `<div class="pk-gearrow"><b>${esc(t.name)}</b><br>${esc(objDesc(o))}</div>`).join('') : ''}` : '');
+      + (ropa.length ? TX`<button class="pk-gear" data-pack-gear>${open ? '▾' : '▸'} Bajas con arma o ropa especial (${ropa.length})</button>${open ? ropa.map(({ t, o }) => `<div class="pk-gearrow"><b>${esc(t.name)}</b><br>${esc(objDesc(o))}</div>`).join('') : ''}` : '');
     $('#m-pack-reset').classList.toggle('hidden', !rows.some((r) => packed[r.key]));
   }
 
@@ -2204,19 +2204,19 @@ window.TT = window.TT || {};
     const folded = foldedMapTasks().includes(task.id);
     const curIds = L.mapIdsForConfig(TT.mapview.currentConfig());
     const mine = (o) => userPoints(o.id).some((u) => curIds.includes(u.map));
-    return `<div class="mt ${hidden ? 'is-hidden' : ''} ${folded ? 'folded' : ''}" data-task="${task.id}">
+    return TX`<div class="mt ${hidden ? 'is-hidden' : ''} ${folded ? 'folded' : ''}" data-task="${task.id}">
       <div class="mt-head">
-        <button class="mt-fold" data-fold="${task.id}" title="${folded ? 'Desplegar objetivos' : 'Plegar objetivos'}"><span class="chev"></span></button>
+        <button class="mt-fold" data-fold="${task.id}" title="${folded ? TX('Desplegar objetivos') : TX('Plegar objetivos')}"><span class="chev"></span></button>
         <img src="${esc(tr.image)}" alt="">
         <div class="mt-info"><div class="mt-name" data-goto="${task.id}" title="Ver la misión">${esc(task.name)}</div>
           <div class="mt-meta"><span class="dotst ${st}"></span>${esc(tr.name)} · ${done}/${total}</div></div>
-        ${done ? `<button class="icon-btn" data-reset="${task.id}" title="Reiniciar objetivos (si el juego reinició la misión al no hacerla en una sola incursión)">↺</button>` : ''}
-        <button class="icon-btn" data-hide="${task.id}" title="${hidden ? 'Mostrar en el mapa' : 'Ocultar del mapa'}">${hidden ? '🚫' : '👁'}</button>
+        ${done ? TX`<button class="icon-btn" data-reset="${task.id}" title="Reiniciar objetivos (si el juego reinició la misión al no hacerla en una sola incursión)">↺</button>` : ''}
+        <button class="icon-btn" data-hide="${task.id}" title="${hidden ? TX('Mostrar en el mapa') : TX('Ocultar del mapa')}">${hidden ? '🚫' : '👁'}</button>
       </div>
-      <div class="mt-objs">${objs.map(({ o, kind, done: d }) => `<div class="mt-obj ${kind ? 'loc' : 'noloc'} ${d ? 'done' : ''}" ${kind ? `data-focus="${o.id}"` : ''}>
+      <div class="mt-objs">${objs.map(({ o, kind, done: d }) => TX`<div class="mt-obj ${kind ? 'loc' : 'noloc'} ${d ? 'done' : ''}" ${kind ? `data-focus="${o.id}"` : ''}>
         <input type="checkbox" data-mobj="${o.id}" ${d ? 'checked' : ''} title="Marcar como hecho">
         ${kind ? TT.icons.chip(kind) : '<span class="mi-none">·</span>'}<span>${esc(objDesc(o))}</span>
-        <span class="mt-pins"><button class="mt-pin" data-pin="${o.id}" title="Marcar en el mapa dónde está este objetivo">📍</button>${mine(o) ? `<button class="mt-pin" data-unpin="${o.id}" title="Quitar los puntos que marcaste para este objetivo en este mapa">✕</button>` : ''}</span></div>`).join('')}</div>
+        <span class="mt-pins"><button class="mt-pin" data-pin="${o.id}" title="Marcar en el mapa dónde está este objetivo">📍</button>${mine(o) ? TX`<button class="mt-pin" data-unpin="${o.id}" title="Quitar los puntos que marcaste para este objetivo en este mapa">✕</button>` : ''}</span></div>`).join('')}</div>
     </div>`;
   }
 
@@ -2235,10 +2235,10 @@ window.TT = window.TT || {};
       (TT.progress.points[objId] = TT.progress.points[objId] || []).push({ map: L.mapIdsForConfig(cfg)[0], pos });
       TT.saveProgress();
       refreshMapMarkers();
-      toast('Punto guardado.');
+      toast(TX('Punto guardado.'));
     });
     if (!ok) return;
-    note.innerHTML = `<b>Haz clic en el mapa</b> donde está: ${esc(o.desc)}<span class="muted"> · ${TT.mapview.getFloor() ? `piso: ${esc(TT.mapview.getFloor())} · ` : ''}Esc para cancelar</span>`;
+    note.innerHTML = TX`<b>Haz clic en el mapa</b> donde está: ${esc(o.desc)}<span class="muted"> · ${TT.mapview.getFloor() ? TX`piso: ${esc(TX(TT.mapview.getFloor()))} · ` : ''}Esc para cancelar</span>`;
     note.classList.remove('hidden');
     const cancel = (e) => { if (e.key === 'Escape') { done(); document.removeEventListener('keydown', cancel); } };
     document.addEventListener('keydown', cancel);
@@ -2275,16 +2275,16 @@ window.TT = window.TT || {};
     const fallback = TT.settings.mapOnlyActive && !hasActiveTasks();
     const peeked = mapPeek && TT.D.tasks[mapPeek];
     $('#m-scope-note').classList.toggle('hidden', !fallback && !peeked);
-    $('#m-scope-note').innerHTML = fallback ? 'No tienes misiones activas marcadas, así que muestro todas las disponibles. Márcalas en <b>Mi PMC</b> o conecta los logs.'
-      : peeked ? `Mostrando también <b>${esc(peeked.name)}</b> (${L.STATUS_LABEL[L.taskStatus(peeked)].toLowerCase()}). <button class="btn small" data-peek-off="1">Quitar</button>` : '';
-    $('#map-tasks').innerHTML = sideTasks.length ? sideTasks.map(sideTaskHtml).join('') : '<p class="muted pad-s">Nada pendiente aquí con los filtros actuales.</p>';
+    $('#m-scope-note').innerHTML = fallback ? TX('No tienes misiones activas marcadas, así que muestro todas las disponibles. Márcalas en <b>Mi PMC</b> o conecta los logs.')
+      : peeked ? TX`Mostrando también <b>${esc(peeked.name)}</b> (${L.STATUS_LABEL[L.taskStatus(peeked)].toLowerCase()}). <button class="btn small" data-peek-off="1">Quitar</button>` : '';
+    $('#map-tasks').innerHTML = sideTasks.length ? sideTasks.map(sideTaskHtml).join('') : TX('<p class="muted pad-s">Nada pendiente aquí con los filtros actuales.</p>');
     const allFolded = sideTasks.length && sideTasks.every((s) => foldedMapTasks().includes(s.task.id));
     $('#m-fold-all').textContent = allFolded ? '⊞' : '⊟';
-    $('#m-fold-all').title = allFolded ? 'Desplegar todas las misiones' : 'Plegar todas las misiones';
+    $('#m-fold-all').title = allFolded ? TX('Desplegar todas las misiones') : TX('Plegar todas las misiones');
     $('#m-fold-all').classList.toggle('hidden', !sideTasks.length);
     const allHidden = sideTasks.length && sideTasks.every((s) => hiddenTasks().includes(s.task.id));
     $('#m-hide-all').textContent = allHidden ? '🚫' : '👁';
-    $('#m-hide-all').title = allHidden ? 'Mostrar todas en el mapa' : 'Ocultar todas del mapa (después muestras solo las que quieras con el ojo)';
+    $('#m-hide-all').title = allHidden ? TX('Mostrar todas en el mapa') : TX('Ocultar todas del mapa (después muestras solo las que quieras con el ojo)');
     $('#m-hide-all').classList.toggle('hidden', !sideTasks.length);
   }
 
@@ -2298,7 +2298,7 @@ window.TT = window.TT || {};
     }
     const cur = TT.settings.mapTrader || 'all';
     const traders = Object.values(TT.D.traders).filter((t) => counts[t.id] || t.id === cur).sort((a, b) => a.order - b.order);
-    $('#m-trader').innerHTML = `<option value="all">Todos los vendedores</option>` +
+    $('#m-trader').innerHTML = TX`<option value="all">Todos los vendedores</option>` +
       traders.map((t) => `<option value="${t.id}" ${t.id === cur ? 'selected' : ''}>${esc(t.name)} (${counts[t.id] || 0})</option>`).join('');
   }
 
@@ -2315,7 +2315,7 @@ window.TT = window.TT || {};
     if (!o) return;
     const mapId = (o.zones && o.zones[0] && o.zones[0].map) || (o.locs && o.locs[0] && o.locs[0].map);
     const cfg = L.configForMapId(mapId);
-    if (!cfg) return toast('Ese mapa no tiene mapa interactivo.');
+    if (!cfg) return toast(TX('Ese mapa no tiene mapa interactivo.'));
     // Asegurar que la misión se vea aunque no esté activa ni el tipo de ícono visible
     mapPeek = !L.isWorkingTask(t, effectiveOnlyActive()) || L.objectiveDone(o.id) || (TT.settings.mapTrader && TT.settings.mapTrader !== 'all' && TT.settings.mapTrader !== t.trader) ? t.id : null;
     TT.settings.hiddenTasks = hiddenTasks().filter((id) => id !== t.id);
@@ -2339,17 +2339,17 @@ window.TT = window.TT || {};
     const cfg = TT.mapview.currentConfig();
     const box = $('#map-player');
     if (!shot || !cfg) {
-      box.innerHTML = TT.sync.state.shotsDir ? '📷 Haz una captura en la partida para ver tu posición.' : '';
+      box.innerHTML = TT.sync.state.shotsDir ? TX('📷 Haz una captura en la partida para ver tu posición.') : '';
       box.classList.toggle('hidden', !TT.sync.state.shotsDir);
       return;
     }
     box.classList.remove('hidden');
     const shotCfg = shotMapConfig();
-    if (shotCfg && shotCfg.key !== cfg.key) { TT.mapview.setPlayer(null); box.textContent = `Tu última posición es en ${configName(shotCfg)}.`; return; }
-    TT.ruta.posicion(shot.pos, `Donde estabas a las ${shot.time.toLocaleTimeString()}.`);
+    if (shotCfg && shotCfg.key !== cfg.key) { TT.mapview.setPlayer(null); box.textContent = TX`Tu última posición es en ${configName(shotCfg)}.`; return; }
+    TT.ruta.posicion(shot.pos, TX`Donde estabas a las ${shot.time.toLocaleTimeString(TX.local)}.`);
     const track = !!TT.settings.mapTrack;
     const R = TT.settings.trackRadius || 120;
-    TT.mapview.setPlayer(shot.pos, shot.rot, `Tu posición (${shot.time.toLocaleTimeString()})`, track ? { area: R } : null);
+    TT.mapview.setPlayer(shot.pos, shot.rot, TX`Tu posición (${shot.time.toLocaleTimeString(TX.local)})`, track ? { area: R } : null);
     // Hacia dónde mira el jugador (para decir "a tu derecha", "atrás"…).
     let fx = 0, fz = 1;
     if (shot.rot) {
@@ -2361,8 +2361,8 @@ window.TT = window.TT || {};
       const right = dx * fz - dz * fx, fwd = dx * fx + dz * fz;
       const ang = (Math.atan2(right, fwd) * 180) / Math.PI; // 0 = adelante, 90 = derecha
       const hour = ((Math.round(ang / 30) % 12) + 12) % 12 || 12;
-      const word = Math.abs(ang) <= 30 ? 'adelante' : Math.abs(ang) >= 150 ? 'atrás' : ang > 0 ? 'a tu derecha' : 'a tu izquierda';
-      return `${word} (las ${hour})`;
+      const word = Math.abs(ang) <= 30 ? TX('adelante') : Math.abs(ang) >= 150 ? TX('atrás') : ang > 0 ? TX('a tu derecha') : TX('a tu izquierda');
+      return TX`${word} (las ${hour})`;
     };
     const clean = (t) => String(t || '').replace(/<br>/g, ' · ').replace(/<[^>]+>/g, '');
     // Las marcas agrupadas de misión no traen tooltip: se usa la misión y su objetivo (campo ruta).
@@ -2375,15 +2375,15 @@ window.TT = window.TT || {};
       const d = Math.hypot(lb.position[0] - shot.pos[0], lb.position[1] - shot.pos[2]);
       if (d < zd) { zd = d; zone = lb.text; }
     }
-    const head = `📍 ${zone && zd < 110 ? `Estás en <b>${esc(zone)}</b> · ` : ''}${shot.time.toLocaleTimeString()}`;
+    const head = `📍 ${zone && zd < 110 ? TX`Estás en <b>${esc(zone)}</b> · ` : ''}${shot.time.toLocaleTimeString(TX.local)}`;
     if (track) {
       const close = list.filter((x) => x.d <= R * 1.3).slice(0, 5);
       box.innerHTML = head + (close.length
         ? `<div class="near-list">${close.map(({ m, d }) => `<div class="near-row">${TT.icons.chip(m.kind)}<span class="nr-t">${esc(label(m).slice(0, 60))}</span><b>${Math.round(d)} m</b><span class="muted">${side(m.p[0] - shot.pos[0], m.p[2] - shot.pos[2])}</span></div>`).join('')}</div>`
-        : '<div class="muted">Nada de interés cerca.</div>');
+        : TX('<div class="muted">Nada de interés cerca.</div>'));
     } else {
       const poi = list.find((x) => x.m.kind.startsWith('q_'));
-      box.innerHTML = head + (poi ? `<br>➜ Más cercano: ${esc(label(poi.m).slice(0, 80))} · <b>${Math.round(poi.d)} m</b> ${side(poi.m.p[0] - shot.pos[0], poi.m.p[2] - shot.pos[2])}` : '');
+      box.innerHTML = head + (poi ? TX`<br>➜ Más cercano: ${esc(label(poi.m).slice(0, 80))} · <b>${Math.round(poi.d)} m</b> ${side(poi.m.p[0] - shot.pos[0], poi.m.p[2] - shot.pos[2])}` : '');
     }
   }
 
@@ -2395,7 +2395,7 @@ window.TT = window.TT || {};
     $('#view-map').classList.toggle('tracking', on);
     if (on && TT.sync.state.lastShot) drawPlayer();
     else if (!on) TT.mapview.fit();
-    if (on && !TT.sync.state.lastShot) toast('Haz una captura en la partida (Impr Pant) para ubicarte.');
+    if (on && !TT.sync.state.lastShot) toast(TX('Haz una captura en la partida (Impr Pant) para ubicarte.'));
   }
 
   function bindMap() {
@@ -2469,7 +2469,7 @@ window.TT = window.TT || {};
     $('#m-styles').addEventListener('click', (e) => {
       const b = e.target.closest('[data-style]');
       if (!b) return;
-      if (b.dataset.style === 'falta3d') return toast('Para ver este mapa en 3D, baja mapas-3d.zip de la página de Traktov y descomprímelo en la carpeta de Traktov.exe. Después reinicia el programa.');
+      if (b.dataset.style === 'falta3d') return toast(TX('Para ver este mapa en 3D, baja mapas-3d.zip de la página de Traktov y descomprímelo en la carpeta de Traktov.exe. Después reinicia el programa.'));
       TT.settings.mapStyle = b.dataset.style;
       TT.saveSettings();
       renderMap();
@@ -2549,7 +2549,7 @@ window.TT = window.TT || {};
       if (hd) {
         TT.settings.huntItems = huntList().filter((h) => h.id !== hd.dataset.huntDel);
         TT.saveSettings();
-        toast(`Ya no se busca: ${itemName(hd.dataset.huntDel)}`);
+        toast(TX`Ya no se busca: ${itemName(hd.dataset.huntDel)}`);
         return refreshMapMarkers();
       }
       if (e.target.closest('[data-legend-toggle]')) {
@@ -2586,7 +2586,7 @@ window.TT = window.TT || {};
       TT.settings.hiddenTasks = allHidden ? hiddenTasks().filter((id) => !ids.includes(id)) : [...new Set([...hiddenTasks(), ...ids])];
       TT.saveSettings();
       refreshMapMarkers();
-      toast(allHidden ? 'Todas las misiones visibles en el mapa.' : 'Oculté todas: activa con el 👁 de cada una las que quieras ver.');
+      toast(allHidden ? TX('Todas las misiones visibles en el mapa.') : TX('Oculté todas: activa con el 👁 de cada una las que quieras ver.'));
     });
     $('#m-fold-all').addEventListener('click', () => {
       const ids = $$('#map-tasks .mt').map((el) => el.dataset.task);
@@ -2651,18 +2651,18 @@ window.TT = window.TT || {};
     const rows = [];
     for (const r of lv.stations) {
       const ok = (TT.progress.hideout[r.station] || 0) >= r.level;
-      rows.push(`<div class="ri ${ok ? 'ok' : ''}">${ok ? '✔' : '⬜'} ${esc(stationName(r.station))} nivel ${r.level}</div>`);
+      rows.push(TX`<div class="ri ${ok ? 'ok' : ''}">${ok ? '✔' : '⬜'} ${esc(stationName(r.station))} nivel ${r.level}</div>`);
     }
     for (const r of lv.traders) {
       const ok = L.traderLevel(r.trader) >= r.value;
       rows.push(`<div class="ri ${ok ? 'ok' : ''}">👤 ${esc((TT.D.traders[r.trader] || {}).name)} LL${r.value}</div>`);
     }
-    for (const r of lv.skills) rows.push(`<div class="ri">📈 ${esc(r.name)} nivel ${r.level}</div>`);
+    for (const r of lv.skills) rows.push(TX`<div class="ri">📈 ${esc(r.name)} nivel ${r.level}</div>`);
     for (const r of lv.items) {
       const have = TT.progress.owned[r.item] || 0;
-      rows.push(`<div class="ri ${have >= r.count ? 'ok' : ''}"><img src="${esc(itemIcon(r.item))}" alt="" loading="lazy"> ${r.count.toLocaleString()} × ${esc(itemName(r.item))}${r.fir ? '<span class="tag fir">FIR</span>' : ''}<span class="ri-have">${have ? `tienes ${have}` : ''}</span></div>`);
+      rows.push(`<div class="ri ${have >= r.count ? 'ok' : ''}"><img src="${esc(itemIcon(r.item))}" alt="" loading="lazy"> ${r.count.toLocaleString(TX.local)} × ${esc(itemName(r.item))}${r.fir ? '<span class="tag fir">FIR</span>' : ''}<span class="ri-have">${have ? TX`tienes ${have}` : ''}</span></div>`);
     }
-    return rows.join('') || '<div class="muted">Sin requisitos</div>';
+    return rows.join('') || TX('<div class="muted">Sin requisitos</div>');
   }
 
   // ¿Se cumplen los requisitos de módulos y comerciantes del siguiente nivel? (los ítems no cuentan)
@@ -2677,9 +2677,9 @@ window.TT = window.TT || {};
       const cur = TT.progress.hideout[s.id] || 0;
       const max = stationMax(s);
       const next = s.levels.find((l) => l.level === cur + 1);
-      const reqs = next ? `<div class="muted">Para nivel ${next.level}:</div>${levelReqsHtml(next)}
-          <div class="q-actions"><button class="btn small primary" data-upgrade="${s.id}">Mejorar a nivel ${next.level}</button></div>` : '<div class="muted">Nivel máximo ✔</div>';
-      const opts = Array.from({ length: max + 1 }, (_, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${i === 0 ? 'Sin construir' : 'Nivel ' + i}</option>`).join('');
+      const reqs = next ? TX`<div class="muted">Para nivel ${next.level}:</div>${levelReqsHtml(next)}
+          <div class="q-actions"><button class="btn small primary" data-upgrade="${s.id}">Mejorar a nivel ${next.level}</button></div>` : TX('<div class="muted">Nivel máximo ✔</div>');
+      const opts = Array.from({ length: max + 1 }, (_, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${i === 0 ? TX('Sin construir') : TX('Nivel ') + i}</option>`).join('');
       return `<div class="station ${cur >= max ? 'maxed' : ''}">
         <div class="st-head"><img src="${esc(s.image)}" alt="" loading="lazy"><div class="st-name">${esc(s.name)}</div>
         <select data-station="${s.id}">${opts}</select></div>
@@ -2742,11 +2742,11 @@ window.TT = window.TT || {};
   }
 
   const fmtTime = (sec) => {
-    if (!sec) return 'Instantáneo';
+    if (!sec) return TX('Instantáneo');
     const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
     return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
   };
-  const fmtRub = (n) => '≈ ' + Math.round(n).toLocaleString('es-CL') + ' ₽';
+  const fmtRub = (n) => '≈ ' + Math.round(n).toLocaleString(TX.local) + ' ₽';
   const fmtBonus = (b) => {
     const v = Math.abs(b.value) <= 1 && b.value !== 0 && !Number.isInteger(b.value) ? `${b.value > 0 ? '+' : ''}${Math.round(b.value * 100)}%` : `${b.value > 0 ? '+' : ''}${b.value}`;
     return `${esc(b.name)}${b.skill ? ` (${esc(b.skill)})` : ''}: <b>${v}</b>`;
@@ -2767,23 +2767,23 @@ window.TT = window.TT || {};
     for (const r of lv.traders) reqs.push(`<div class="lc-req ${L.traderLevel(r.trader) >= r.value ? 'ok' : ''}">👤 ${esc((TT.D.traders[r.trader] || {}).name)} LL${r.value}</div>`);
     for (const r of lv.skills) reqs.push(`<div class="lc-req">📈 ${esc(r.name)} ${r.level}</div>`);
     const MONEY = { '5449016a4bdc2d6f028b456f': '₽', '5696686a4bdc2da3298b456a': '$', '569668774bdc2da2298b4568': '€' };
-    const money = lv.items.filter((r) => MONEY[r.item]).map((r) => `<div class="lc-money">${r.count.toLocaleString('es-CL')} ${MONEY[r.item]}</div>`).join('');
+    const money = lv.items.filter((r) => MONEY[r.item]).map((r) => `<div class="lc-money">${r.count.toLocaleString(TX.local)} ${MONEY[r.item]}</div>`).join('');
     const items = lv.items.filter((r) => !MONEY[r.item]).map((r) => {
       const have = TT.progress.owned[r.item] || 0;
-      return `<div class="lc-item ${have >= r.count ? 'ok' : ''}" title="${esc(itemName(r.item))}${r.fir ? ' (FIR)' : ''} · tienes ${have}">
-        <img src="${esc(itemIcon(r.item))}" alt="">${r.fir ? '<span class="lc-fir">FIR</span>' : ''}<span class="lc-n">×${r.count.toLocaleString('es-CL')}</span></div>`;
+      return TX`<div class="lc-item ${have >= r.count ? 'ok' : ''}" title="${esc(itemName(r.item))}${r.fir ? ' (FIR)' : ''} · tienes ${have}">
+        <img src="${esc(itemIcon(r.item))}" alt="">${r.fir ? '<span class="lc-fir">FIR</span>' : ''}<span class="lc-n">×${r.count.toLocaleString(TX.local)}</span></div>`;
     }).join('');
-    return `<div class="lcard lc-${state}">
+    return TX`<div class="lcard lc-${state}">
       <div class="lc-head"><svg viewBox="0 0 60 60" class="lc-hex"><defs>${TINT_DEFS}</defs><polygon points="${hexPoints(30, 30, 26)}"/><image href="${esc(s.image)}" x="16" y="16" width="28" height="28" filter="url(#${state === 'built' ? 'tint-green' : state === 'locked' ? 'tint-grey' : 'tint-white'})"/><text x="44" y="56" class="lc-hex-n">${String(lv.level).padStart(2, '0')}</text></svg>
         <div><div class="lc-lvl">Nivel ${lv.level}</div><div class="lc-name">${esc(s.name)}</div></div>
-        <span class="lc-state">${{ built: 'Construido', next: 'Puedes construirlo', locked: 'Faltan requisitos', later: 'Más adelante' }[state]}</span></div>
+        <span class="lc-state">${{ built: TX('Construido'), next: TX('Puedes construirlo'), locked: TX('Faltan requisitos'), later: TX('Más adelante') }[state]}</span></div>
       <div class="lc-row"><span class="muted">Tiempo de construcción:</span> ${fmtTime(lv.time)}</div>
-      ${lv.bonuses && lv.bonuses.length ? `<div class="lc-sec">Bonificaciones</div><ul class="lc-bonus">${lv.bonuses.map((b) => `<li>${fmtBonus(b)}</li>`).join('')}</ul>` : ''}
-      ${reqs.length || items || money ? `<div class="lc-sec">Requiere</div>${money}${reqs.join('')}${items ? `<div class="lc-items">${items}</div>` : ''}` : ''}
-      ${cost ? `<div class="lc-row lc-cost"><span class="muted">Costo total aproximado:</span> ${fmtRub(cost)}</div>` : ''}
+      ${lv.bonuses && lv.bonuses.length ? TX`<div class="lc-sec">Bonificaciones</div><ul class="lc-bonus">${lv.bonuses.map((b) => `<li>${fmtBonus(b)}</li>`).join('')}</ul>` : ''}
+      ${reqs.length || items || money ? TX`<div class="lc-sec">Requiere</div>${money}${reqs.join('')}${items ? `<div class="lc-items">${items}</div>` : ''}` : ''}
+      ${cost ? TX`<div class="lc-row lc-cost"><span class="muted">Costo total aproximado:</span> ${fmtRub(cost)}</div>` : ''}
       <div class="lc-actions">${built
-        ? `<button class="btn small" data-setlevel="${lv.level - 1}">Destruir</button>`
-        : `<button class="btn small ${state === 'next' ? 'primary' : ''}" data-setlevel="${lv.level}">Construir</button>`}</div>
+        ? TX`<button class="btn small" data-setlevel="${lv.level - 1}">Destruir</button>`
+        : TX`<button class="btn small ${state === 'next' ? 'primary' : ''}" data-setlevel="${lv.level}">Construir</button>`}</div>
     </div>`;
   }
 
@@ -2791,7 +2791,7 @@ window.TT = window.TT || {};
     const s = TT.D.hideout.find((x) => x.id === selectedStation);
     const box = $('#hideout-detail');
     if (!s) {
-      box.innerHTML = `<p class="muted">Pasa el mouse por un módulo para ver su nivel; haz clic para ver qué necesita cada nivel y marcarlo.</p>
+      box.innerHTML = TX`<p class="muted">Pasa el mouse por un módulo para ver su nivel; haz clic para ver qué necesita cada nivel y marcarlo.</p>
         <div class="h-legend"><span><i class="hl-hex ready"></i>Puedes construirlo</span><span><i class="hl-hex built"></i>Construido (con nivel)</span><span><i class="hl-hex maxed"></i>Nivel máximo</span><span><i class="hl-hex blocked"></i>Faltan requisitos</span></div>`;
       return;
     }
@@ -2809,7 +2809,7 @@ window.TT = window.TT || {};
     const max = stationMax(s);
     const next = s.levels.find((l) => l.level === cur + 1);
     const missing = next ? next.stations.filter((r) => (TT.progress.hideout[r.station] || 0) < r.level).map((r) => `${stationName(r.station)} ${r.level}`) : [];
-    tip.innerHTML = `<b>${esc(s.name)}</b><br>Nivel ${cur} de ${max}${next ? `<br>${missing.length ? `Falta: ${esc(missing.join(', '))}` : `<span class="ok-txt">Puedes construir el nivel ${next.level}</span>`}` : '<br>Completo'}`;
+    tip.innerHTML = TX`<b>${esc(s.name)}</b><br>Nivel ${cur} de ${max}${next ? `<br>${missing.length ? TX`Falta: ${esc(missing.join(', '))}` : TX`<span class="ok-txt">Puedes construir el nivel ${next.level}</span>`}` : TX('<br>Completo')}`;
     const wrap = $('#hideout-canvas').getBoundingClientRect();
     const r = g.getBoundingClientRect();
     tip.style.left = (r.left - wrap.left + r.width / 2) + 'px';
@@ -2871,14 +2871,14 @@ window.TT = window.TT || {};
     const { need, fir } = itemTotals(n);
     const have = TT.progress.owned[n.id] || 0;
     const parts = [];
-    if (TT.settings.itemFilters.source !== 'hideout' && n.quest + n.questFir) parts.push(`Misiones: ${n.quest + n.questFir}${n.questFir ? ` (${n.questFir} FIR)` : ''}`);
+    if (TT.settings.itemFilters.source !== 'hideout' && n.quest + n.questFir) parts.push(TX`Misiones: ${n.quest + n.questFir}${n.questFir ? ` (${n.questFir} FIR)` : ''}`);
     if (TT.settings.itemFilters.source !== 'quest' && n.hideout + n.hideoutFir) parts.push(`Hideout: ${n.hideout + n.hideoutFir}${n.hideoutFir ? ` (${n.hideoutFir} FIR)` : ''}`);
     return `<div class="it ${have >= need ? 'complete' : ''}" data-item="${n.id}">
       <img src="${esc(itemIcon(n.id))}" alt="" loading="lazy">
       <div class="it-body"><div class="it-name" title="${esc(itemName(n.id))}">${esc(itemName(n.id))}${fir ? '<span class="tag fir">FIR</span>' : ''}</div>
         <div class="it-need">${parts.join(' · ')}</div>
         <div class="it-uses" title="${esc(n.uses.join('\n'))}">${esc(n.uses.join(' · '))}</div>
-        <div class="it-count"><button class="btn" data-d="-1">−</button><input type="number" min="0" value="${have}"><span class="muted">/ ${need.toLocaleString()}</span><button class="btn" data-d="1">+</button></div>
+        <div class="it-count"><button class="btn" data-d="-1">−</button><input type="number" min="0" value="${have}"><span class="muted">/ ${need.toLocaleString(TX.local)}</span><button class="btn" data-d="1">+</button></div>
       </div></div>`;
   }
 
@@ -2893,8 +2893,8 @@ window.TT = window.TT || {};
       if (q && !itemName(n.id).toLowerCase().includes(q)) return false;
       return true;
     }).sort((a, b) => itemTotals(b).need - itemTotals(a).need || itemName(a.id).localeCompare(itemName(b.id)));
-    $('#item-count').textContent = `${list.length} ítems`;
-    $('#item-grid').innerHTML = list.length ? list.map(itemCardHtml).join('') : '<div class="empty">No te falta ningún ítem con estos filtros.</div>';
+    $('#item-count').textContent = TX`${list.length} ítems`;
+    $('#item-grid').innerHTML = list.length ? list.map(itemCardHtml).join('') : TX('<div class="empty">No te falta ningún ítem con estos filtros.</div>');
   }
 
   function bindItems() {
@@ -2942,7 +2942,7 @@ window.TT = window.TT || {};
       <select data-trader-ll="${t.id}">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${L.traderLevel(t.id) === n ? 'selected' : ''}>LL${n}</option>`).join('')}</select></div>`).join('');
     const counts = { active: 0, completed: 0, available: 0 };
     for (const t of Object.values(TT.D.tasks)) { const st = L.taskStatus(t); if (st in counts) counts[st]++; }
-    $('#pmc-summary').textContent = `${counts.active} activas · ${counts.available} disponibles · ${counts.completed} completadas`;
+    $('#pmc-summary').textContent = TX`${counts.active} activas · ${counts.available} disponibles · ${counts.completed} completadas`;
     $('#scan-auto').checked = !!TT.settings.scanAuto;
   }
 
@@ -2954,32 +2954,32 @@ window.TT = window.TT || {};
     const status = $('#scan-status');
     try {
       for (let i = 0; i < blobs.length; i++) {
-        const found = await TT.scanner.scan([blobs[i]], (m) => (status.textContent = blobs.length > 1 ? `Imagen ${i + 1} de ${blobs.length}: ${m}` : m));
+        const found = await TT.scanner.scan([blobs[i]], (m) => (status.textContent = blobs.length > 1 ? TX`Imagen ${i + 1} de ${blobs.length}: ${m}` : m));
         const known = new Set(scanFound.map((f) => f.id));
         const fresh = found.filter((f) => !known.has(f.id));
         scanFound.push(...fresh);
-        const time = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+        const time = new Date().toLocaleTimeString(TX.local, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
         scanLog.push({ n: scanLog.length + 1, time, found: found.length, added: fresh.length });
       }
       const last = scanLog[scanLog.length - 1];
-      status.textContent = last.found ? '' : 'No reconocí ninguna misión en la última imagen. Prueba con una captura más grande o más nítida de la lista de Tareas.';
+      status.textContent = last.found ? '' : TX('No reconocí ninguna misión en la última imagen. Prueba con una captura más grande o más nítida de la lista de Tareas.');
       renderScanResults();
     } catch (e) {
-      status.textContent = 'Error al leer la imagen: ' + e.message;
+      status.textContent = TX('Error al leer la imagen: ') + e.message;
     }
   }
 
   // Resumen arriba de la lista: lo que sumó cada imagen y cuántas van por vendedor.
   function scanSummary() {
     if (!scanLog.length) return '';
-    const imgs = scanLog.map((l) => `<li><b>Imagen ${l.n}</b> <span class="muted">(${esc(l.time)})</span>: ${l.found ? `${l.found} detectadas, <b>+${l.added} ${l.added === 1 ? 'nueva' : 'nuevas'}</b>${l.found > l.added ? ` · ${l.found - l.added} ${l.found - l.added === 1 ? 'ya estaba' : 'ya estaban'} en la lista` : ''}` : 'ninguna misión reconocida'}</li>`).join('');
+    const imgs = scanLog.map((l) => TX`<li><b>Imagen ${l.n}</b> <span class="muted">(${esc(l.time)})</span>: ${l.found ? TX`${l.found} detectadas, <b>+${l.added} ${l.added === 1 ? TX('nueva') : TX('nuevas')}</b>${l.found > l.added ? TX` · ${l.found - l.added} ${l.found - l.added === 1 ? TX('ya estaba') : TX('ya estaban')} en la lista` : ''}` : TX('ninguna misión reconocida')}</li>`).join('');
     const per = new Map();
     for (const f of scanFound) {
       const name = traderOf(TT.D.tasks[f.id]).name;
       per.set(name, (per.get(name) || 0) + 1);
     }
     const chips = [...per.entries()].sort((a, b) => b[1] - a[1]).map(([name, n]) => `<span class="scan-chip">${esc(name)} <b>${n}</b></span>`).join('');
-    return `<div class="scan-sum"><ul class="scan-imgs">${imgs}</ul>
+    return TX`<div class="scan-sum"><ul class="scan-imgs">${imgs}</ul>
       <div class="scan-per"><span class="muted">En la lista: <b>${scanFound.length}</b> misiones ·</span> ${chips}</div></div>`;
   }
 
@@ -2988,10 +2988,10 @@ window.TT = window.TT || {};
     const rows = scanFound.map((f) => {
       const t = TT.D.tasks[f.id];
       const st = L.taskStatus(t);
-      return `<li><input type="checkbox" data-scan="${f.id}" checked><span class="sn">${esc(t.name)} <span class="muted">· ${esc(traderOf(t).name)} · ahora: ${L.STATUS_LABEL[st]}</span></span>
+      return TX`<li><input type="checkbox" data-scan="${f.id}" checked><span class="sn">${esc(t.name)} <span class="muted">· ${esc(traderOf(t).name)} · ahora: ${L.STATUS_LABEL[st]}</span></span>
         <select data-scan-st="${f.id}"><option value="active">Activa</option><option value="completed">Completada</option></select></li>`;
     }).join('');
-    $('#scan-results').innerHTML = `${scanSummary()}<ul class="scan-list">${rows}</ul>
+    $('#scan-results').innerHTML = TX`${scanSummary()}<ul class="scan-list">${rows}</ul>
       <div class="row"><button id="scan-apply" class="btn primary">Aplicar</button><button id="scan-clear" class="btn">Descartar</button></div>`;
   }
 
@@ -3036,7 +3036,7 @@ window.TT = window.TT || {};
       scanFound = [];
       scanLog = [];
       renderScanResults();
-      $('#scan-status').textContent = `Listo: ${n} misiones actualizadas y ${cascaded} misiones previas marcadas como completadas.`;
+      $('#scan-status').textContent = TX`Listo: ${n} misiones actualizadas y ${cascaded} misiones previas marcadas como completadas.`;
       afterProgressChange();
     });
   }
@@ -3045,15 +3045,15 @@ window.TT = window.TT || {};
   function renderSync() {
     const s = TT.sync.state;
     $('#sync-unsupported').classList.toggle('hidden', TT.sync.supported);
-    $('#s-logs-status').textContent = s.logsStatus;
-    $('#s-shots-status').textContent = s.shotsStatus;
+    $('#s-logs-status').textContent = TX(s.logsStatus);
+    $('#s-shots-status').textContent = TX(s.shotsStatus);
     $('#s-auto-map').checked = TT.settings.autoMapFromLogs;
     const needPerm = /permiso/i.test(s.logsStatus + s.shotsStatus);
     $('#s-reconnect-card').classList.toggle('hidden', !needPerm);
     $('#sync-dot').classList.toggle('on', /^Conectado/.test(s.logsStatus) || /^Conectado/.test(s.shotsStatus));
     $('#s-events').innerHTML = s.lastEvents.length
-      ? s.lastEvents.map((ev) => `<li><span class="t">${ev.time.toLocaleTimeString()}</span>${esc(ev.text)}</li>`).join('')
-      : '<li class="muted">Sin actividad todavía.</li>';
+      ? s.lastEvents.map((ev) => `<li><span class="t">${ev.time.toLocaleTimeString(TX.local)}</span>${esc(ev.text)}</li>`).join('')
+      : TX('<li class="muted">Sin actividad todavía.</li>');
   }
 
   function onSyncEvent(ev) {
@@ -3066,7 +3066,7 @@ window.TT = window.TT || {};
         TT.saveSettings();
         renderMapButtons();
         if (currentView === 'map') renderMap();
-        toast(`Entrando a ${configName(cfg)}`);
+        toast(TX`Entrando a ${configName(cfg)}`);
       }
     } else if (ev.type === 'menu-shot') {
       if (TT.settings.scanAuto) {
@@ -3091,7 +3091,7 @@ window.TT = window.TT || {};
     $('#s-logs-forget').addEventListener('click', guard(() => TT.sync.forget('logs')));
     $('#s-shots-forget').addEventListener('click', guard(() => TT.sync.forget('shots')));
     $('#s-reconnect').addEventListener('click', guard(() => TT.sync.reconnect()));
-    $('#s-reread').addEventListener('click', guard(async () => { await TT.sync.rereadAll(); toast('Logs releídos.'); }));
+    $('#s-reread').addEventListener('click', guard(async () => { await TT.sync.rereadAll(); toast(TX('Logs releídos.')); }));
     $('#s-auto-map').addEventListener('change', (e) => { TT.settings.autoMapFromLogs = e.target.checked; TT.saveSettings(); });
 
     $('#s-export').addEventListener('click', () => {
@@ -3107,23 +3107,23 @@ window.TT = window.TT || {};
       if (!file) return;
       try {
         const json = JSON.parse(await file.text());
-        if (!json.progress || !json.progress.tasks) throw new Error('El archivo no es un progreso válido');
+        if (!json.progress || !json.progress.tasks) throw new Error(TX('El archivo no es un progreso válido'));
         TT.progress = Object.assign(TT.progress, json.progress);
         TT.saveProgress();
         renderAll();
-        toast('Progreso importado.');
-      } catch (err) { toast('No pude importar: ' + err.message); }
+        toast(TX('Progreso importado.'));
+      } catch (err) { toast(TX('No pude importar: ') + err.message); }
       e.target.value = '';
     });
-    $('#s-refresh').addEventListener('click', async () => { await loadData(true); renderAll(); toast('Datos actualizados.'); });
+    $('#s-refresh').addEventListener('click', async () => { await loadData(true); renderAll(); toast(TX('Datos actualizados.')); });
     $('#s-reset').addEventListener('click', () => {
-      if (!confirm('¿Borrar todo tu progreso de este modo? Exporta una copia antes si la quieres.')) return;
+      if (!confirm(TX('¿Borrar todo tu progreso de este modo? Exporta una copia antes si la quieres.'))) return;
       localStorage.removeItem('tt-progress-' + TT.settings.mode);
       TT.loadProgress();
       TT.progress.logsByMode = true;
       TT.saveProgress(); // también reemplaza la copia que guarda el programa: si no, volvía al reiniciar
       renderAll();
-      toast('Progreso borrado.');
+      toast(TX('Progreso borrado.'));
     });
   }
 
@@ -3147,18 +3147,26 @@ window.TT = window.TT || {};
     });
     $('#p-faction').addEventListener('change', (e) => { TT.progress.faction = e.target.value; TT.saveProgress(); afterProgressChange(); });
     $('#p-mode').addEventListener('change', (e) => setMode(e.target.value));
+    // Idioma: se vuelve a cargar la página para rearmar todo (también los nombres de tarkov.dev).
+    $('#p-lang').value = TX.lang;
+    $('#p-lang').addEventListener('change', async (e) => {
+      TT.settings.lang = e.target.value;
+      TT.saveSettings();
+      if (TT.remote.hasBackend()) await TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { lang: e.target.value }).catch(() => {});
+      location.reload();
+    });
   }
 
   // ---------- Looteo (ítem bajo el mouse) ----------
   let lastLoot = null;
   const lootHistory = [];
-  const fmtR = (n) => (n ? Math.round(n).toLocaleString('es-CL') + ' ₽' : '—');
+  const fmtR = (n) => (n ? Math.round(n).toLocaleString(TX.local) + ' ₽' : '—');
 
   function renderLootStatus(st) {
     if (!st) return;
-    $('#loot-status').textContent = st.enabled ? `Escáner: ${st.status}` : 'Escáner apagado';
+    $('#loot-status').textContent = st.enabled ? TX`Escáner: ${TX(st.status)}` : TX('Escáner apagado');
     $('#loot-status').classList.toggle('on', !!st.enabled);
-    $('#loot-toggle').textContent = st.enabled ? 'Apagar escáner' : 'Activar escáner';
+    $('#loot-toggle').textContent = st.enabled ? TX('Apagar escáner') : TX('Activar escáner');
     $('#loot-toggle').classList.toggle('primary', !st.enabled);
     renderLootStatus.last = st;
   }
@@ -3212,7 +3220,7 @@ window.TT = window.TT || {};
   function saveHudStyle() {
     showHudOutputs();
     clearTimeout(hudSaveTimer);
-    hudSaveTimer = setTimeout(() => TT.remote.postJSON('/api/config', { hudStyle }).catch(() => toast('No pude guardar el estilo de la HUD')), 250);
+    hudSaveTimer = setTimeout(() => TT.remote.postJSON('/api/config', { hudStyle }).catch(() => toast(TX('No pude guardar el estilo de la HUD'))), 250);
   }
 
   async function bindHudConfig() {
@@ -3247,10 +3255,10 @@ window.TT = window.TT || {};
     const off = TT.remote.isRemote || !st;
     $('#loot-hud').classList.toggle('hidden', off);
     $('#loot-hud').classList.toggle('active', !!(st && st.open));
-    $('#loot-hud').textContent = st && st.open ? '🗔 Cerrar HUD' : '🗔 Abrir HUD';
+    $('#loot-hud').textContent = st && st.open ? TX('🗔 Cerrar HUD') : TX('🗔 Abrir HUD');
     $('#loot-hud-lock').classList.toggle('hidden', off || !st.open || (hudStyle && hudStyle.mode === 'cursor'));
     $('#loot-hud-lock').classList.toggle('active', !!(st && st.locked));
-    $('#loot-hud-lock').textContent = st && st.locked ? '📌 HUD fijada (desfijar para moverla)' : '📌 Fijar HUD';
+    $('#loot-hud-lock').textContent = st && st.locked ? TX('📌 HUD fijada (desfijar para moverla)') : TX('📌 Fijar HUD');
     renderHudButton.st = st || null;
   }
 
@@ -3266,24 +3274,24 @@ window.TT = window.TT || {};
     const perSlot = best / slots;
     const traderName = it.trader && TT.D.traders[it.trader] ? TT.D.traders[it.trader].name : '';
     let verdict, vclass;
-    if (total > have) { verdict = `¡Guárdalo! Te ${total - have === 1 ? 'falta' : 'faltan'} ${total - have}${firN ? ' (encontrado en incursión)' : ''}`; vclass = 'keep'; }
-    else if (perSlot >= 25000) { verdict = `Vale la pena: ${fmtR(perSlot)} por casilla`; vclass = 'good'; }
-    else if (perSlot >= 8000) { verdict = `Normal: ${fmtR(perSlot)} por casilla`; vclass = 'mid'; }
-    else { verdict = `Poco valor: ${fmtR(perSlot)} por casilla`; vclass = 'low'; }
+    if (total > have) { verdict = TX`¡Guárdalo! Te ${total - have === 1 ? TX('falta') : TX('faltan')} ${total - have}${firN ? TX(' (encontrado en incursión)') : ''}`; vclass = 'keep'; }
+    else if (perSlot >= 25000) { verdict = TX`Vale la pena: ${fmtR(perSlot)} por casilla`; vclass = 'good'; }
+    else if (perSlot >= 8000) { verdict = TX`Normal: ${fmtR(perSlot)} por casilla`; vclass = 'mid'; }
+    else { verdict = TX`Poco valor: ${fmtR(perSlot)} por casilla`; vclass = 'low'; }
     const uses = need ? need.uses.slice(0, 6).map((u) => `<li>${esc(u)}</li>`).join('') : '';
-    return `<div class="lc-top"><img src="${esc(it.icon || itemIcon(it.id))}" alt=""><div><div class="loot-name">${esc(it.name || itemName(it.id))}</div>
-        <div class="muted small">${esc(it.shortName || '')} · ${it.w || 1}×${it.h || 1} · reconocido por ${esc(it.method || '')}</div></div></div>
+    return TX`<div class="lc-top"><img src="${esc(it.icon || itemIcon(it.id))}" alt=""><div><div class="loot-name">${esc(it.name || itemName(it.id))}</div>
+        <div class="muted small">${esc(it.shortName || '')} · ${it.w || 1}×${it.h || 1} · reconocido por ${esc(TX(it.method || ''))}</div></div></div>
       <div class="loot-verdict v-${vclass}">${verdict}</div>
       <div class="loot-grid">
         <div><span>Mercado (prom. 24 h)</span><b>${fmtR(it.price)}</b></div>
         <div><span>Mejor comerciante${traderName ? ` · ${esc(traderName)}` : ''}</span><b>${fmtR(it.traderPrice)}</b></div>
-        <div><span>Por casilla (${it.price ? 'mercado' : 'comerciante'})</span><b>${fmtR((it.price || it.traderPrice || 0) / slots)}</b></div>
-        <div><span>Tamaño</span><b>${it.w || 1}×${it.h || 1} · ${slots} ${slots === 1 ? 'casilla' : 'casillas'}</b></div>
+        <div><span>Por casilla (${it.price ? TX('mercado') : TX('comerciante')})</span><b>${fmtR((it.price || it.traderPrice || 0) / slots)}</b></div>
+        <div><span>Tamaño</span><b>${it.w || 1}×${it.h || 1} · ${slots} ${slots === 1 ? TX('casilla') : TX('casillas')}</b></div>
         <div><span>Para misiones</span><b>${questN || 0}</b></div>
         <div><span>Para hideout</span><b>${hideN || 0}</b></div>
       </div>
       <div class="loot-have"><span>Tienes</span><button class="btn" data-own="-1">−</button><b id="loot-have-n">${have}</b><button class="btn" data-own="1">+</button>
-        ${total ? `<span class="muted">de ${total} que necesitas</span>` : ''}</div>
+        ${total ? TX`<span class="muted">de ${total} que necesitas</span>` : ''}</div>
       ${uses ? `<ul class="loot-uses">${uses}</ul>` : ''}`;
   }
 
@@ -3301,13 +3309,13 @@ window.TT = window.TT || {};
       card.classList.remove('empty');
       card.innerHTML = lootCardHtml(lastLoot);
     }
-    $('#loot-history').innerHTML = lootHistory.length > 1 ? `<div class="muted small">Recientes</div>` + lootHistory.slice(1).map((h, i) =>
+    $('#loot-history').innerHTML = lootHistory.length > 1 ? TX`<div class="muted small">Recientes</div>` + lootHistory.slice(1).map((h, i) =>
       `<button class="lh" data-lh="${i + 1}"><img src="${esc(h.icon || '')}" alt="">${esc(h.shortName || h.name || '')}</button>`).join('') : '';
   }
 
   function changeOwned(id, delta) {
     if (TT.remote.isRemote) {
-      TT.remote.postJSON('/api/owned', { id, delta }).catch(() => toast('No pude avisar al PC'));
+      TT.remote.postJSON('/api/owned', { id, delta }).catch(() => toast(TX('No pude avisar al PC')));
       TT.progress.owned[id] = Math.max(0, (TT.progress.owned[id] || 0) + delta);
     } else {
       TT.progress.owned[id] = Math.max(0, (TT.progress.owned[id] || 0) + delta);
@@ -3320,11 +3328,11 @@ window.TT = window.TT || {};
   function bindLoot() {
     $('#loot-toggle').addEventListener('click', async () => {
       const on = !(renderLootStatus.last && renderLootStatus.last.enabled);
-      try { renderLootStatus(await TT.remote.postJSON('/api/loot', { enabled: on })); } catch (e) { toast('El escáner necesita el programa Traktov abierto en el PC.'); }
+      try { renderLootStatus(await TT.remote.postJSON('/api/loot', { enabled: on })); } catch (e) { toast(TX('El escáner necesita el programa Traktov abierto en el PC.')); }
     });
     bindHudConfig();
     const hudCall = async (body) => {
-      try { renderHudButton(await TT.remote.postJSON('/api/hud', body)); } catch (e) { toast('No pude cambiar la HUD.'); }
+      try { renderHudButton(await TT.remote.postJSON('/api/hud', body)); } catch (e) { toast(TX('No pude cambiar la HUD.')); }
     };
     $('#loot-hud').addEventListener('click', () => hudCall({ open: !(renderHudButton.st && renderHudButton.st.open) }));
     $('#loot-hud-lock').addEventListener('click', () => hudCall({ lock: !(renderHudButton.st && renderHudButton.st.locked) }));
@@ -3349,7 +3357,7 @@ window.TT = window.TT || {};
   // Eventos en vivo del programa de escritorio (PC y celular).
   // Versión de la página: el programa rechaza el progreso de páginas más viejas (por ejemplo una
   // pestaña olvidada en el navegador) y las páginas se recargan solas cuando hay una versión nueva.
-  const WEB_VERSION = 140;
+  const WEB_VERSION = 141;
   const progressUrl = (mode) => `/api/progress?mode=${encodeURIComponent(mode)}&v=${WEB_VERSION}`;
 
   function liveHandlers(extra) {
@@ -3364,7 +3372,7 @@ window.TT = window.TT || {};
   function renderAppStatus(st) {
     if (!st || !$('#s-app-status')) return;
     $('#s-app-card').classList.remove('hidden');
-    $('#s-app-status').innerHTML = `Logs: ${esc(st.logs || '')}<br>Capturas: ${esc(st.shots)}<br>Ítems: ${esc(st.items)}<br>Escáner: ${esc(st.loot ? st.loot.status : '')}`;
+    $('#s-app-status').innerHTML = TX`Logs: ${esc(TX(st.logs || ''))}<br>Capturas: ${esc(TX(st.shots))}<br>Ítems: ${esc(TX(st.items))}<br>Escáner: ${esc(st.loot ? TX(st.loot.status) : '')}`;
     $('#sync-dot').classList.toggle('on', /^Leyendo|^Vigilando/.test(st.logs || '') || /^Vigilando/.test(st.shots || ''));
   }
 
@@ -3376,13 +3384,13 @@ window.TT = window.TT || {};
       $('#s-shots-dir').value = cfg.shotsDir || '';
       $('#s-shots-dir').placeholder = cfg.shotsDirDefault || '';
       $('#s-logs-dir').value = cfg.logsDir || '';
-      $('#s-logs-dir').placeholder = cfg.logsDirDefault || 'No encontré la instalación de Tarkov: elige la carpeta Logs';
+      $('#s-logs-dir').placeholder = cfg.logsDirDefault || TX('No encontré la instalación de Tarkov: elige la carpeta Logs');
       $('#s-cell').value = cfg.cellPx || '';
       renderAppStatus(await TT.remote.getJSON('/api/status'));
     } catch (e) { return; }
     const save = async () => {
       await TT.remote.postJSON('/api/config', { shotsDir: $('#s-shots-dir').value.trim(), logsDir: $('#s-logs-dir').value.trim(), cellPx: Number($('#s-cell').value) || 0 });
-      toast('Guardado.');
+      toast(TX('Guardado.'));
       setTimeout(async () => renderAppStatus(await TT.remote.getJSON('/api/status')), 2500);
     };
     $('#s-app-save').addEventListener('click', save);
@@ -3391,12 +3399,12 @@ window.TT = window.TT || {};
       try {
         const r = await TT.remote.postJSON('/api/pickfolder', { start: input.value || input.placeholder });
         if (r.path) { input.value = r.path; save(); }
-      } catch (e) { toast('No pude abrir el selector de carpetas: escribe la ruta y pulsa Guardar.'); }
+      } catch (e) { toast(TX('No pude abrir el selector de carpetas: escribe la ruta y pulsa Guardar.')); }
     }));
     $('#s-quit').addEventListener('click', async () => {
-      if (!confirm('¿Cerrar Traktov? Se apagan el escáner y el modo celular.')) return;
+      if (!confirm(TX('¿Cerrar Traktov? Se apagan el escáner y el modo celular.'))) return;
       try { await TT.remote.postJSON('/api/quit', {}); } catch (e) { /* ya se cerró */ }
-      document.body.innerHTML = '<p style="padding:40px">Traktov se cerró. Ya puedes cerrar esta ventana.</p>';
+      document.body.innerHTML = TX('<p style="padding:40px">Traktov se cerró. Ya puedes cerrar esta ventana.</p>');
     });
   }
 
@@ -3431,7 +3439,7 @@ window.TT = window.TT || {};
       afterProgressChange();
     } else if (TT.sync.applyEvents(snap.events)) afterProgressChange();
     if (snap.map) TT.sync.state.currentMapNameId = snap.map;
-    const verbs = { 10: 'Aceptada', 11: 'Fallada', 12: 'Completada' };
+    const verbs = { 10: TX('Aceptada'), 11: TX('Fallada'), 12: TX('Completada') };
     TT.sync.state.lastEvents = (snap.events || [])
       .filter((ev) => ev.mode === TT.settings.mode && TT.D.tasks[ev.task] && verbs[ev.type])
       .sort((a, b) => b.dt - a.dt).slice(0, 30)
@@ -3482,6 +3490,7 @@ window.TT = window.TT || {};
     const p = TT.progress;
     return {
       mode: TT.settings.mode,
+      lang: TX.lang,
       mapKey: TT.settings.mapKey,
       floor: TT.mapview.getFloor(),
       currentMapNameId: TT.sync.state.currentMapNameId,
@@ -3495,6 +3504,11 @@ window.TT = window.TT || {};
   let lastRemoteKey = '';
   function onRemoteState(st) {
     if (!st || !st.progress) return;
+    if (st.lang && st.lang !== TX.lang) { // el PC cambió de idioma
+      const u = new URL(location.href);
+      u.searchParams.set('lang', st.lang);
+      return location.replace(u);
+    }
     Object.assign(TT.progress, st.progress);
     Object.assign(TT.settings, st.settings || {});
     TT.sync.state.currentMapNameId = st.currentMapNameId;
@@ -3514,11 +3528,11 @@ window.TT = window.TT || {};
 
   async function openPhoneModal() {
     const urls = TT.remote.phoneUrls();
-    $('#modal-body').innerHTML = `<h3>📱 Ver el mapa en el celular</h3>
+    $('#modal-body').innerHTML = TX`<h3>📱 Ver el mapa en el celular</h3>
       <ol class="steps"><li>Conecta el celular al <b>mismo Wi-Fi</b> que este PC.</li><li>Escanea el código o abre la dirección en el navegador del celular.</li>
       <li>El celular sigue el mapa, el piso y tu posición de este PC (cada captura que hagas en la partida).</li></ol>
       <div id="qr" class="qr"></div>
-      ${urls.map((u) => `<p class="phone-url"><code>${esc(u)}</code></p>`).join('') || '<p>No encontré la IP de este PC en la red.</p>'}
+      ${urls.map((u) => `<p class="phone-url"><code>${esc(u)}</code></p>`).join('') || TX('<p>No encontré la IP de este PC en la red.</p>')}
       <p class="muted small">Si no carga, Windows puede estar bloqueando la conexión: permite a Traktov en el firewall para "redes privadas" (Windows lo pregunta la primera vez que lo abres).</p>`;
     $('#modal').classList.remove('hidden');
     if (!urls.length) return;
@@ -3533,18 +3547,18 @@ window.TT = window.TT || {};
         });
       }
       new QRCode($('#qr'), { text: urls[0], width: 200, height: 200, colorDark: '#000', colorLight: '#fff' });
-    } catch (e) { $('#qr').textContent = 'No pude generar el código QR; escribe la dirección a mano.'; }
+    } catch (e) { $('#qr').textContent = TX('No pude generar el código QR; escribe la dirección a mano.'); }
   }
 
   async function mainRemote() {
     document.body.classList.add('remote');
     TT.loadProgress();
     bindMap(); bindModal(); bindQuests(); bindHideout(); bindItems(); bindPmc();
-    $('#loading-text').textContent = 'Cargando datos desde tu PC…';
+    $('#loading-text').textContent = TX('Cargando datos desde tu PC…');
     try {
       TT.D = await TT.remote.loadData();
     } catch (e) {
-      $('#loading-text').innerHTML = 'No pude conectar con el PC.<br><span class="muted">Abre Traktov en el PC y revisa que ambos estén en el mismo Wi-Fi.</span><br><br><button class="btn primary" data-recargar>Reintentar</button>';
+      $('#loading-text').innerHTML = TX('No pude conectar con el PC.<br><span class="muted">Abre Traktov en el PC y revisa que ambos estén en el mismo Wi-Fi.</span><br><br><button class="btn primary" data-recargar>Reintentar</button>');
       $('#loading .spinner').classList.add('hidden');
       return;
     }
@@ -3556,7 +3570,7 @@ window.TT = window.TT || {};
     $('#m-follow').addEventListener('click', () => {
       followPc = !followPc;
       $('#m-follow').classList.toggle('active', followPc);
-      $('#m-follow .lbl').textContent = followPc ? 'Siguiendo al PC' : 'Seguir al PC';
+      $('#m-follow .lbl').textContent = followPc ? TX('Siguiendo al PC') : TX('Seguir al PC');
     });
     $('#m-modes').classList.remove('hidden');
     $('#l-modes').classList.remove('hidden');
@@ -3591,6 +3605,7 @@ window.TT = window.TT || {};
         const cfg = await TT.remote.getJSON('/api/config').catch(() => ({}));
         const game = await TT.remote.getJSON('/api/logs').then((s) => s.gameMode).catch(() => null);
         const want = game || cfg.mode;
+        if (cfg.lang !== TX.lang) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { lang: TX.lang }).catch(() => {}); // para la HUD
         if (want && want !== TT.settings.mode) await setMode(want, !game);
         else if (game && cfg.mode !== game) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { mode: game }).catch(() => {});
         else { await syncProgressWithApp(); await applyLogSnapshot(); }
@@ -3623,7 +3638,7 @@ window.TT = window.TT || {};
           },
           gamemode: (d) => {
             if (!d.mode || d.mode === TT.settings.mode) return;
-            toast(`El juego cambió a ${$('#p-mode option[value="' + d.mode + '"]').textContent}: muestro ese progreso.`);
+            toast(TX`El juego cambió a ${$('#p-mode option[value="' + d.mode + '"]').textContent}: muestro ese progreso.`);
             setMode(d.mode);
           },
           map: (d) => { TT.sync.state.currentMapNameId = d.nameId; onSyncEvent({ type: 'map', nameId: d.nameId }); },
@@ -3636,11 +3651,12 @@ window.TT = window.TT || {};
         }));
       }
     } else {
-      $('#loot-status').textContent = 'El escáner necesita el programa Traktov (Traktov.exe) abierto.';
+      $('#loot-status').textContent = TX('El escáner necesita el programa Traktov (Traktov.exe) abierto.');
     }
     await TT.sync.init(onSyncEvent);
     renderSync();
   }
 
+  TX.datos();
   main().catch((e) => console.error(e));
 })();

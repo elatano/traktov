@@ -99,7 +99,7 @@ TT.sync = (() => {
     if (status === 'completed') TT.logic.setTaskStatus(taskId, 'completed');
     else if (status === 'failed') TT.logic.setTaskStatus(taskId, 'failed');
     else if (prev !== 'completed') TT.logic.setTaskStatus(taskId, 'active');
-    const verb = { active: 'Aceptada', failed: 'Fallada', completed: 'Completada' }[status];
+    const verb = { active: TX('Aceptada'), failed: TX('Fallada'), completed: TX('Completada') }[status];
     pushEvent(`${verb}: ${task.name}`);
     return true;
   }
@@ -158,7 +158,7 @@ TT.sync = (() => {
       changed = changed || r.changed;
       mapChanged = mapChanged || r.mapChanged;
     }
-    state.logsStatus = `Conectado · ${files.length} archivos de log · última lectura ${new Date().toLocaleTimeString()}`;
+    state.logsStatus = `Conectado · ${files.length} archivos de log · última lectura ${new Date().toLocaleTimeString(TX.local)}`;
     if (changed) onChange({ type: 'tasks' });
     if (mapChanged && !initial) onChange({ type: 'map', nameId: state.currentMapNameId });
     else if (mapChanged) onChange({ type: 'map-initial', nameId: state.currentMapNameId });
@@ -173,7 +173,7 @@ TT.sync = (() => {
       seenShots.add(name);
       fresh.push({ name, h });
     }
-    state.shotsStatus = `Conectado · última revisión ${new Date().toLocaleTimeString()}`;
+    state.shotsStatus = `Conectado · última revisión ${new Date().toLocaleTimeString(TX.local)}`;
     if (!fresh.length || initial) return; // al conectar no procesamos capturas viejas
     fresh.sort((a, b) => a.name.localeCompare(b.name));
     let moved = false;
@@ -182,7 +182,7 @@ TT.sync = (() => {
       const p = m && SHOT_POS_RE.exec(m[1]);
       if (!p) {
         // Captura sin coordenadas (menú): puede ser la pantalla de Tareas.
-        pushEvent(`Captura de menú detectada (${name.slice(0, 18)})`);
+        pushEvent(TX`Captura de menú detectada (${name.slice(0, 18)})`);
         onChange({ type: 'menu-shot', name, file: h.getFile() });
         continue;
       }
@@ -191,14 +191,14 @@ TT.sync = (() => {
       moved = true;
     }
     if (moved) {
-      pushEvent(`Posición detectada (captura ${state.lastShot.name.slice(0, 18)})`);
+      pushEvent(TX`Posición detectada (captura ${state.lastShot.name.slice(0, 18)})`);
       onChange({ type: 'position', shot: state.lastShot });
     }
   }
 
   async function tick(initial = false) {
-    try { await readLogs(initial); } catch (e) { state.logsStatus = 'Error leyendo logs: ' + e.message; }
-    try { await readShots(initial); } catch (e) { state.shotsStatus = 'Error leyendo capturas: ' + e.message; }
+    try { await readLogs(initial); } catch (e) { state.logsStatus = TX('Error leyendo logs: ') + e.message; }
+    try { await readShots(initial); } catch (e) { state.shotsStatus = TX('Error leyendo capturas: ') + e.message; }
     onChange({ type: 'status' });
   }
 

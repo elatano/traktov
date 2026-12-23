@@ -35,7 +35,7 @@ TT.questfix = (() => {
       const batch = titles.slice(i, i + 50);
       const url = `${API}?action=query&prop=revisions&rvprop=content&rvslots=main&redirects=1&format=json&origin=*&titles=${encodeURIComponent(batch.join('|'))}`;
       const r = await fetch(url);
-      if (!r.ok) throw new Error(`La wiki respondió ${r.status}`);
+      if (!r.ok) throw new Error(TX`La wiki respondió ${r.status}`);
       const q = (await r.json()).query || {};
       const back = {};
       for (const n of q.redirects || []) back[n.to] = n.from;
@@ -110,7 +110,7 @@ TT.questfix = (() => {
       if (m && onUpdate) onUpdate(m);
       n += m;
     } catch (e) {
-      console.warn('No pude revisar las misiones en la wiki', e);
+      console.warn(TX('No pude revisar las misiones en la wiki'), e);
     }
     return n;
   }

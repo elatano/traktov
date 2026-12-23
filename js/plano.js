@@ -26,7 +26,7 @@ TT.planos = (() => {
 
   async function bajar(key) {
     const r = await fetch(`planos/${M[key][0]}.bin.gz${version}`);
-    if (!r.ok) throw new Error(`Falta el plano (${r.status})`);
+    if (!r.ok) throw new Error(TX`Falta el plano (${r.status})`);
     let b = await r.arrayBuffer();
     const u = new Uint8Array(b);
     if (u[0] === 31 && u[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

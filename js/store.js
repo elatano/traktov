@@ -84,6 +84,7 @@ TT.settings = Object.assign({
   questFilters: { status: 'available', trader: 'all', map: 'all', search: '', kappa: false },
   itemFilters: { source: 'all', search: '', firOnly: false, hideDone: true },
 }, TT.ls.get('tt-settings', {}));
+TT.settings.lang = TX.lang; // ver js/idioma.js
 TT.saveSettings = () => TT.ls.set('tt-settings', TT.settings);
 if (TT.settings.mapStyle === 'tile') TT.settings.mapStyle = 'svg'; // la vista Satélite se quitó en la 135
 // Hasta la 112, el botón de mapa de una misión no activa dejaba el mapa en "Activas + disponibles": se repone una sola vez.

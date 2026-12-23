@@ -8,7 +8,7 @@ TT.paneles = (() => {
   const ORDEN = ['floors', 'ruta', 'pack', 'quests'];
   const MARGEN = 6, MINIMO = 270;
   let zona, columna, sueltos, cartel, arrastre = null, frente = 1, sinClic = false;
-  const TIRADORES = ['o', 'e', 's', 'so', 'se'].map((l) => `<i class="pz pz-${l}" data-pz="${l}" title="Arrastra para cambiar el tamaño · doble clic: tamaño original"></i>`).join('');
+  const TIRADORES = ['o', 'e', 's', 'so', 'se'].map((l) => TX`<i class="pz pz-${l}" data-pz="${l}" title="Arrastra para cambiar el tamaño · doble clic: tamaño original"></i>`).join('');
   const ANCHO = 190, ALTO = 96;
   let estira = null;
   const tallas = () => (TT.settings.panelSize = TT.settings.panelSize || {});
@@ -119,12 +119,12 @@ TT.paneles = (() => {
     sueltos = document.createElement('div'); sueltos.id = 'm-sueltos'; columna.after(sueltos);
     for (const k of ORDEN) {
       const cab = panel(k).querySelector('.panel-head');
-      cab.title = 'Arrastra para mover · clic para plegar';
+      cab.title = TX('Arrastra para mover · clic para plegar');
       cab.insertAdjacentHTML('afterbegin', '<span class="lg-grip">⠿</span>');
-      cab.insertAdjacentHTML('afterend', `<button class="panel-volver" data-volver="${k}" title="Devolver a la columna" aria-label="Devolver a la columna">↩</button>`);
+      cab.insertAdjacentHTML('afterend', TX`<button class="panel-volver" data-volver="${k}" title="Devolver a la columna" aria-label="Devolver a la columna">↩</button>`);
       panel(k).insertAdjacentHTML('beforeend', TIRADORES);
     }
-    cartel.title = 'Arrastra para mover · doble clic para devolverlo';
+    cartel.title = TX('Arrastra para mover · doble clic para devolverlo');
 
     zona.addEventListener('pointerdown', (e) => {
       const el = e.target.closest('#m-sueltos [data-panel]');

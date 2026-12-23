@@ -307,7 +307,7 @@ function openPopup(it, pinned) {
   closePopup(true);
   const el = document.createElement('div');
   el.className = 'leaflet-popup m3d-pop';
-  el.innerHTML = '<a class="leaflet-popup-close-button" role="button" aria-label="Cerrar" href="#">×</a><div class="leaflet-popup-content-wrapper"><div class="leaflet-popup-content"></div></div><div class="leaflet-popup-tip-container"><div class="leaflet-popup-tip"></div></div>';
+  el.innerHTML = TX('<a class="leaflet-popup-close-button" role="button" aria-label="Cerrar" href="#">×</a><div class="leaflet-popup-content-wrapper"><div class="leaflet-popup-content"></div></div><div class="leaflet-popup-tip-container"><div class="leaflet-popup-tip"></div></div>');
   const content = el.querySelector('.leaflet-popup-content');
   const body = it.rec.popup(it.floor);
   if (typeof body === 'string') content.innerHTML = body; else if (body) content.appendChild(body);
@@ -455,7 +455,7 @@ function highlight(d) {
     it.el.style.zIndex = '5000';
     const lab = document.createElement('div');
     lab.className = 'leaflet-tooltip hl-tip m3d-label';
-    lab.innerHTML = `<b>${d.steps.length > 1 ? `${i + 1}. ` : ''}${s.label}</b>${badge ? `<br>Piso: ${esc(floor || 'Planta principal')}` : ''}`;
+    lab.innerHTML = `<b>${d.steps.length > 1 ? `${i + 1}. ` : ''}${s.label}</b>${badge ? TX`<br>Piso: ${esc(TX(floor) || TX('Planta principal'))}` : ''}`;
     its.push(addItem(lab, it.w, 0, 0, { label: 'top' }));
     if (s.popup) {
       it.el.addEventListener('mouseenter', () => { cancelClose(); openPopup(it, false); });
@@ -496,7 +496,7 @@ function setPlayer(p, q, label, opts) {
   if (!p) { render(); return; }
   const el = document.createElement('div');
   el.innerHTML = '<div class="mk-player"><div class="mk-player-arrow"></div></div>';
-  el.title = label || 'Tu posición';
+  el.title = label || TX('Tu posición');
   el.style.zIndex = '6000';
   el.style.pointerEvents = 'auto';
   const w = worldOf(p);
@@ -614,12 +614,12 @@ function show(el, c) {
 }
 function abrirReal(c, info) {
   currentFloor = ''; realKey = c.key; ultimas = []; ultimoYo = null; espera = [];
-  status('Cargando el mapa…');
+  status(TX('Cargando el mapa…'));
   const my = token, mio = (f) => (...a) => { if (my === token) f(...a); };
   real = abrirMotor(info.carpeta, container.clientWidth || 800, container.clientHeight || 600, {
     cuadro: mio(syncOverlay),
     piso: mio((n) => setFloor(T.mapas3d.nombre(realKey, n))),
-    caminar: mio((si) => { root.classList.toggle('caminando', si); status(si ? 'W A S D caminar · Shift correr · arrastrar para mirar · E subir de piso · Q bajar · Esc salir' : ''); document.dispatchEvent(new Event('tt-mapa-modo')); }),
+    caminar: mio((si) => { root.classList.toggle('caminando', si); status(si ? TX('W A S D caminar · Shift correr · arrastrar para mirar · E subir de piso · Q bajar · Esc salir') : ''); document.dispatchEvent(new Event('tt-mapa-modo')); }),
     lista: mio((etapa) => {
       ponerLugares();
       setMarkers(ultimas);

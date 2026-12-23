@@ -14,7 +14,7 @@ TT.story = (() => {
   async function api(params) {
     const url = `${API}?${new URLSearchParams(Object.assign({ format: 'json', origin: '*' }, params))}`;
     const r = await fetch(url);
-    if (!r.ok) throw new Error(`La wiki respondió ${r.status}`);
+    if (!r.ok) throw new Error(TX`La wiki respondió ${r.status}`);
     return r.json();
   }
 
@@ -128,7 +128,7 @@ TT.story = (() => {
     titles.sort((a, b) => (ORDER.indexOf(a) === -1 ? 99 : ORDER.indexOf(a)) - (ORDER.indexOf(b) === -1 ? 99 : ORDER.indexOf(b)));
     const chapters = [];
     for (const [i, t] of titles.entries()) {
-      onStatus(`Leyendo capítulo ${i + 1} de ${titles.length}: ${t}…`);
+      onStatus(TX`Leyendo capítulo ${i + 1} de ${titles.length}: ${t}…`);
       const d = await api({ action: 'parse', page: t, prop: 'text', redirects: '1' });
       if (d.parse && d.parse.text) chapters.push(parseChapter(t, d.parse.text['*']));
     }

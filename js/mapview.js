@@ -183,7 +183,7 @@ TT.mapview = (() => {
     });
     map.attributionControl.setPrefix(false);
     const propio = TT.planos.de(c.key);
-    map.attributionControl.addAttribution('Nombres y datos <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a>');
+    map.attributionControl.addAttribution(TX('Nombres y datos <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a>'));
     map.fitBounds(bounds);
 
     // Un mapa sin plano propio muestra solo los íconos y los nombres.
@@ -536,7 +536,7 @@ TT.mapview = (() => {
       const badge = markerBadge(s.p, floor);
       const mk = L.marker(pos(s.p), { icon: TT.icons.marker('switch', { badge }), zIndexOffset: 4000 });
       mk.on('add', () => { const el = mk.getElement(); if (el) el.classList.add('hl-lever'); });
-      mk.bindTooltip(`<b>${d.steps.length > 1 ? `${i + 1}. ` : ''}${s.label}</b>${badge ? `<br>Piso: ${floor || 'Planta principal'}` : ''}`, { permanent: true, direction: 'top', offset: [0, -14], className: 'hl-tip' });
+      mk.bindTooltip(`<b>${d.steps.length > 1 ? `${i + 1}. ` : ''}${s.label}</b>${badge ? TX`<br>Piso: ${TX(floor) || TX('Planta principal')}` : ''}`, { permanent: true, direction: 'top', offset: [0, -14], className: 'hl-tip' });
       if (s.popup) {
         mk.bindPopup(s.popup, { maxWidth: 320 });
         if (!touchOnly) hoverPopup(mk);
@@ -589,7 +589,7 @@ TT.mapview = (() => {
     }
     const html = `<div class="mk-player"><div class="mk-player-arrow" style="transform: rotate(${angle}deg)"></div></div>`;
     L.marker(ll, { icon: L.divIcon({ className: '', html, iconSize: [36, 36], iconAnchor: [18, 18] }), zIndexOffset: 1000 })
-      .bindTooltip(label || 'Tu posición', { direction: 'top', offset: [0, -14], permanent: false })
+      .bindTooltip(label || TX('Tu posición'), { direction: 'top', offset: [0, -14], permanent: false })
       .addTo(playerLayer);
     if (opts && opts.area) {
       const r = opts.area;

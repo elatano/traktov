@@ -461,7 +461,7 @@ TT.extraquests = (() => {
         const obj = en && t.objectives.find((x) => (x.descEn || '').toLowerCase() === en);
         if (!obj) return;
         objetivos.push([`${id}-${i + 1}`, obj.id]);
-        if (obj.desc === obj.descEn) obj.desc = o.es;
+        if (!TX.en && obj.desc === obj.descEn) obj.desc = o.es;
         if (!(obj.zones && obj.zones.length) && !(obj.locs && obj.locs.length)) Object.assign(obj, lugares(o));
       });
       D.relevos.push({ de: id, a: t.id, objetivos });
@@ -477,7 +477,7 @@ TT.extraquests = (() => {
       byEn[q.en.toLowerCase()] = id;
       D.tasks[id] = {
         id,
-        name: (q.allModes ? '' : '[KORD BREACH] ') + q.es,
+        name: (q.allModes ? '' : '[KORD BREACH] ') + (TX.en ? q.en : q.es),
         nameEn: q.en,
         trader,
         map: q.map ? mapIds(q.map)[0] || null : null,
@@ -493,7 +493,7 @@ TT.extraquests = (() => {
         neededKeys: [],
         objectives: q.obj.map((o, i) => {
           const maps = [...new Set([...(o.maps || []), ...(o.at || []).map((a) => a[0])])];
-          const obj = { id: `${id}-${i + 1}`, type: o.t, desc: o.es, descEn: (EN[q.en] || [])[i] || '', optional: !!o.opt, count: o.n || 0, fir: !!o.fir, maps: maps.flatMap(mapIds) };
+          const obj = { id: `${id}-${i + 1}`, type: o.t, desc: (TX.en && (EN[q.en] || [])[i]) || o.es, descEn: (EN[q.en] || [])[i] || '', optional: !!o.opt, count: o.n || 0, fir: !!o.fir, maps: maps.flatMap(mapIds) };
           if (o.item) obj.items = [o.item];
           return Object.assign(obj, lugares(o));
         }),

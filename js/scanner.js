@@ -11,7 +11,7 @@ TT.scanner = (() => {
       const s = document.createElement('script');
       s.src = src;
       s.onload = resolve;
-      s.onerror = () => reject(new Error('No pude cargar el motor de OCR'));
+      s.onerror = () => reject(new Error(TX('No pude cargar el motor de OCR')));
       document.head.appendChild(s);
     });
   }
@@ -20,7 +20,7 @@ TT.scanner = (() => {
     if (!workerPromise) {
       workerPromise = (async () => {
         if (!window.Tesseract) await loadScript(TESSERACT_URL);
-        onStatus('Preparando el lector de texto (la primera vez descarga ~15 MB)…');
+        onStatus(TX('Preparando el lector de texto (la primera vez descarga ~15 MB)…'));
         return Tesseract.createWorker(['eng', 'spa']);
       })();
       workerPromise.catch(() => { workerPromise = null; });
@@ -109,7 +109,7 @@ TT.scanner = (() => {
         if (r.ok) return (await r.json()).lines.join('\n');
       } catch (e) { /* se avisa abajo */ }
       // Con el programa no se baja otro lector de internet.
-      throw new Error('el lector de texto de Windows no pudo leerla. Revisa que tu idioma tenga «Reconocimiento óptico de caracteres» en Configuración → Idioma');
+      throw new Error(TX('el lector de texto de Windows no pudo leerla. Revisa que tu idioma tenga «Reconocimiento óptico de caracteres» en Configuración → Idioma'));
     }
     const w = await worker(onStatus);
     const { data } = await w.recognize(await prepare(blob));
@@ -121,7 +121,7 @@ TT.scanner = (() => {
     let i = 0;
     for (const blob of blobs) {
       i++;
-      onStatus(`Leyendo imagen ${i} de ${blobs.length}…`);
+      onStatus(TX`Leyendo imagen ${i} de ${blobs.length}…`);
       const text = await readText(blob, onStatus);
       for (const m of matchTasks(text)) {
         if (!all.has(m.id) || all.get(m.id).score < m.score) all.set(m.id, m);

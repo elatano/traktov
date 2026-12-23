@@ -33,7 +33,7 @@ TT.remote = (() => {
     try {
       await fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(D) });
       info.dataTime = D.time;
-    } catch (e) { console.warn('No pude publicar los datos para el celular', e); }
+    } catch (e) { console.warn(TX('No pude publicar los datos para el celular'), e); }
   }
 
   function startPublishing(getState) {
@@ -53,7 +53,7 @@ TT.remote = (() => {
   const publishNow = () => startPublishing.now && startPublishing.now();
 
   function phoneUrls() {
-    return info ? info.ips.map((ip) => `http://${ip}:${info.port}/?remoto=1&k=${info.phoneKey || ''}`) : [];
+    return info ? info.ips.map((ip) => `http://${ip}:${info.port}/?remoto=1&k=${info.phoneKey || ''}&lang=${TX.lang}`) : [];
   }
 
   // ----- Eventos en vivo (posición, ítem bajo el mouse, cambios del PC) -----

@@ -6,11 +6,11 @@ TT.apoyo = (() => {
   const CLAVE = {"kty":"EC","crv":"P-256","x":"A08F6AuliJUZhyvzSv05yVKqq4bZiHUYV5nsp8tfJwI","y":"ifdQ6bmuMTwKyQGq2o7H9iMLOJpR17xHE0lvRe0bj_M"};
   // [nombre, color claro, medio y oscuro]
   const TEMAS = {
-    acero: ['Acero'],
-    cobre: ['Cobre', '#f2cdb0', '#d08a5a', '#8f532d'],
-    oliva: ['Oliva', '#dfe6bd', '#a3b169', '#66733a'],
-    hielo: ['Hielo', '#d2eefa', '#7dbfdc', '#3f7f9d'],
-    carmesi: ['Carmesí', '#f6c9c6', '#d0706a', '#8c3833'],
+    acero: [TX('Acero')],
+    cobre: [TX('Cobre'), '#f2cdb0', '#d08a5a', '#8f532d'],
+    oliva: [TX('Oliva'), '#dfe6bd', '#a3b169', '#66733a'],
+    hielo: [TX('Hielo'), '#d2eefa', '#7dbfdc', '#3f7f9d'],
+    carmesi: [TX('Carmesí'), '#f6c9c6', '#d0706a', '#8c3833'],
   };
   const $ = (s) => document.querySelector(s);
   let donante = '';
@@ -43,7 +43,7 @@ TT.apoyo = (() => {
     $('#s-donar').classList.toggle('hidden', !ENLACE);
     if (ENLACE) $('#s-donar').href = ENLACE;
     $('#s-codigo-fila').classList.toggle('hidden', !!donante);
-    $('#s-codigo-res').textContent = donante ? `Gracias por apoyar el proyecto, ${donante}.` : '';
+    $('#s-codigo-res').textContent = donante ? TX`Gracias por apoyar el proyecto, ${donante}.` : '';
   }
   async function probar(codigo) {
     const n = await leer(codigo);
@@ -55,7 +55,7 @@ TT.apoyo = (() => {
     if (e.target.closest && e.target.closest('[data-recargar]')) return location.reload();
     const b = e.target.closest && e.target.closest('[data-tema]');
     if (b) { TT.settings.tema = b.dataset.tema; TT.saveSettings(); aplicar(); pintar(); return; }
-    if (e.target.id === 's-codigo-ok' && !(await probar($('#s-codigo').value))) $('#s-codigo-res').textContent = 'Ese código no es válido. Revisa que esté completo.';
+    if (e.target.id === 's-codigo-ok' && !(await probar($('#s-codigo').value))) $('#s-codigo-res').textContent = TX('Ese código no es válido. Revisa que esté completo.');
   });
   document.addEventListener('DOMContentLoaded', () => probar(TT.settings.codigoDonante));
   return { probar, aplicar };

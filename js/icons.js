@@ -51,36 +51,36 @@ TT.icons = (() => {
   // "lockcard:<color>|<borde>" (el borde difiere solo cuando la tarjeta es negra, para que se vea).
   function cardInfo(kind) {
     const [fill, ring] = kind.slice(9).split('|');
-    return { color: ring || fill, fill, glyph: 'card', label: 'Puertas con tarjeta' };
+    return { color: ring || fill, fill, glyph: 'card', label: TX('Puertas con tarjeta') };
   }
 
   const KINDS = {
-    q_visit: { color: '#e5c100', glyph: 'flag', label: 'Visitar / explorar' },
-    q_mark: { color: '#f08c2e', glyph: 'target', label: 'Marcar con marcador' },
-    q_plant: { color: '#3cc6c2', glyph: 'plant', label: 'Colocar objeto' },
-    q_item: { color: '#ff7a59', glyph: 'star', label: 'Objeto de misión' },
-    q_kill: { color: '#e0533f', glyph: 'skull', label: 'Zona de eliminación' },
-    q_other: { color: '#d8c56a', glyph: 'bang', label: 'Otro objetivo' },
-    expmc: { color: '#5fbf4a', glyph: 'exit', label: 'Salida PMC' },
-    exscav: { color: '#4b8fe0', glyph: 'exit', label: 'Salida Scav' },
-    exshared: { color: '#2fb3a0', glyph: 'exit', label: 'Salida compartida' },
-    extransit: { color: '#d9d9d9', glyph: 'transit', label: 'Tránsito a otro mapa' },
-    spawnpmc: { color: '#cfcfcf', glyph: 'person', label: 'Spawn de PMC', small: true },
-    spawnscav: { color: '#7c8a99', glyph: 'person', label: 'Spawn de Scav', small: true },
-    boss: { color: '#d63c3c', glyph: 'crown', label: 'Jefes' },
-    cultist: { color: '#9b59d0', glyph: 'hood', label: 'Cultistas' },
+    q_visit: { color: '#e5c100', glyph: 'flag', label: TX('Visitar / explorar') },
+    q_mark: { color: '#f08c2e', glyph: 'target', label: TX('Marcar con marcador') },
+    q_plant: { color: '#3cc6c2', glyph: 'plant', label: TX('Colocar objeto') },
+    q_item: { color: '#ff7a59', glyph: 'star', label: TX('Objeto de misión') },
+    q_kill: { color: '#e0533f', glyph: 'skull', label: TX('Zona de eliminación') },
+    q_other: { color: '#d8c56a', glyph: 'bang', label: TX('Otro objetivo') },
+    expmc: { color: '#5fbf4a', glyph: 'exit', label: TX('Salida PMC') },
+    exscav: { color: '#4b8fe0', glyph: 'exit', label: TX('Salida Scav') },
+    exshared: { color: '#2fb3a0', glyph: 'exit', label: TX('Salida compartida') },
+    extransit: { color: '#d9d9d9', glyph: 'transit', label: TX('Tránsito a otro mapa') },
+    spawnpmc: { color: '#cfcfcf', glyph: 'person', label: TX('Spawn de PMC'), small: true },
+    spawnscav: { color: '#7c8a99', glyph: 'person', label: TX('Spawn de Scav'), small: true },
+    boss: { color: '#d63c3c', glyph: 'crown', label: TX('Jefes') },
+    cultist: { color: '#9b59d0', glyph: 'hood', label: TX('Cultistas') },
     rogue: { color: '#c96a2e', glyph: 'mask', label: 'Rogues' },
     raider: { color: '#b84a4a', glyph: 'helmet', label: 'Raiders' },
     blackdiv: { color: '#5a6170', glyph: 'shield', label: 'Black Division' },
-    sniper: { color: '#d9a03b', glyph: 'scope', label: 'Zonas de francotirador' },
-    minefield: { color: '#e05050', glyph: 'mine', label: 'Campos minados' },
-    stationary: { color: '#a0a890', glyph: 'gun', label: 'Armas fijas' },
-    btr: { color: '#7fae5a', glyph: 'bus', label: 'Paradas del BTR' },
-    key: { color: '#e8c94a', glyph: 'key', label: 'Llaves y tarjetas sueltas' },
-    keyspawn: { color: '#ff9f43', glyph: 'key', label: 'Dónde aparecen las llaves' },
-    lock: { color: '#d4b45a', glyph: 'lock', label: 'Puertas con llave' },
-    switch: { color: '#6fc3df', glyph: 'lever', label: 'Interruptores y palancas' },
-    labels: { color: '#9a9a8f', glyph: 'label', label: 'Nombres de zonas' },
+    sniper: { color: '#d9a03b', glyph: 'scope', label: TX('Zonas de francotirador') },
+    minefield: { color: '#e05050', glyph: 'mine', label: TX('Campos minados') },
+    stationary: { color: '#a0a890', glyph: 'gun', label: TX('Armas fijas') },
+    btr: { color: '#7fae5a', glyph: 'bus', label: TX('Paradas del BTR') },
+    key: { color: '#e8c94a', glyph: 'key', label: TX('Llaves y tarjetas sueltas') },
+    keyspawn: { color: '#ff9f43', glyph: 'key', label: TX('Dónde aparecen las llaves') },
+    lock: { color: '#d4b45a', glyph: 'lock', label: TX('Puertas con llave') },
+    switch: { color: '#6fc3df', glyph: 'lever', label: TX('Interruptores y palancas') },
+    labels: { color: '#9a9a8f', glyph: 'label', label: TX('Nombres de zonas') },
   };
 
   // Contenedores: un ícono por tipo (se crean a partir de los datos de cada mapa).

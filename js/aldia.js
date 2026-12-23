@@ -16,7 +16,7 @@ TT.aldia = (() => {
   };
   // Salidas que tarkov.dev no trae. Posición aproximada, sacada del mapa de la wiki.
   const NUEVAS = {
-    'lighthouse': [{ key: 'lh_vex_base_militar', name: 'Carretera a la Base Militar (V-Ex)', faction: 'pmc', pos: [-314, 16, -787] }],
+    'lighthouse': [{ key: 'lh_vex_base_militar', name: TX('Carretera a la Base Militar (V-Ex)'), faction: 'pmc', pos: [-314, 16, -787] }],
   };
 
   // Objetivos sin ubicación o en inglés, por su identificador. es: texto; at: [mapa, [x, y, z]].
@@ -49,10 +49,10 @@ TT.aldia = (() => {
     const comienzos = [];
     for (const t of Object.values(D.tasks)) {
       for (const o of t.objectives) {
-        if (o.desc === o.descEn && TEXTOS[o.desc]) o.desc = TEXTOS[o.desc];
+        if (!TX.en && o.desc === o.descEn && TEXTOS[o.desc]) o.desc = TEXTOS[o.desc];
         const c = OBJETIVOS[o.id];
         if (!c) continue;
-        if (o.desc === o.descEn) o.desc = c.es;
+        if (!TX.en && o.desc === o.descEn) o.desc = c.es;
         if (c.at && !(o.zones && o.zones.length) && !(o.locs && o.locs.length)) o.zones = mapa(c.at[0]).map((m) => ({ map: m.id, pos: c.at[1], outline: [] }));
       }
       const n = /New_Beginning_\(Prestige_(\d)\)/.exec(decodeURIComponent(t.wiki || ''));
@@ -61,7 +61,7 @@ TT.aldia = (() => {
     // «Nuevo Comienzo»: una por prestigio y todas con el mismo nombre. Cada una se abre al terminar la anterior.
     comienzos.forEach((t, n) => {
       t.prestigio = n;
-      if (!/\(/.test(t.name)) t.name += ` (Prestigio ${n})`;
+      if (!/\(/.test(t.name)) t.name += ` (${TX.en ? 'Prestige' : 'Prestigio'} ${n})`;
       const antes = comienzos[n - 1];
       if (antes && (!t.prereqs.length || t.extra)) t.prereqs = [{ task: antes.id, status: ['complete'] }];
     });

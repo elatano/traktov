@@ -208,7 +208,7 @@ let guardado = { llave: '', K: null, filas: new Map() };
 
 function calcular({ inicio, destinos, salida, modo, peligros }) {
   const pts = [inicio, ...destinos, ...(salida ? [salida] : [])], celdas = [acercar(inicio, 100)];
-  if (celdas[0] < 0) throw new Error('Tu posición queda fuera del área caminable.');
+  if (celdas[0] < 0) throw new Error(TX('Tu posición queda fuera del área caminable.'));
   for (let i = 1; i < pts.length; i++) celdas.push(acercar(pts[i], salida && i === pts.length - 1 ? 300 : 100, N.zona[celdas[0]]));
   const fuera = [], uso = [0];
   for (let i = 1; i < pts.length; i++) if (celdas[i] < 0) fuera.push(i - 1); else uso.push(i);
@@ -253,7 +253,7 @@ function calcular({ inicio, destinos, salida, modo, peligros }) {
 function mejorOrden(D, ok, fin) {
   const n = ok.length;
   if (!n) return fin >= 0 ? [fin] : [];
-  if (n > 12) throw new Error('Son muchos destinos: deja 12 o menos.');
+  if (n > 12) throw new Error(TX('Son muchos destinos: deja 12 o menos.'));
   const T = 1 << n, C = new Float64Array(T * n).fill(Infinity), P = new Int8Array(T * n).fill(-1);
   for (let i = 0; i < n; i++) C[(1 << i) * n + i] = D[0][ok[i]];
   for (let s = 1; s < T; s++) for (let i = 0; i < n; i++) {
@@ -263,7 +263,7 @@ function mejorOrden(D, ok, fin) {
   }
   let mejor = -1, mv = Infinity;
   for (let i = 0; i < n; i++) { const v = C[(T - 1) * n + i] + (fin >= 0 ? D[ok[i]][fin] : 0); if (v < mv) { mv = v; mejor = i; } }
-  if (mejor < 0) throw new Error('No encontré un camino que una todos los destinos.');
+  if (mejor < 0) throw new Error(TX('No encontré un camino que una todos los destinos.'));
   const out = [];
   for (let s = T - 1, i = mejor; i >= 0;) { out.push(ok[i]); const p = P[s * n + i]; s &= ~(1 << i); i = p; }
   out.reverse();

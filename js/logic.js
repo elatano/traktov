@@ -3,12 +3,12 @@ window.TT = window.TT || {};
 
 TT.logic = (() => {
   const STATUS_LABEL = {
-    available: 'Disponible',
-    active: 'Activa',
-    locked: 'Bloqueada',
-    completed: 'Completada',
-    failed: 'Fallida',
-    unavailable: 'Otra facción',
+    available: TX('Disponible'),
+    active: TX('Activa'),
+    locked: TX('Bloqueada'),
+    completed: TX('Completada'),
+    failed: TX('Fallida'),
+    unavailable: TX('Otra facción'),
   };
 
   function factionOk(task) {
@@ -53,17 +53,17 @@ TT.logic = (() => {
 
   function lockReasons(task) {
     const reasons = [];
-    if (task.minLevel > TT.progress.level) reasons.push(`Nivel ${task.minLevel}`);
+    if (task.minLevel > TT.progress.level) reasons.push(TX`Nivel ${task.minLevel}`);
     for (const r of task.traderReqs) {
       if (r.type === 'level' && traderLevel(r.trader) < r.value) reasons.push(`${(TT.D.traders[r.trader] || {}).name} LL${r.value}`);
     }
-    if (faltaCapitulo(task)) reasons.push(`Capítulo «${task.historia}» de Historia`);
+    if (faltaCapitulo(task)) reasons.push(TX`Capítulo «${task.historia}» de Historia`);
     const f = TT.lealtad.falta(task);
-    if (f) reasons.push(`${f.need} misiones de lealtad ${f.ll} completadas (llevas ${f.have})`);
+    if (f) reasons.push(TX`${f.need} misiones de lealtad ${f.ll} completadas (llevas ${f.have})`);
     for (const req of task.prereqs) {
       if (!prereqMet(req)) {
         if (req.anyOf) {
-          reasons.push(req.anyOf.map((a) => (TT.D.tasks[a.task] || {}).name).filter(Boolean).join(' o '));
+          reasons.push(req.anyOf.map((a) => (TT.D.tasks[a.task] || {}).name).filter(Boolean).join(TX.en ? ' or ' : ' o '));
           continue;
         }
         const t = TT.D.tasks[req.task];

@@ -5,7 +5,7 @@ window.TT = window.TT || {};
 TT.data = (() => {
   const BASE = 'https://json.tarkov.dev/';
   const MAP_CONFIG_URL = 'https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json';
-  const LANG = 'es';
+  const LANG = TX.lang; // en español, los nombres en inglés quedan de respaldo
   const VERSION = 15;
   const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
@@ -14,7 +14,7 @@ TT.data = (() => {
 
   async function getJSON(url) {
     const r = await fetch(url, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(`${r.status} al descargar ${url}`);
+    if (!r.ok) throw new Error(TX`${r.status} al descargar ${url}`);
     return r.json();
   }
 
@@ -22,7 +22,7 @@ TT.data = (() => {
     const [main, en, es] = await Promise.all([
       getJSON(`${BASE}${mode}/${name}`),
       getJSON(`${BASE}${mode}/${name}_en`).catch(() => ({ data: {} })),
-      getJSON(`${BASE}${mode}/${name}_${LANG}`).catch(() => ({ data: {} })),
+      LANG === 'en' ? { data: {} } : getJSON(`${BASE}${mode}/${name}_${LANG}`).catch(() => ({ data: {} })),
     ]);
     const dict = Object.assign({}, en.data, es.data);
     const t = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(dict, k) ? dict[k] : k);
@@ -58,7 +58,7 @@ TT.data = (() => {
     const addedIds = new Set(added.map((t) => t.id));
     for (const t of added) {
       own[t.id] = Object.assign({}, t, {
-        name: reg.t(t.name).replace(ZONE_TAG, '[Temporada PvP]'),
+        name: reg.t(t.name).replace(ZONE_TAG, TX('[Temporada PvP]')),
         // Requisitos que no existen en temporada dejarían la misión bloqueada para siempre.
         taskRequirements: (t.taskRequirements || []).filter((r) => own[r.task] || addedIds.has(r.task)),
       });
@@ -82,11 +82,11 @@ TT.data = (() => {
   }
 
   async function download(mode, onStatus) {
-    onStatus('Descargando ítems (el archivo más pesado)…');
+    onStatus(TX('Descargando ítems (el archivo más pesado)…'));
     const itemsRaw = await fetchTranslated(mode, 'items');
-    onStatus('Descargando misiones…');
+    onStatus(TX('Descargando misiones…'));
     const tasksRaw = await fetchTranslated(mode, 'tasks');
-    onStatus('Descargando mapas, comerciantes y hideout…');
+    onStatus(TX('Descargando mapas, comerciantes y hideout…'));
     const [mapsRaw, tradersRaw, hideoutRaw, mapConfig] = await Promise.all([
       fetchTranslated(mode, 'maps'),
       fetchTranslated(mode, 'traders'),
@@ -94,7 +94,7 @@ TT.data = (() => {
       getJSON(MAP_CONFIG_URL),
     ]);
     if (mode === 'pvp-season') await addZoneTasks(tasksRaw);
-    onStatus('Procesando…');
+    onStatus(TX('Procesando…'));
     const usedItems = new Set();
     const useItem = (id) => { if (id) usedItems.add(id); return id; };
     // Ítems del botín suelto: una lista compartida y cada punto guarda solo índices (pesa mucho menos).
@@ -229,7 +229,7 @@ TT.data = (() => {
         loose: (m.lootLoose || []).filter((l) => l.position && l.items.length).map((l) => p3(l.position).concat(l.items.map(lootIndex))),
         containers: (m.lootContainers || []).filter((c) => c.position).map((c) => {
           const ct = containerTypes[c.lootContainer] || {};
-          return { type: ct.normalizedName || 'container', name: t(ct.name) || 'Contenedor', pos: p3(c.position) };
+          return { type: ct.normalizedName || 'container', name: t(ct.name) || TX('Contenedor'), pos: p3(c.position) };
         }),
         locks: (m.locks || []).filter((l) => l.position).map((l) => ({ key: useItem(l.key), keyName: itemName(l.key), type: l.lockType, power: !!l.needsPower, pos: p3(l.position) })),
         switches: (m.switches || []).filter((s) => s.position).map((s) => ({ name: t(s.name), pos: p3(s.position) })),
@@ -237,7 +237,7 @@ TT.data = (() => {
           type: h.hazardType, name: t(h.name), pos: p3(h.position), outline: (h.outline || []).map((o) => [round(o.x), round(o.z)]),
         })),
         stationary: (m.stationaryWeapons || []).filter((w) => w.position).map((w) => ({
-          name: itemsRaw.t((stationaryTypes[w.stationaryWeapon] || {}).name) || t((stationaryTypes[w.stationaryWeapon] || {}).name) || 'Arma fija', pos: p3(w.position),
+          name: itemsRaw.t((stationaryTypes[w.stationaryWeapon] || {}).name) || t((stationaryTypes[w.stationaryWeapon] || {}).name) || TX('Arma fija'), pos: p3(w.position),
         })),
         btr: (m.btrStops || []).filter((x) => typeof x.x === 'number').map((x) => ({ name: t(x.name), pos: [round(x.x), round(x.y), round(x.z)] })),
       };
@@ -302,7 +302,7 @@ TT.data = (() => {
     } catch (e) {
       // Sin conexión o tarkov.dev caído: usar lo último que tengamos.
       if (cached && cached.version === VERSION) {
-        console.warn('Usando datos en caché', e);
+        console.warn(TX('Usando datos en caché'), e);
         cached.stale = true;
         return cached;
       }

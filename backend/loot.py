@@ -652,7 +652,8 @@ class LootScanner(threading.Thread):
         self.stats = (self.stats + [{"metodo": result.get("method"), "ms": round((now - self._still_since) * 1000),
                                      "analisis_ms": getattr(self, "_analysis_ms", 0), "a": time.strftime("%H:%M:%S")}])[-40:]
         it = db.items.get(result["id"], {})
-        payload = dict(result, name=it.get("n"), shortName=it.get("s"), icon=it.get("icon"), price=it.get("price"),
+        n, s = config.tr(("n", "s"), ("nEn", "sEn"))
+        payload = dict(result, name=it.get(n), shortName=it.get(s), icon=it.get("icon"), price=it.get("price"),
                        trader=it.get("trader"), traderPrice=it.get("traderPrice"), w=it.get("w"), h=it.get("h"), time=now * 1000)
         self.last = payload
         self._shown_at = xy

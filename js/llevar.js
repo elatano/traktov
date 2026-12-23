@@ -5,7 +5,7 @@
 window.TT = window.TT || {};
 
 // Nombres de los capítulos como salen en el juego en español.
-TT.capituloEs = {
+TT.capituloEs = TX.en ? {} : {
   'The Ticket': 'El Billete', 'They Are Already Here': 'Ellos Ya Están Aquí', 'Accidental Witness': 'Testigo Accidental',
   'Blue Fire': 'Fuego Azul', 'The Unheard': 'Los Inauditos',
 };

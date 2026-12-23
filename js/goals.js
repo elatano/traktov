@@ -11,26 +11,26 @@ TT.goals = (() => {
   // case: qué hizo el jugador con el maletín blindado en «Falling Skies» ('' = todavía no decide).
   // Cada paso puede depender de esa decisión (if: 'kept' | 'gave').
   const COMMON_PRE = [
-    { t: 'Termina el capítulo «Tour». Durante Tour, pregúntale a Mechanic por el avión caído: eso abre «Falling Skies».' },
-    { t: '«Falling Skies» pide Prapor LL2. Al final decides si te quedas el maletín blindado o se lo das a Prapor. Es definitivo y cambia lo que piden los finales (elígelo arriba, en esta tarjeta).' },
-    { t: 'Centro de Inteligencia nivel 1 para empezar «The Ticket».' },
-    { if: 'gave', t: 'Como le diste el maletín a Prapor: busca el campamento de su gente en Lighthouse, gánate el acceso a Lightkeeper (cadena «Hacia la Luz») y mantén buena relación con él, entrégale 3 materiales «Carpetas Azules» de TerraGroup, lanza una bengala amarilla frente a la entrada principal de ULTRA y elimina 15 objetivos en una sola incursión en Interchange.' },
-    { t: 'Abre el maletín: consigue el «boleto» (la tarjeta RFID de Kruglov), pídele ayuda a Mechanic y consigue el inhibidor de señales experimental (el acceso a The Lab es opcional).' },
+    { t: TX('Termina el capítulo «Tour». Durante Tour, pregúntale a Mechanic por el avión caído: eso abre «Falling Skies».') },
+    { t: TX('«Falling Skies» pide Prapor LL2. Al final decides si te quedas el maletín blindado o se lo das a Prapor. Es definitivo y cambia lo que piden los finales (elígelo arriba, en esta tarjeta).') },
+    { t: TX('Centro de Inteligencia nivel 1 para empezar «The Ticket».') },
+    { if: 'gave', t: TX('Como le diste el maletín a Prapor: busca el campamento de su gente en Lighthouse, gánate el acceso a Lightkeeper (cadena «Hacia la Luz») y mantén buena relación con él, entrégale 3 materiales «Carpetas Azules» de TerraGroup, lanza una bengala amarilla frente a la entrada principal de ULTRA y elimina 15 objetivos en una sola incursión en Interchange.') },
+    { t: TX('Abre el maletín: consigue el «boleto» (la tarjeta RFID de Kruglov), pídele ayuda a Mechanic y consigue el inhibidor de señales experimental (el acceso a The Lab es opcional).') },
   ];
   const ACCEPT = [
-    { t: 'Acepta la oferta de Kerman.' },
-    { t: 'Activa la tarjeta RFID: consigue la tarjeta maestra del laboratorio y el dispositivo de cifrado RFID, y entrégale 40 Bitcoins físicos a Mechanic (la Granja de Bitcoins y la Energía Solar son opcionales en esta parte).' },
-    { t: 'Ve a la entrada del puerto de Terminal y pasa la tarjeta por el lector del intercomunicador.' },
+    { t: TX('Acepta la oferta de Kerman.') },
+    { t: TX('Activa la tarjeta RFID: consigue la tarjeta maestra del laboratorio y el dispositivo de cifrado RFID, y entrégale 40 Bitcoins físicos a Mechanic (la Granja de Bitcoins y la Energía Solar son opcionales en esta parte).') },
+    { t: TX('Ve a la entrada del puerto de Terminal y pasa la tarjeta por el lector del intercomunicador.') },
   ];
   const EVIDENCE = [
-    { t: 'Acepta buscar pruebas contra TerraGroup para Kerman y sube el Centro de Inteligencia a nivel 3.' },
+    { t: TX('Acepta buscar pruebas contra TerraGroup para Kerman y sube el Centro de Inteligencia a nivel 3.') },
   ];
-  const TERMINAL = { t: 'Final común: en Terminal, entre las 21:00 y las 06:00, usa el intercomunicador con lo que corresponda a tu final, sigue el camino de la izquierda, pasa el control de seguridad y escapa.' };
+  const TERMINAL = { t: TX('Final común: en Terminal, entre las 21:00 y las 06:00, usa el intercomunicador con lo que corresponda a tu final, sigue el camino de la izquierda, pasa el control de seguridad y escapa.') };
 
   const ENDINGS = [
     {
-      id: 'savior', name: 'Savior', es: 'Por la humanidad', icon: '🕊',
-      blurb: 'Confías en Kerman y le entregas las pruebas contra TerraGroup.',
+      id: 'savior', name: 'Savior', es: TX('Por la humanidad'), icon: '🕊',
+      blurb: TX('Confías en Kerman y le entregas las pruebas contra TerraGroup.'),
       // Las 9 pruebas mayores (bastan 8) salen de estos capítulos; la de Batya está en la zona cerrada de Lightkeeper.
       story: ['Tour', 'Falling Skies', 'They Are Already Here', 'The Unheard', 'Accidental Witness', 'Blue Fire', 'Boreas', 'The Labyrinth', 'Batya', 'The Ticket'],
       hideout: [['intelligence-center', 1], ['intelligence-center', 3], ['solar-power', 1]],
@@ -38,30 +38,30 @@ TT.goals = (() => {
       traders: [['prapor', 2]],
       lkIfGave: true,
       steps: [...COMMON_PRE, ...ACCEPT, ...EVIDENCE,
-        { t: 'Entrégale a Kerman 8 de las 9 pruebas mayores de TerraGroup (las 36 menores son opcionales). Salen de: «Accidental Witness» (cinta en un macetero del escondite de Kozlov, Shoreline), «Batya» (zona cerrada de Lightkeeper, Lighthouse), «Blue Fire» (especificación del Ítem #1156, Streets, con la llave del auto de Rus Post), «Boreas» (datos del archivo del Icebreaker, por correo tras ayudar a Mechanic), «The Labyrinth» (informe en la orilla junto al muelle, Shoreline), «The Unheard» (dos: documento del Alcaide en Streets y el informe del catalizador en Factory), «They Are Already Here» (especificaciones ARRS, por correo al terminar el capítulo) y la transcripción con la Sra. A. (caja fuerte del departamento Cardinal en Streets, con la tarjeta negra del Lab). Pide Centro de Inteligencia 3 para entregarlas.' },
-        { t: 'Fence: llega a 4.0 de reputación, cumple sus encargos y no bajes de 4.0. Extrae por Friendship Bridge (Co-Op) en Woods y por Scav Lands (Co-Op) en Reserve (en PvE: elimina 5 PMC sin matar Scavs, en Interchange y en Shoreline).' },
-        { t: 'Llega a 0.4 de reputación con el conductor del BTR.' },
-        { t: 'Energía Solar nivel 1.' },
-        { t: 'En Terminal tienes que llevar el contenedor Alpha-1 con las pruebas de TerraGroup.' },
+        { t: TX('Entrégale a Kerman 8 de las 9 pruebas mayores de TerraGroup (las 36 menores son opcionales). Salen de: «Accidental Witness» (cinta en un macetero del escondite de Kozlov, Shoreline), «Batya» (zona cerrada de Lightkeeper, Lighthouse), «Blue Fire» (especificación del Ítem #1156, Streets, con la llave del auto de Rus Post), «Boreas» (datos del archivo del Icebreaker, por correo tras ayudar a Mechanic), «The Labyrinth» (informe en la orilla junto al muelle, Shoreline), «The Unheard» (dos: documento del Alcaide en Streets y el informe del catalizador en Factory), «They Are Already Here» (especificaciones ARRS, por correo al terminar el capítulo) y la transcripción con la Sra. A. (caja fuerte del departamento Cardinal en Streets, con la tarjeta negra del Lab). Pide Centro de Inteligencia 3 para entregarlas.') },
+        { t: TX('Fence: llega a 4.0 de reputación, cumple sus encargos y no bajes de 4.0. Extrae por Friendship Bridge (Co-Op) en Woods y por Scav Lands (Co-Op) en Reserve (en PvE: elimina 5 PMC sin matar Scavs, en Interchange y en Shoreline).') },
+        { t: TX('Llega a 0.4 de reputación con el conductor del BTR.') },
+        { t: TX('Energía Solar nivel 1.') },
+        { t: TX('En Terminal tienes que llevar el contenedor Alpha-1 con las pruebas de TerraGroup.') },
         TERMINAL],
     },
     {
-      id: 'debtor', name: 'Debtor', es: 'Escapaste, pero no de ti mismo', icon: '⚓',
-      blurb: 'Aceptas la oferta de Kerman pero no le entregas las pruebas: terminas en deuda con Lightkeeper.',
+      id: 'debtor', name: 'Debtor', es: TX('Escapaste, pero no de ti mismo'), icon: '⚓',
+      blurb: TX('Aceptas la oferta de Kerman pero no le entregas las pruebas: terminas en deuda con Lightkeeper.'),
       story: ['Tour', 'Falling Skies', 'The Ticket'],
       hideout: [['intelligence-center', 1], ['intelligence-center', 3]],
       optHideout: [['bitcoin-farm', 1]],
       traders: [['prapor', 2]],
       lk: true,
       steps: [...COMMON_PRE, ...ACCEPT, ...EVIDENCE,
-        { t: 'No le entregues más de 2 pruebas mayores a Kerman y pregúntales a los comerciantes cómo salir de Tarkov.' },
-        { t: 'Lightkeeper (necesitas acceso a él): entrégale un pendrive militar con los datos topográficos (documentos en Lighthouse, Woods, Customs, Ground Zero y Factory), elimina 30 PMC en Woods y entrégale 100 placas de PMC.' },
-        { t: 'Esconde 6 amuletos en el cuarto de su escondite en Lighthouse: salen del cuarto 314 de Customs, de los dos cuartos marcados de Streets y de los tres de Reserve (RB-VO, RB-PKPM y RB-BK).' },
+        { t: TX('No le entregues más de 2 pruebas mayores a Kerman y pregúntales a los comerciantes cómo salir de Tarkov.') },
+        { t: TX('Lightkeeper (necesitas acceso a él): entrégale un pendrive militar con los datos topográficos (documentos en Lighthouse, Woods, Customs, Ground Zero y Factory), elimina 30 PMC en Woods y entrégale 100 placas de PMC.') },
+        { t: TX('Esconde 6 amuletos en el cuarto de su escondite en Lighthouse: salen del cuarto 314 de Customs, de los dos cuartos marcados de Streets y de los tres de Reserve (RB-VO, RB-PKPM y RB-BK).') },
         TERMINAL],
     },
     {
-      id: 'fallen', name: 'Fallen', es: 'Caer en la oscuridad', icon: '🌑',
-      blurb: 'Aceptas la oferta de Kerman pero te niegas a buscar pruebas: terminas con Prapor.',
+      id: 'fallen', name: 'Fallen', es: TX('Caer en la oscuridad'), icon: '🌑',
+      blurb: TX('Aceptas la oferta de Kerman pero te niegas a buscar pruebas: terminas con Prapor.'),
       story: ['Tour', 'Falling Skies', 'The Ticket'],
       hideout: [['intelligence-center', 1], ['solar-power', 1]],
       optHideout: [['bitcoin-farm', 1]],
@@ -69,15 +69,15 @@ TT.goals = (() => {
       lkIfGave: true,
       kappaOpt: 'kept',
       steps: [...COMMON_PRE, ...ACCEPT,
-        { t: 'Niégate a buscar pruebas contra TerraGroup y pregúntales a los comerciantes cómo salir de Tarkov.' },
-        { if: 'kept', t: 'Como te quedaste el maletín, Prapor te pide antes: 50 electrónicos militares o avanzados, un contenedor seguro Theta, Epsilon o Kappa, y 40 kits de reparación de armas y armaduras con la durabilidad completa.' },
-        { t: 'Entrégale a Prapor el maletín con carga peligrosa y 1.000.000 de dólares, espera su información y recoge el pendrive con sus códigos hash.' },
-        { t: 'Energía Solar nivel 1.' },
+        { t: TX('Niégate a buscar pruebas contra TerraGroup y pregúntales a los comerciantes cómo salir de Tarkov.') },
+        { if: 'kept', t: TX('Como te quedaste el maletín, Prapor te pide antes: 50 electrónicos militares o avanzados, un contenedor seguro Theta, Epsilon o Kappa, y 40 kits de reparación de armas y armaduras con la durabilidad completa.') },
+        { t: TX('Entrégale a Prapor el maletín con carga peligrosa y 1.000.000 de dólares, espera su información y recoge el pendrive con sus códigos hash.') },
+        { t: TX('Energía Solar nivel 1.') },
         TERMINAL],
     },
     {
-      id: 'survivor', name: 'Survivor', es: 'Y sobreviviste', icon: '🏃',
-      blurb: 'Rechazas la oferta de Kerman y escapas solo, con ayuda de Prapor.',
+      id: 'survivor', name: 'Survivor', es: TX('Y sobreviviste'), icon: '🏃',
+      blurb: TX('Rechazas la oferta de Kerman y escapas solo, con ayuda de Prapor.'),
       story: ['Tour', 'Falling Skies', 'The Ticket'],
       hideout: [['intelligence-center', 1]],
       optHideout: [],
@@ -85,9 +85,9 @@ TT.goals = (() => {
       lkIfGave: true,
       kappaOpt: 'kept',
       steps: [...COMMON_PRE,
-        { t: 'Rechaza la oferta de Kerman. Ve a la entrada del puerto de Terminal, pasa la tarjeta activada por el intercomunicador y habla con Prapor.' },
-        { if: 'gave', t: 'Como le diste el maletín a Prapor: entrégale 300.000.000 de rublos.' },
-        { if: 'kept', t: 'Como te quedaste el maletín: entrégale 500.000.000 de rublos y cumple a tiempo sus tareas (guardar en un SSD las 4 carpetas de pruebas de TerraGroup, eliminar 50 objetivos en Streets y 4 PMC en una sola incursión). Si no alcanzas, te pide un contenedor seguro Kappa.' },
+        { t: TX('Rechaza la oferta de Kerman. Ve a la entrada del puerto de Terminal, pasa la tarjeta activada por el intercomunicador y habla con Prapor.') },
+        { if: 'gave', t: TX('Como le diste el maletín a Prapor: entrégale 300.000.000 de rublos.') },
+        { if: 'kept', t: TX('Como te quedaste el maletín: entrégale 500.000.000 de rublos y cumple a tiempo sus tareas (guardar en un SSD las 4 carpetas de pruebas de TerraGroup, eliminar 50 objetivos en Streets y 4 PMC en una sola incursión). Si no alcanzas, te pide un contenedor seguro Kappa.') },
         TERMINAL],
     },
   ];
@@ -140,12 +140,12 @@ TT.goals = (() => {
       const targets = [];
       const optTargets = [];
       if (lk && (e.lk || (e.lkIfGave && c === 'gave'))) targets.push(lk.id);
-      else if (lk && e.lkIfGave && !c) optTargets.push({ id: lk.id, why: 'solo si le das el maletín a Prapor' });
+      else if (lk && e.lkIfGave && !c) optTargets.push({ id: lk.id, why: TX('solo si le das el maletín a Prapor') });
       const collector = byEn('Collector') || byEn('The Collector');
-      if (collector && e.kappaOpt && (c === e.kappaOpt || !c)) optTargets.push({ id: collector.id, why: e.id === 'survivor' ? 'solo si te quedas el maletín y no alcanzas las tareas de Prapor' : 'una de las opciones de contenedor si te quedas el maletín' });
+      if (collector && e.kappaOpt && (c === e.kappaOpt || !c)) optTargets.push({ id: collector.id, why: e.id === 'survivor' ? TX('solo si te quedas el maletín y no alcanzas las tareas de Prapor') : TX('una de las opciones de contenedor si te quedas el maletín') });
       const st = (list) => list.map(([n, lv]) => { const s = stationBy(n); return s && [s.id, lv]; }).filter(Boolean);
       return {
-        key, kind, icon: e.icon, title: `Final ${e.name}`, sub: `«${e.es}» · ${e.blurb}`, ending: e,
+        key, kind, icon: e.icon, title: TX`Final ${e.name}`, sub: TX`«${e.es}» · ${e.blurb}`, ending: e,
         targets, optTargets,
         hideout: st(e.hideout), optHideout: st(e.optHideout),
         traders: e.traders.map(([n, lv]) => { const t = traderBy(n); return t && [t.id, lv]; }).filter(Boolean),
@@ -154,20 +154,20 @@ TT.goals = (() => {
       };
     }
     if (kind === 'kappa') {
-      return { key, kind, icon: '🟦', title: 'Contenedor Kappa', sub: 'La misión «Collector» de Fence y todo lo que pide.', targets: Object.values(TT.D.tasks).filter((t) => t.kappa && L().factionOk(t)).map((t) => t.id),
-        notes: [{ t: 'Además de las misiones y la lealtad, «Collector» pide karma Scav (reputación con Fence) de al menos +3.' }] };
+      return { key, kind, icon: '🟦', title: TX('Contenedor Kappa'), sub: TX('La misión «Collector» de Fence y todo lo que pide.'), targets: Object.values(TT.D.tasks).filter((t) => t.kappa && L().factionOk(t)).map((t) => t.id),
+        notes: [{ t: TX('Además de las misiones y la lealtad, «Collector» pide karma Scav (reputación con Fence) de al menos +3.') }] };
     }
     if (kind === 'lk') {
       if (!Object.values(TT.D.tasks).some((t) => t.lightkeeper)) return null;
-      return { key, kind, icon: '🗼', title: 'Misiones de Lightkeeper', sub: 'Todas las misiones que cuentan para Lightkeeper.', targets: Object.values(TT.D.tasks).filter((t) => t.lightkeeper && L().factionOk(t)).map((t) => t.id) };
+      return { key, kind, icon: '🗼', title: TX('Misiones de Lightkeeper'), sub: TX('Todas las misiones que cuentan para Lightkeeper.'), targets: Object.values(TT.D.tasks).filter((t) => t.lightkeeper && L().factionOk(t)).map((t) => t.id) };
     }
     if (kind === 'lkaccess') {
       const t = byEn(LK_QUEST);
-      return t && { key, kind, icon: '🗼', title: 'Acceso a Lightkeeper', sub: 'Cadena «Hacia la Luz» de Mechanic: termina con el transmisor de radio decodificado para cruzar el puente.', targets: [t.id] };
+      return t && { key, kind, icon: '🗼', title: TX('Acceso a Lightkeeper'), sub: TX('Cadena «Hacia la Luz» de Mechanic: termina con el transmisor de radio decodificado para cruzar el puente.'), targets: [t.id] };
     }
     if (kind === 'q') {
       const t = task(a);
-      return t && { key, kind, icon: '📜', title: t.name, sub: `Misión de ${traderName(t.trader)}`, targets: [t.id] };
+      return t && { key, kind, icon: '📜', title: t.name, sub: TX`Misión de ${traderName(t.trader)}`, targets: [t.id] };
     }
     if (kind === 'offer' || kind === 'craft') {
       const t = task(a);
@@ -175,19 +175,19 @@ TT.goals = (() => {
       if (!u) return null;
       const start = u.when === 'start';
       if (kind === 'offer') {
-        return { key, kind, icon: '🛒', title: `Comprar ${itemName(u.item)}`, sub: `Con ${traderName(u.trader)} LL${u.level} · se desbloquea al ${start ? 'aceptar' : 'terminar'} «${t.name}»`, item: u.item,
+        return { key, kind, icon: '🛒', title: TX`Comprar ${itemName(u.item)}`, sub: TX`Con ${traderName(u.trader)} LL${u.level} · se desbloquea al ${start ? TX('aceptar') : TX('terminar')} «${t.name}»`, item: u.item,
           targets: [t.id], acceptOnly: start ? t.id : null, traders: [[u.trader, u.level]] };
       }
-      return { key, kind, icon: '🛠', title: `Fabricar ${itemName(u.item)}`, sub: `En ${stationName(u.station)} nivel ${u.level} · se desbloquea al ${start ? 'aceptar' : 'terminar'} «${t.name}»`, item: u.item,
+      return { key, kind, icon: '🛠', title: TX`Fabricar ${itemName(u.item)}`, sub: TX`En ${stationName(u.station)} nivel ${u.level} · se desbloquea al ${start ? TX('aceptar') : TX('terminar')} «${t.name}»`, item: u.item,
         targets: [t.id], acceptOnly: start ? t.id : null, hideout: [[u.station, u.level]] };
     }
     if (kind === 'trader') {
       const t = traderUnlockQuest(a);
-      return t && { key, kind, icon: '🤝', title: `Desbloquear a ${traderName(a)}`, sub: `Se desbloquea al terminar «${t.name}»`, targets: [t.id] };
+      return t && { key, kind, icon: '🤝', title: TX`Desbloquear a ${traderName(a)}`, sub: TX`Se desbloquea al terminar «${t.name}»`, targets: [t.id] };
     }
     if (kind === 'hideout') {
       const s = TT.D.hideout.find((x) => x.id === a);
-      return s && { key, kind, icon: '🏠', title: `${s.name} nivel ${b}`, sub: 'Módulo del Hideout', targets: [], hideout: [[s.id, Number(b)]] };
+      return s && { key, kind, icon: '🏠', title: TX`${s.name} nivel ${b}`, sub: TX('Módulo del Hideout'), targets: [], hideout: [[s.id, Number(b)]] };
     }
     return null;
   }
@@ -338,32 +338,32 @@ TT.goals = (() => {
   // Opciones para el buscador de objetivos.
   function catalog() {
     const out = [];
-    for (const e of ENDINGS) out.push({ key: 'end:' + e.id, kind: 'Final', icon: e.icon, title: `Final ${e.name}`, sub: `«${e.es}» · ${e.blurb}` });
-    out.push({ key: 'kappa', kind: 'Meta', icon: '🟦', title: 'Contenedor Kappa', sub: 'Todas las misiones de Kappa', alias: 'collector coleccionista fence' });
-    if (byEn(LK_QUEST)) out.push({ key: 'lkaccess', kind: 'Meta', icon: '🗼', title: 'Acceso a Lightkeeper', sub: 'Cadena «Hacia la Luz»' });
-    if (Object.values(TT.D.tasks).some((t) => t.lightkeeper)) out.push({ key: 'lk', kind: 'Meta', icon: '🗼', title: 'Misiones de Lightkeeper', sub: 'Todas las que cuentan para Lightkeeper' });
+    for (const e of ENDINGS) out.push({ key: 'end:' + e.id, kind: TX('Final'), icon: e.icon, title: TX`Final ${e.name}`, sub: TX`«${e.es}» · ${e.blurb}` });
+    out.push({ key: 'kappa', kind: TX('Meta'), icon: '🟦', title: TX('Contenedor Kappa'), sub: TX('Todas las misiones de Kappa'), alias: 'collector coleccionista fence' });
+    if (byEn(LK_QUEST)) out.push({ key: 'lkaccess', kind: TX('Meta'), icon: '🗼', title: TX('Acceso a Lightkeeper'), sub: TX('Cadena «Hacia la Luz»') });
+    if (Object.values(TT.D.tasks).some((t) => t.lightkeeper)) out.push({ key: 'lk', kind: TX('Meta'), icon: '🗼', title: TX('Misiones de Lightkeeper'), sub: TX('Todas las que cuentan para Lightkeeper') });
     const seenTr = new Set();
     for (const t of Object.values(TT.D.tasks)) {
       if (!L().factionOk(t)) continue;
       (t.unlocks || []).forEach((u, i) => {
         if (u.kind === 'trader' && !seenTr.has(u.trader) && TT.D.traders[u.trader]) {
           seenTr.add(u.trader);
-          out.push({ key: 'trader:' + u.trader, kind: 'Comerciante', icon: '🤝', title: `Desbloquear a ${traderName(u.trader)}`, sub: `Al terminar «${t.name}»` });
+          out.push({ key: 'trader:' + u.trader, kind: TX('Comerciante'), icon: '🤝', title: TX`Desbloquear a ${traderName(u.trader)}`, sub: TX`Al terminar «${t.name}»` });
         }
-        if (u.kind === 'offer') out.push({ key: `offer:${t.id}:${i}`, kind: 'Compra', icon: '🛒', title: `Comprar ${itemName(u.item)}`, sub: `${traderName(u.trader)} LL${u.level} · «${t.name}»`, item: u.item });
-        if (u.kind === 'craft') out.push({ key: `craft:${t.id}:${i}`, kind: 'Fabricación', icon: '🛠', title: `Fabricar ${itemName(u.item)}`, sub: `${stationName(u.station)} ${u.level} · «${t.name}»`, item: u.item });
+        if (u.kind === 'offer') out.push({ key: `offer:${t.id}:${i}`, kind: TX('Compra'), icon: '🛒', title: TX`Comprar ${itemName(u.item)}`, sub: TX`${traderName(u.trader)} LL${u.level} · «${t.name}»`, item: u.item });
+        if (u.kind === 'craft') out.push({ key: `craft:${t.id}:${i}`, kind: TX('Fabricación'), icon: '🛠', title: TX`Fabricar ${itemName(u.item)}`, sub: `${stationName(u.station)} ${u.level} · «${t.name}»`, item: u.item });
       });
     }
-    for (const s of TT.D.hideout) for (const lv of s.levels) out.push({ key: `hideout:${s.id}:${lv.level}`, kind: 'Hideout', icon: '🏠', title: `${s.name} nivel ${lv.level}`, sub: 'Módulo del Hideout', alias: s.normalizedName.replace(/-/g, ' ') });
-    for (const t of Object.values(TT.D.tasks)) if (L().factionOk(t)) out.push({ key: 'q:' + t.id, kind: 'Misión', icon: '📜', title: t.name, sub: traderName(t.trader), alias: t.nameEn });
+    for (const s of TT.D.hideout) for (const lv of s.levels) out.push({ key: `hideout:${s.id}:${lv.level}`, kind: 'Hideout', icon: '🏠', title: TX`${s.name} nivel ${lv.level}`, sub: TX('Módulo del Hideout'), alias: s.normalizedName.replace(/-/g, ' ') });
+    for (const t of Object.values(TT.D.tasks)) if (L().factionOk(t)) out.push({ key: 'q:' + t.id, kind: TX('Misión'), icon: '📜', title: t.name, sub: traderName(t.trader), alias: t.nameEn });
     return out;
   }
 
-  const KIND_ORDER = ['Final', 'Meta', 'Comerciante', 'Hideout', 'Compra', 'Fabricación', 'Misión'];
+  const KIND_ORDER = [TX('Final'), TX('Meta'), TX('Comerciante'), 'Hideout', TX('Compra'), TX('Fabricación'), TX('Misión')];
   function search(q) {
     const all = catalog();
     const nq = fold(q).trim();
-    if (!nq) return all.filter((x) => x.kind === 'Final' || x.kind === 'Meta');
+    if (!nq) return all.filter((x) => x.kind === TX('Final') || x.kind === TX('Meta'));
     const words = nq.split(/\s+/);
     return all.filter((x) => { const h = fold(x.title + ' ' + x.sub + ' ' + x.kind + ' ' + (x.alias || '')); return words.every((w) => h.includes(w)); })
       .sort((x, y) => fold(y.title).startsWith(nq) - fold(x.title).startsWith(nq) || KIND_ORDER.indexOf(x.kind) - KIND_ORDER.indexOf(y.kind) || x.title.localeCompare(y.title))

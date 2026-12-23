@@ -67,8 +67,26 @@ def load():
 
 
 def save(cfg):
+    global _lang
+    _lang = cfg.get("lang")
     with open(CONFIG_PATH, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
+
+
+_lang = None
+
+
+def tr(es, en):
+    """Texto en el idioma elegido en la app (antes de abrirla por primera vez, el de Windows)."""
+    global _lang
+    if _lang is None:
+        _lang = load().get("lang")
+    if not _lang:
+        try:
+            _lang = "es" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x0A else "en"
+        except AttributeError:
+            _lang = "es"
+    return en if _lang == "en" else es
 
 
 def phone_key():

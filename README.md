@@ -2,7 +2,7 @@
 
 **Saca una captura en la partida y mira dónde estás, qué te falta y por dónde salir.**
 
-Compañero en español para Escape from Tarkov, para Windows. Es gratis, con todas sus funciones.
+Compañero para Escape from Tarkov, para Windows, en español y en inglés. Es gratis, con todas sus funciones.
 
 **[⬇ Descargar la última versión](../../releases/latest)** · [Funciones](#funciones) · [¿Es seguro?](#es-seguro) · [Instalación](#instalación) · [Preguntas](#preguntas-frecuentes) · [English](#english)
 
@@ -152,6 +152,8 @@ Necesitas Windows 10 u 11 de 64 bits.
 
 **No aparece mi posición.** Revisa en **Sincronizar** que la carpeta de capturas sea la que usa el juego.
 
+**¿Cómo cambio el idioma?** Arriba a la derecha, en el menú 🌐: Español o English. Cambia toda la app, los nombres de misiones e ítems, la HUD y el celular. La primera vez que la abres usa el idioma de Windows.
+
 **¿Sirve para PvE?** Sí. Arriba a la derecha eliges el modo.
 
 **¿Cómo actualizo?** Cierra Traktov y reemplaza `Traktov.exe` por el nuevo. Tu progreso no se pierde.
@@ -171,10 +173,53 @@ Proyecto hecho por fans, sin relación con Battlestate Games ni respaldo de ello
 
 ## English
 
-**Traktov** is a free, fan-made companion app for Escape from Tarkov on Windows. The interface is in Spanish only.
+**Take a screenshot in raid and see where you are, what you still need and how to get out.**
 
-Take an in-game screenshot and the map shows where you are and draws a route through your quests to an extract. It also has 13 maps of its own, in 2D and 3D: zoom in, move the camera, open buildings floor by floor or walk inside them. It includes automatic quest tracking from the game logs, and hideout and item needs.
+**Traktov** is a free, fan-made companion for Escape from Tarkov on Windows. The whole app is available in English and Spanish: pick the language in the 🌐 menu at the top right. On first run it follows your Windows language. The pictures on this page show the Spanish version.
 
-**Item prices:** hover an item in game and see its market price, best trader and value per slot, plus a note if a quest or your hideout needs it. **Phone map:** scan a QR code and your phone shows the live map over your local Wi-Fi, with nothing to install.
+**[⬇ Download the latest version](../../releases/latest)**
 
-It only reads the log files and screenshots the game saves on your disk. An optional price scanner, off by default, looks at an image of your screen. It never reads game memory, changes game files or simulates input. Not affiliated with or endorsed by Battlestate Games. Use it at your own discretion.
+### Features
+
+**Map.** 13 maps of its own, drawn floor by floor.
+- **Your position:** every in-game screenshot marks where you are and which way you are facing.
+- **Tracking:** shows only your area and lists what is around you, with distance and direction.
+- **What to bring:** the keys, markers and items your quests need on that map.
+- **Keys and doors:** which key opens each door, and where that key can spawn.
+- **Floors, legend, extracts, transits and item search:** show or hide each type of marker and find where an item can spawn.
+
+**3D map.** The same 13 maps with their buildings, furniture and tunnels.
+- **Free camera:** move, rotate and zoom. **From above** looks straight down.
+- **Interiors by floor:** open a building on any floor, basements included.
+- **Walk:** explore the map on foot with W A S D.
+- **Light:** fewer details, to keep it open while you play.
+
+**Route.** Pick up to 12 objectives and an extract, and it joins them in the best order. **With cover** avoids the spots that can be seen from far away; **Shortest** is the quickest. Routes are drawn on the 3D map.
+
+**Quests and Story.** Every quest by trader, as **Cards**, **List** or **Tree**, plus the story chapters step by step.
+- **Goals:** choose Kappa, a trader, an item, a hideout module or an ending, and it tells you which quests to do first.
+- **My PMC:** your level, faction and trader loyalty. PvP, PvP Season and PvE keep separate progress.
+
+**Looting.** Hover over an item in game to see its market price, best trader and value per slot, and how many you still need. The **HUD** shows it in a small window you can customise.
+
+**Hideout and Items.** What each module needs, and one list with everything you are missing.
+
+**Phone.** Scan a QR code to see the live map and prices on your phone, over your own Wi-Fi.
+
+**Sync.** Reads the game logs to mark the quests you accept, complete or fail, and opens the map of your raid.
+
+### Install
+
+You need 64-bit Windows 10 or 11.
+
+1. Download `Traktov.zip` from [Releases](../../releases/latest) and unzip it.
+2. Open `Traktov.exe`. Windows may warn you because the program has no paid digital signature: choose **More info**, then **Run anyway**. Each release lists its SHA-256 so you can check the file.
+3. In **Sync**, check that it found the game folders.
+
+**3D maps and routes (optional, about 870 MB):** download `mapas-3d.zip` and unzip it into the same folder as `Traktov.exe`.
+
+### Is it safe?
+
+It only reads the log files and screenshots the game saves on your disk. The price scanner is optional and off by default: it looks at an image of your screen, and its window can sit above the game. Traktov never reads game memory, intercepts its network, changes its files or simulates input. Your progress stays on your PC.
+
+Not affiliated with or endorsed by Battlestate Games. No external program can guarantee there will be no consequences for your account: use it at your own discretion.

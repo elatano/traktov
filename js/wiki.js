@@ -46,7 +46,7 @@ TT.wiki = (() => {
   async function load(title, wikiUrl) {
     const url = `${API}?action=parse&page=${encodeURIComponent(title)}&prop=text&redirects=1&format=json&origin=*`;
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`La wiki respondió ${res.status}`);
+    if (!res.ok) throw new Error(TX`La wiki respondió ${res.status}`);
     const json = await res.json();
     const html = json.parse && json.parse.text && json.parse.text['*'];
     if (!html) return { images: [], url: wikiUrl };

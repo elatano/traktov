@@ -54,12 +54,12 @@ TT.spotphotos = {
   // El Otro Lado: cuartos marcados. La posición es la de la cerradura de cada llave (tarkov.dev) y la wiki
   // separa sus fotos por cuarto. lugar: nombre que se muestra en el globo; llave: la que lo abre.
   'kb-to-the-light-the-other-side-1': {
-    '-157.88,-8.16,72.87': { n: 1, sure: true, lugar: 'Cuarto RB-BK, subterráneo de Black Pawn', llave: '5d80c60f86f77440373c4ece', photos: ['2019-10-28marked.png', 'RB-BK1.png', 'RB-BK lock location.png'] },
-    '-120.25,-13.48,27.7': { n: 2, sure: true, lugar: 'Cuarto RB-PKPM, en los túneles, junto a la oficina de mando', llave: '5ede7a8229445733cb4c18e2', photos: ['RBPKPM Entrance.png', 'PKPM-Room.png', 'RB-PKPM.png'] },
-    '189.65,-5.8,-224.79': { n: 3, sure: true, lugar: 'Cuarto RB-VO, edificio de seguridad', llave: '5d80c62a86f7744036212b3f', photos: ['RB-VO.png', 'RB-VO lock location.png'] },
+    '-157.88,-8.16,72.87': { n: 1, sure: true, lugar: TX('Cuarto RB-BK, subterráneo de Black Pawn'), llave: '5d80c60f86f77440373c4ece', photos: ['2019-10-28marked.png', 'RB-BK1.png', 'RB-BK lock location.png'] },
+    '-120.25,-13.48,27.7': { n: 2, sure: true, lugar: TX('Cuarto RB-PKPM, en los túneles, junto a la oficina de mando'), llave: '5ede7a8229445733cb4c18e2', photos: ['RBPKPM Entrance.png', 'PKPM-Room.png', 'RB-PKPM.png'] },
+    '189.65,-5.8,-224.79': { n: 3, sure: true, lugar: TX('Cuarto RB-VO, edificio de seguridad'), llave: '5d80c62a86f7744036212b3f', photos: ['RB-VO.png', 'RB-VO lock location.png'] },
   },
   'kb-to-the-light-the-other-side-2': {
-    '-133.47,9.71,272.93': { n: 1, sure: true, lugar: 'Cuarto de la fábrica abandonada', llave: '63a3a93f8a56922e82001f5d', photos: ['FactoryMarkedRoomDoor.png', 'FactoryMarkedRoomInside3.png', 'FactoryMarkedRoomOutside.png', 'MarkedRoomFromStairsView.png', 'AbandonedFactoryNorthernBuilding.png'] },
-    '186.18,0.85,227.44': { n: 2, sure: true, lugar: 'Cuarto de Chekannaya 13', llave: '64ccc25f95763a1ae376e447', photos: ['Mysterious key room door.png', 'Mysterious key room.png', 'Mysterious key building entrance.png', 'Mysterious key path1.png', 'Mysterious key path2.png', 'Mysterious key path3.png', 'Mysterious marked key onmap.png'] },
+    '-133.47,9.71,272.93': { n: 1, sure: true, lugar: TX('Cuarto de la fábrica abandonada'), llave: '63a3a93f8a56922e82001f5d', photos: ['FactoryMarkedRoomDoor.png', 'FactoryMarkedRoomInside3.png', 'FactoryMarkedRoomOutside.png', 'MarkedRoomFromStairsView.png', 'AbandonedFactoryNorthernBuilding.png'] },
+    '186.18,0.85,227.44': { n: 2, sure: true, lugar: TX('Cuarto de Chekannaya 13'), llave: '64ccc25f95763a1ae376e447', photos: ['Mysterious key room door.png', 'Mysterious key room.png', 'Mysterious key building entrance.png', 'Mysterious key path1.png', 'Mysterious key path2.png', 'Mysterious key path3.png', 'Mysterious marked key onmap.png'] },
   },
 };

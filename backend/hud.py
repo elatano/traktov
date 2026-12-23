@@ -18,6 +18,7 @@ import time
 import urllib.request
 
 from . import config
+from .config import tr
 from .events import bus
 
 TITLE = "Traktov HUD"
@@ -127,7 +128,7 @@ def style_from(s):
 
 
 def rub(n):
-    return f"{round(n):,}".replace(",", ".") + " ₽" if n else "—"
+    return f"{round(n):,}".replace(",", tr(".", ",")) + " ₽" if n else "—"
 
 
 def rgba(color, opacity):
@@ -343,7 +344,7 @@ class Hud:
         self._stale = bool(item and not (loot and loot.get("id")))
         self._last_item = item
         if not item:
-            return None, [], [("Escáner apagado" if scan and not scan.get("enabled") else "Esperando un ítem…", "", st["text"])]
+            return None, [], [(tr("Escáner apagado", "Scanner off") if scan and not scan.get("enabled") else tr("Esperando un ítem…", "Waiting for an item…"), "", st["text"])]
         slots = (item.get("w") or 1) * (item.get("h") or 1)
         price, tprice = item.get("price") or 0, item.get("traderPrice") or 0
         per_slot = (price or tprice) / slots   # con el precio del mercado; si no se vende ahí, el del comerciante
@@ -357,16 +358,16 @@ class Hud:
         need = ((bus.latest.get("needs") or (0, None))[1] or {}).get(item.get("id"))
         if sh["need"] and need:
             left, why, fir = need
-            rows.append(("Guárdalo: " + ("misión", "hideout", "hideout y misión")[why - 1],
-                         ("falta " if left == 1 else "faltan ") + str(left) + (" FIR" if fir else ""), st["good"]))
+            rows.append((tr("Guárdalo: ", "Keep it: ") + tr(("misión", "hideout", "hideout y misión"), ("quest", "hideout", "hideout and quest"))[why - 1],
+                         tr("falta " if left == 1 else "faltan ", "need ") + str(left) + (" FIR" if fir else ""), st["good"]))
         if sh["trader"]:
-            rows.append((TRADERS.get(item.get("trader"), "Comerciante"), rub(tprice), st["text"]))
+            rows.append((TRADERS.get(item.get("trader"), tr("Comerciante", "Trader")), rub(tprice), st["text"]))
         if sh["market"]:
-            rows.append(("Mercado (prom. 24 h)", rub(price), st["text"]))
+            rows.append((tr("Mercado (prom. 24 h)", "Flea market (24 h avg.)"), rub(price), st["text"]))
         if sh["slot"]:
-            rows.append(("Por casilla" + ("" if price else " (comerciante)"), rub(per_slot), cls))
+            rows.append((tr("Por casilla", "Per slot") + ("" if price else tr(" (comerciante)", " (trader)")), rub(per_slot), cls))
         if sh["size"]:
-            rows.append(("Tamaño", f"{item.get('w') or 1}×{item.get('h') or 1}", st["text"]))
+            rows.append((tr("Tamaño", "Size"), f"{item.get('w') or 1}×{item.get('h') or 1}", st["text"]))
         return (item.get("icon") if sh["icon"] else None), names, rows
 
     def _redraw(self):

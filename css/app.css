@@ -33,6 +33,18 @@ code, kbd { background: var(--panel2); border: 1px solid var(--line); border-rad
 .tabs button.active { color: var(--bg); background: var(--accent); }
 .profile { margin-left: auto; display: flex; gap: 12px; }
 .profile label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.tabs button { white-space: nowrap; }
+@media (max-width: 1280px) {
+  .topbar { gap: 12px; padding: 0 10px; }
+  .tabs button { padding: 8px 9px; }
+  .profile { gap: 8px; }
+  .profile .corto { font-size: 0; gap: 0; }
+  .profile .corto select { font-size: 14px; }
+  .profile select { padding: 4px 2px; }
+  .profile #p-mode { max-width: 96px; }
+  .profile input[type=number] { width: 52px; }
+}
+@media (max-width: 1000px) { .topbar .brand { display: none; } .tabs button { padding: 8px 6px; } }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--line); margin-left: 4px; }
 .dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
 

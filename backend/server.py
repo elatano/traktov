@@ -177,8 +177,9 @@ def make_handler(root, port):
                 return True
             if not self._paired():
                 body = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Traktov</title>"
-                        "<p style='font:18px sans-serif;margin:2em'>Para vincular este celular, escanea el código QR que muestra "
-                        "Traktov en el PC: pestaña Mapa, botón Celular.</p>").encode("utf-8")
+                        "<p style='font:18px sans-serif;margin:2em'>" + config.tr(
+                            "Para vincular este celular, escanea el código QR que muestra Traktov en el PC: pestaña Mapa, botón Celular.",
+                            "To link this phone, scan the QR code shown by Traktov on the PC: Map tab, Phone button.") + "</p>").encode("utf-8")
                 self.send_response(403)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
@@ -416,10 +417,12 @@ def make_handler(root, port):
                 old_mode = cfg.get("mode", "regular")
                 if page_version(self) < web_version:
                     changes.pop("mode", None)  # una página vieja no cambia el modo
-                for k in ("shotsDir", "logsDir", "cellPx", "mode", "hudStyle"):
+                for k in ("shotsDir", "logsDir", "cellPx", "mode", "hudStyle", "lang"):
                     if k in changes:
                         cfg[k] = changes[k]
                 config.save(cfg)
+                if "lang" in changes and "hudStyle" not in changes:  # la HUD se redibuja en el idioma nuevo
+                    bus.publish("hudstyle", cfg.get("hudStyle"))
                 if "hudStyle" in changes:  # la HUD (y su vista previa) se actualizan al instante
                     bus.publish("hudstyle", cfg["hudStyle"])
                 if cfg.get("mode", "regular") != old_mode:  # precios e ítems del modo nuevo
