@@ -1,14 +1,10 @@
-// Vista 3D del mapa: la opción «3D» junto a Abstracto y Satélite. Si el mapa tiene formas reales
-// (mapas3d.js) las dibuja el motor de mapa3d-motor.js; si no, se arma la versión simple de aquí. Tiene la misma interfaz que
-// TT.mapview (mapview.js), así que la pestaña Mapa la usa igual: mismos íconos, ventanas al pasar el
-// mouse, zonas de objetivos, íconos agrupados, palancas, tu posición y marcar puntos a mano.
-// Levanta en 3D el mismo SVG de tarkov.dev: edificios como bloques, cada piso como losa con muros
-// bajos a su altura real, escaleras en amarillo y la imagen satelital en el suelo.
+// Vista 3D del mapa: la opción «3D» junto a Abstracto. El mapa lo dibuja el motor de mapa3d-motor.js con las
+// formas de mapa3d/datos. Tiene la misma interfaz que TT.mapview (mapview.js), así que la pestaña Mapa la usa
+// igual: mismos íconos, ventanas al pasar el mouse, zonas de objetivos, íconos agrupados, palancas, tu posición
+// y marcar puntos a mano.
 // Los íconos son los mismos elementos HTML del mapa 2D, puestos encima del 3D en su (x, y, z).
 // Solo dibuja cuando algo cambia (mover la vista, cambiar de piso): quieto no gasta GPU.
 import * as THREE from 'three';
-import { SVGLoader } from './vendor/three/SVGLoader.js';
-import { MapControls } from './vendor/three/MapControls.js';
 import { abrirMotor } from './mapa3d-motor.js';
 
 const T = window.TT;
@@ -16,44 +12,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&':
 const touchOnly = window.matchMedia && matchMedia('(hover: none)').matches;
 
 // ---------------------------------------------------------------- escena (una sola, se reutiliza)
-let renderer = null, scene, camera, controls, sun, world, root, pane, statusEl, tipEl, ro = null, container = null;
-let simple = null;                  // escena de la versión simple (una sola)
-let real = null, realKey = '';      // motor de formas reales del mapa abierto
-const SUN_DIR = new THREE.Vector3(-0.5, 1, 0.35).normalize();
+let renderer = null, scene, camera, controls, root, pane, statusEl, tipEl, ro = null, container = null;
+let real = null, realKey = '';      // motor del mapa abierto
 
-// Pone a la vista la escena de la versión simple o la del motor de formas reales.
+// Pone a la vista la escena del motor.
 function usar(e) {
   ({ renderer, scene, camera, controls } = e);
   const cv = root.querySelector(':scope > canvas');
   if (cv !== renderer.domElement) { if (cv) cv.remove(); root.prepend(renderer.domElement); }
-}
-function initGL() {
-  initRoot();
-  if (simple) return usar(simple);
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color('#1e2a31');
-  camera = new THREE.PerspectiveCamera(32, 1, 1, 20000);
-  scene.add(new THREE.HemisphereLight('#f2f6fa', '#4a5248', 1.55));
-  sun = new THREE.DirectionalLight('#fff4e2', 2.1);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.6;
-  scene.add(sun, sun.target);
-  world = new THREE.Group();
-  scene.add(world);
-  controls = new MapControls(camera, renderer.domElement);
-  controls.maxPolarAngle = Math.PI * 0.46;
-  controls.zoomToCursor = true;
-  controls.screenSpacePanning = false;
-  controls.addEventListener('change', () => { labelsByDistance(); render(); });
-  simple = { renderer, scene, camera, controls };
-  usar(simple);
-  bindMouse(renderer.domElement);
 }
 function initRoot() {
   if (root) return;
@@ -73,621 +39,50 @@ function initRoot() {
 }
 const status = (t) => { if (statusEl) { statusEl.textContent = t || ''; statusEl.style.display = t ? '' : 'none'; } };
 
-let pending = false;
-function render() {
-  if (real) return real.dibujar();
-  if (pending || !renderer || !container) return;
-  pending = true;
-  requestAnimationFrame(() => { pending = false; if (!container) return; renderer.render(scene, camera); syncOverlay(); });
-}
-function size() {
-  if (!container) return;
-  const w = container.clientWidth || 800, h = container.clientHeight || 600;
-  if (real) return real.medir(w, h);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-  render();
-}
+function render() { if (real) real.dibujar(); }
+function size() { if (container && real) real.medir(container.clientWidth || 800, container.clientHeight || 600); }
 
-// ---------------------------------------------------------------- proyección (igual que mapview.js)
-// juego (x, z) -> rotación -> transformación -> píxel del mapa 2D -> metros (dividiendo por la escala).
-function makeProjector(c) {
-  const t = c.transform || [1, 0, 1, 0];
-  const a = ((c.coordinateRotation || 0) * Math.PI) / 180;
-  const co = Math.cos(a), si = Math.sin(a);
-  const toPx = (x, z) => {
-    let lng = x, lat = z;
-    if (a && (lng || lat)) { const nl = lng * si + lat * co; lng = lng * co - lat * si; lat = nl; }
-    return [t[0] * lng + t[1], -t[2] * lat + t[3]];
-  };
-  const toWorld = (x, z) => { const p = toPx(x, z); return [p[0] / t[0], p[1] / t[2]]; };
-  // Al revés: metros del mundo -> (x, z) del juego.
-  const toGame = (wx, wz) => {
-    const lng = (wx * t[0] - t[1]) / t[0], lat = (t[3] - wz * t[2]) / t[2];
-    if (!a) return [lng, lat];
-    return [co * lng + si * lat, -si * lng + co * lat];
-  };
-  // El SVG se estira sobre el rectángulo de sus límites (como L.svgOverlay, con preserveAspectRatio "meet").
-  function svgMapper(vb) {
-    const b = c.svgBounds || c.bounds;
-    const p1 = toPx(b[0][0], b[0][1]), p2 = toPx(b[1][0], b[1][1]);
-    const x0 = Math.min(p1[0], p2[0]), y0 = Math.min(p1[1], p2[1]);
-    const W = Math.abs(p2[0] - p1[0]), H = Math.abs(p2[1] - p1[1]);
-    const s = Math.min(W / vb[2], H / vb[3]);
-    const ox = x0 + (W - vb[2] * s) / 2, oy = y0 + (H - vb[3] * s) / 2;
-    return (sx, sy) => [(ox + (sx - vb[0]) * s) / t[0], (oy + (sy - vb[1]) * s) / t[2]];
-  }
-  return { toWorld, toGame, svgMapper };
-}
-
-// ---------------------------------------------------------------- colores y materiales
-const PAL = {
-  land: '#6f8f6a', trees: '#4c7050', water: '#5f9ad0', cement: '#cdc9c0', tarmac: '#868d95', gravel: '#b08d60',
-  rock: '#cbc4a8', wood: '#8a6236', roof: '#7d8a99', wall: '#f1ebdf', floor: '#e3e6e8', structure: '#e2dacb',
-  structureTop: '#f5f1e9', slab: '#a7afb7', danger: '#ff3b3b', fence: '#e9f5e8', rail: '#9b5f47', power: '#ffce00', edge: '#33404a',
-};
-const matCache = new Map();
-function mat(color, opts = {}) {
-  const key = color + JSON.stringify(opts);
-  if (!matCache.has(key)) matCache.set(key, new THREE.MeshLambertMaterial(Object.assign({ color }, opts)));
-  return matCache.get(key);
-}
-const edgeMat = new THREE.LineBasicMaterial({ color: PAL.edge, transparent: true, opacity: 0.4 });
-const photoMat = new THREE.MeshLambertMaterial({ color: '#ffffff' }); // recibe la imagen satelital al cargarla
-let photoReady = false;
-// Los pisos de abajo del piso abierto quedan como "fantasma": se ven, pero no compiten con él.
-const ghostMat = new THREE.MeshLambertMaterial({ color: '#c9d3dc', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
-const ghostEdge = new THREE.LineBasicMaterial({ color: '#c9d3dc', transparent: true, opacity: 0.12 });
 const zoneFill = new THREE.MeshBasicMaterial({ color: '#e5c100', transparent: true, opacity: 0.16, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
 const zoneWall = new THREE.MeshBasicMaterial({ color: '#e5c100', transparent: true, opacity: 0.22, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
 const zoneLine = new THREE.LineBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.95, depthTest: false });
-
-function fillColor(classes, style) {
-  for (const k of ['water', 'trees', 'land', 'cement', 'rock', 'gravel', 'tarmac', 'wood', 'floor']) if (classes.has(k)) return PAL[k];
-  const c = new THREE.Color(style.fill || '#888');
-  return '#' + c.lerp(new THREE.Color('#ffffff'), 0.25).getHexString();
-}
-
-// ---------------------------------------------------------------- geometría
-function worldShapes(path, map) {
-  const out = [];
-  for (const sh of SVGLoader.createShapes(path)) {
-    const ex = sh.extractPoints(6);
-    const conv = (pts) => pts.map((p) => { const w = map(p.x, p.y); return new THREE.Vector2(w[0], -w[1]); });
-    const s = new THREE.Shape(conv(ex.shape));
-    s.holes = ex.holes.map((h) => new THREE.Path(conv(h)));
-    out.push(s);
-  }
-  return out;
-}
-// UV de la imagen satelital: los techos toman la parte de la foto que tienen justo encima.
-let texRect = null; // {x0, z0, w, h} en metros del mundo
-const worldUV = {
-  generateTopUV(geo, v, a, b, c) {
-    const uv = (i) => (texRect ? new THREE.Vector2((v[i * 3] - texRect.x0) / texRect.w, 1 - (-v[i * 3 + 1] - texRect.z0) / texRect.h) : new THREE.Vector2());
-    return [uv(a), uv(b), uv(c)];
-  },
-  generateSideWallUV() { return [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()]; },
-};
-// Forma acostada sobre el suelo: x -> X, y -> -Z, profundidad -> Y.
-function extrude(shapes, base, height) {
-  const g = height > 0.01
-    ? new THREE.ExtrudeGeometry(shapes, { depth: height, bevelEnabled: false, curveSegments: 4, UVGenerator: worldUV })
-    : new THREE.ShapeGeometry(shapes, 4);
-  g.rotateX(-Math.PI / 2);
-  g.translate(0, base, 0);
-  return g;
-}
-function strokeGeo(path, map, base) {
-  const st = path.userData.style;
-  const geos = [];
-  for (const sp of path.subPaths) {
-    const pts = sp.getPoints();
-    if (pts.length < 2) continue;
-    const g = SVGLoader.pointsToStroke(pts, st);
-    if (!g) continue;
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const w = map(pos.getX(i), pos.getY(i));
-      pos.setXYZ(i, w[0], base, w[1]);
-    }
-    g.deleteAttribute('normal');
-    g.computeVertexNormals();
-    geos.push(g);
-  }
-  return geos;
-}
-// Cinta vertical (muro sin grosor) siguiendo contornos cerrados en el plano (x, -z).
-function wallRibbon(contours, base, h) {
+// Cinta vertical (muro sin grosor) siguiendo un contorno cerrado en el plano (x, -z).
+function wallRibbon(pts, base, h) {
   const pos = [];
-  for (const pts of contours) {
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], q = pts[(i + 1) % pts.length];
-      if (p.distanceTo(q) < 0.05) continue;
-      pos.push(p.x, base, -p.y, q.x, base, -q.y, q.x, base + h, -q.y, p.x, base, -p.y, q.x, base + h, -q.y, p.x, base + h, -p.y);
-    }
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    if (p.distanceTo(q) < 0.05) continue;
+    pos.push(p.x, base, -p.y, q.x, base, -q.y, q.x, base + h, -q.y, p.x, base, -p.y, q.x, base + h, -q.y, p.x, base + h, -p.y);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
   return g;
-}
-function wallTops(contours, y) {
-  const pos = [];
-  for (const pts of contours) for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; pos.push(p.x, y, -p.y, q.x, y, -q.y); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return g;
-}
-function areaOf(shapes) { let a = 0; for (const s of shapes) a += Math.abs(THREE.ShapeUtils.area(s.getPoints())); return a; }
-function buildingHeight(area) { return area < 40 ? 3.5 : area < 250 ? 6 : area < 1200 ? 9 : 12; }
-
-// Escaleras: rampa amarilla con escalones (sube) o franja con flechas en V en el suelo (baja).
-function stripeTex(draw) {
-  const cv = document.createElement('canvas');
-  cv.width = 64; cv.height = 64;
-  draw(cv.getContext('2d'));
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-}
-const stairMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: stripeTex((x) => {
-  x.fillStyle = '#f4b73a'; x.fillRect(0, 0, 64, 64);
-  x.fillStyle = '#7a5310'; x.fillRect(0, 0, 64, 14);
-  x.fillStyle = '#2b2f33'; x.fillRect(0, 0, 6, 64); x.fillRect(58, 0, 6, 64);
-}) });
-const stairDownMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, map: stripeTex((x) => {
-  x.fillStyle = '#f4b73a'; x.fillRect(0, 0, 64, 64);
-  x.strokeStyle = '#3a2a08'; x.lineWidth = 7; x.lineJoin = 'round';
-  x.beginPath(); x.moveTo(12, 18); x.lineTo(32, 44); x.lineTo(52, 18); x.stroke();
-  x.fillStyle = '#2b2f33'; x.fillRect(0, 0, 5, 64); x.fillRect(59, 0, 5, 64);
-}) });
-function rampGeo(wh, yHi, wl, yLo, width) {
-  const dx = wl[0] - wh[0], dz = wl[1] - wh[1];
-  const len = Math.hypot(dx, dz) || 1;
-  const nx = (-dz / len) * (width / 2), nz = (dx / len) * (width / 2);
-  const P = [[wh[0] + nx, yHi + 0.05, wh[1] + nz], [wh[0] - nx, yHi + 0.05, wh[1] - nz], [wl[0] - nx, yLo + 0.05, wl[1] - nz], [wl[0] + nx, yLo + 0.05, wl[1] + nz]];
-  const steps = Math.max(2, Math.round(Math.hypot(len, yHi - yLo) / 0.6));
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, steps, 0, 0, 1, steps, 0, steps], 2));
-  g.computeVertexNormals();
-  return g;
-}
-
-// ---------------------------------------------------------------- imagen satelital (teselas del mapa 2D)
-function tileGrid(c) {
-  if (!c.tilePath || !/^https:\/\/assets\.tarkov\.dev\/maps\//.test(c.tilePath)) return null;
-  const ts = c.tileSize || 256;
-  const t = c.transform || [1, 0, 1, 0];
-  const pr = makeProjector(c);
-  const a = pr.toWorld(c.bounds[0][0], c.bounds[0][1]), b = pr.toWorld(c.bounds[1][0], c.bounds[1][1]);
-  const px = [Math.min(a[0], b[0]) * t[0], Math.max(a[0], b[0]) * t[0]], py = [Math.min(a[1], b[1]) * t[2], Math.max(a[1], b[1]) * t[2]];
-  let z = Math.min(c.maxZoom || 4, 4);
-  for (; z > 1; z--) {
-    const n = 2 ** z;
-    const w = (Math.floor((px[1] * n) / ts) - Math.floor((px[0] * n) / ts) + 1) * ts;
-    const h = (Math.floor((py[1] * n) / ts) - Math.floor((py[0] * n) / ts) + 1) * ts;
-    if (w <= 6144 && h <= 6144) break;
-  }
-  const n = 2 ** z;
-  const x0 = Math.floor((px[0] * n) / ts), x1 = Math.floor((px[1] * n) / ts);
-  const y0 = Math.floor((py[0] * n) / ts), y1 = Math.floor((py[1] * n) / ts);
-  const rect = { x0: (x0 * ts) / n / t[0], z0: (y0 * ts) / n / t[2], w: ((x1 - x0 + 1) * ts) / n / t[0], h: ((y1 - y0 + 1) * ts) / n / t[2] };
-  return { z, ts, x0, x1, y0, y1, rect, rel: c.tilePath.replace('https://assets.tarkov.dev/maps/', '') };
-}
-let token = 0; // cambia con cada mapa: lo que llegue tarde de un mapa anterior se descarta
-async function loadPhoto(tg, my) {
-  photoReady = false;
-  const cv = document.createElement('canvas');
-  cv.width = (tg.x1 - tg.x0 + 1) * tg.ts;
-  cv.height = (tg.y1 - tg.y0 + 1) * tg.ts;
-  const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#3d4449'; // donde no hay imagen (p. ej. bajo el mall): gris asfalto
-  ctx.fillRect(0, 0, cv.width, cv.height);
-  const jobs = [];
-  const n = 2 ** tg.z;
-  for (let x = tg.x0; x <= tg.x1; x++) for (let y = tg.y0; y <= tg.y1; y++) if (x >= 0 && y >= 0 && x < n && y < n) jobs.push([x, y]);
-  let done = 0;
-  const one = async ([x, y]) => {
-    const rel = tg.rel.replace('{z}', tg.z).replace('{x}', x).replace('{y}', y);
-    try {
-      const r = await fetch('/api/tile?p=' + encodeURIComponent(rel));
-      if (r.ok) ctx.drawImage(await createImageBitmap(await r.blob()), (x - tg.x0) * tg.ts, (y - tg.y0) * tg.ts);
-    } catch (e) { /* tesela que no existe: queda el color de fondo */ }
-    done++;
-    if (my === token && done % 12 === 0) status(`Bajando la imagen satelital… ${Math.round((done / jobs.length) * 100)} %`);
-  };
-  const queue = jobs.slice();
-  await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length && my === token) await one(queue.shift()); }));
-  if (my !== token) return;
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  if (photoMat.map) photoMat.map.dispose();
-  photoMat.map = tex;
-  photoMat.needsUpdate = true;
-  photoReady = true;
-  status('');
-  applyView();
 }
 
 // ---------------------------------------------------------------- estado del mapa
-let cfg = null, proj = null, levels = [], groundLv = null, meshes = [], labels = [], stairMeshes = [];
-let ground = 0, currentFloor = '', showLabels = true, building = false;
+let token = 0; // cambia con cada mapa: lo que llegue tarde de un mapa anterior se descarta
+let cfg = null, currentFloor = '', showLabels = true;
 
-const inRect = (b, x, z) => x >= Math.min(b[0][0], b[1][0]) && x <= Math.max(b[0][0], b[1][0]) && z >= Math.min(b[0][1], b[1][1]) && z <= Math.max(b[0][1], b[1][1]);
-
-// Piso (nombre de capa) en el que cae una posición del juego; '' = planta principal. Igual que en 2D.
-function floorFor(p) {
-  if (real) return T.mapas3d.nombre(realKey, real.pisoDe(p));
-  if (!cfg || !cfg.layers || !p || p[1] == null) return '';
-  for (const layer of cfg.layers) {
-    for (const ext of layer.extents || []) {
-      if (!ext.height || p[1] < ext.height[0] || p[1] >= ext.height[1]) continue;
-      if (!ext.bounds) return layer.name;
-      if (ext.bounds.some((b) => inRect(b, p[0], p[2]))) return layer.name;
-    }
-  }
-  return '';
-}
-function floorBadge(name) {
-  if (!name) return '';
-  if (real) return String(T.mapas3d.numero(name));
-  if (cfg && cfg.badges && cfg.badges[name] != null) return cfg.badges[name];
-  const d = /(\d)/.exec(name);
-  if (d) return d[1];
-  if (/under|tunnel|basement|bunker|technical|garage|engine|fuel/i.test(name)) return '-1';
-  return name.slice(0, 2);
-}
-function markerBadge(p, floor) {
-  if (real) return floor && floor !== 'Piso 1' ? floorBadge(floor) : '';
-  if (floor) return floorBadge(floor);
-  const layers = (cfg && cfg.layers) || [];
-  if (!layers.length || !p) return '';
-  for (const layer of layers) for (const ext of layer.extents || []) {
-    if (!ext.bounds) return '1';
-    if (ext.bounds.some((b) => inRect(b, p[0], p[2]))) return '1';
-  }
-  return '';
-}
-const levelOfFloor = (name) => levels.find((l) => l.layerName === (name || '')) || groundLv;
-
-// Niveles: la planta principal y cada capa del mapa, a la altura de su suelo (metros del juego).
-function makeLevels(c) {
-  const ys = [];
-  for (const id of (T.logic && T.logic.mapIdsForConfig ? T.logic.mapIdsForConfig(c) : [])) {
-    for (const e of ((T.D && T.D.maps && T.D.maps[id]) || {}).extracts || []) if (e.pos && e.pos[1] != null) ys.push(e.pos[1]);
-  }
-  ys.sort((a, b) => a - b);
-  // Suelo: la altura más común de las salidas (casi siempre están a nivel de calle).
-  ground = ys.length ? ys[Math.floor(ys.length / 2)] : c.heightRange ? c.heightRange[0] : 0;
-  const out = [{ id: c.svgLayer, layerName: '', name: 'Planta principal', base: ground, under: false }];
-  for (const l of c.layers || []) {
-    const hs = (l.extents || []).filter((e) => e.height).map((e) => e.height);
-    if (!hs.length) continue;
-    const h0 = Math.min(...hs.map((h) => h[0])), h1 = Math.max(...hs.map((h) => h[1]));
-    const base = h0 > -500 ? h0 + 2 : Math.min(h1, ground) - 5;
-    out.push({ id: l.svgLayer || 'capa:' + l.name, layerName: l.name, name: l.name, base, under: base < ground - 1 });
-  }
-  out.sort((a, b) => a.base - b.base);
-  for (const lv of out) { lv.group = new THREE.Group(); world.add(lv.group); }
-  return out;
-}
-
-function clearWorld() {
-  world.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-  world.clear();
-  levels = []; meshes = []; labels = []; stairMeshes = [];
-}
-
-function chain(node) {
-  const ids = [], classes = new Set();
-  for (let n = node; n && n.nodeName && n.nodeName.toLowerCase() !== 'svg'; n = n.parentNode) {
-    if (n.getAttribute) {
-      (n.getAttribute('class') || '').split(/\s+/).filter(Boolean).forEach((x) => classes.add(x));
-      if (n.nodeName.toLowerCase() === 'g' && n.id) ids.unshift(n.id);
-    }
-  }
-  return { top: ids[0] || '', sub: ids[1] || ids[0] || '', classes };
-}
-
-async function buildGeometry(c, my) {
-  status('Armando el mapa 3D…');
-  const text = await (await fetch(c.svgPath)).text();
-  if (my !== token) return;
-  const data = new SVGLoader().parse(text);
-  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
-  const vb = (doc.documentElement.getAttribute('viewBox') || '0 0 100 100').split(/[\s,]+/).map(Number);
-  const map = proj.svgMapper(vb);
-  const gradients = {};
-  for (const lg of doc.querySelectorAll('linearGradient')) {
-    const href = (lg.getAttribute('xlink:href') || lg.getAttribute('href') || '').replace('#', '');
-    const m = href.match(/^ramp(Up|Down)_(l2r|r2l)$/);
-    if (!m || lg.getAttribute('x1') == null) continue;
-    gradients[lg.id] = { up: m[1] === 'Up', l2r: m[2] === 'l2r', p1: [Number(lg.getAttribute('x1')), Number(lg.getAttribute('y1'))], p2: [Number(lg.getAttribute('x2')), Number(lg.getAttribute('y2'))] };
-  }
-  const svgScale = Math.hypot(map(1, 0)[0] - map(0, 0)[0], map(1, 0)[1] - map(0, 0)[1]);
-  const tiles = tileGrid(c);
-  texRect = tiles && tiles.rect;
-  const levelOf = (top) => levels.find((l) => l.id === top);
-  const floorBounds = (c.layers || []).flatMap((l) => (l.extents || []).flatMap((e) => e.bounds || []));
-  const insideFloorArea = (wx, wz) => floorBounds.some((b) => {
-    const p1 = proj.toWorld(b[0][0], b[0][1]), p2 = proj.toWorld(b[1][0], b[1][1]);
-    return wx >= Math.min(p1[0], p2[0]) && wx <= Math.max(p1[0], p2[0]) && wz >= Math.min(p1[1], p2[1]) && wz <= Math.max(p1[1], p2[1]);
-  });
-  const addTo = (lv, geo, material, edges, solid, isGround, flat) => {
-    const m = new THREE.Mesh(geo, material);
-    m.userData.level = lv;
-    m.userData.matSchem = material;
-    // Con la imagen satelital, los techos del nivel de calle llevan la foto y los planos del suelo se ocultan.
-    if (isGround && solid && Array.isArray(material)) m.userData.matPhoto = [photoMat, material[1]];
-    if (isGround && flat) m.userData.flatGround = true;
-    m.receiveShadow = true;
-    m.castShadow = !!solid;
-    lv.group.add(m);
-    meshes.push(m);
-    if (edges) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edgeMat); m.userData.edge = e; lv.group.add(e); }
-    return m;
-  };
-
-  let order = 0;
-  for (const path of data.paths) {
-    const node = path.userData.node;
-    const { top, sub, classes } = chain(node);
-    const lv = levelOf(top);
-    if (!lv) continue;
-    const st = path.userData.style;
-    const isGround = lv === groundLv;
-    const b = lv.base;
-    const s = sub.toLowerCase();
-    order++;
-    const add = (geo, material, edges, solid, flat) => addTo(lv, geo, material, edges, solid, isGround, flat);
-    const hasFill = st.fill && st.fill !== 'none' && st.fillOpacity !== 0;
-    const hasStroke = st.stroke && st.stroke !== 'none';
-    if (hasFill) {
-      const shapes = worldShapes(path, map);
-      if (!shapes.length) continue;
-      const tiny = order * 0.0005; // evita que dos capas planas parpadeen a la misma altura
-      if (classes.has('danger')) { add(extrude(shapes, b + 0.3, 0), mat(PAL.danger, { transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })); continue; }
-      if (s.startsWith('building') || s.includes('powerline_tower') || (isGround && classes.has('building') && !s.startsWith('structure'))) {
-        const area = areaOf(shapes);
-        const pt = shapes[0].getPoints()[0];
-        if (insideFloorArea(pt.x, -pt.y) && area > 2000) continue; // el edificio con pisos se dibuja por pisos
-        add(extrude(shapes, b, s.includes('powerline') ? 14 : buildingHeight(area)), [mat(PAL.roof), mat(PAL.wall)], true, true);
-        continue;
-      }
-      // Pisos de arriba: "Structure" es la planta completa y "Floor" lo caminable; se arman después.
-      if (!isGround && s.startsWith('structure')) { (lv.struct = lv.struct || []).push(...shapes); continue; }
-      if (!isGround && s.startsWith('floor')) { (lv.walk = lv.walk || []).push(...shapes); continue; }
-      if (s.startsWith('structure')) {
-        // Planta baja del edificio con pisos: bloque macizo hasta el piso de arriba (se quita al mirar esa planta).
-        const above = levels.filter((l) => l.base > b + 1).map((l) => l.base);
-        const h = above.length ? Math.min(...above) - 0.6 - b : 4;
-        add(extrude(shapes, b, h), [mat(PAL.structureTop), mat(PAL.structure)], true, true).userData.floored = true;
-        continue;
-      }
-      if (classes.has('rock') || s.startsWith('rock')) { add(extrude(shapes, b, 2.2), [mat(PAL.rock), mat('#a39b7e')], false, true); continue; }
-      if (classes.has('trees')) { add(extrude(shapes, b, 7), [mat(PAL.trees), mat('#3b5a40')], false, true); continue; }
-      if (s.includes('terrain') || classes.has('land')) { add(extrude(shapes, b - 0.4 + tiny, 0), mat(PAL.land), false, false, true); continue; }
-      add(extrude(shapes, b + 0.02 + tiny, 0), mat(fillColor(classes, st)), false, false, true);
-    }
-    // Escaleras mecánicas y rampas: el degradado del SVG dice qué extremo sube y cuál baja.
-    if (hasStroke && /^(big_)?ramps/.test(s)) {
-      const g = gradients[(String(node.getAttribute('style') || '').match(/url\(#([^)]+)\)/) || [])[1]];
-      const pts = path.subPaths[0] && path.subPaths[0].getPoints();
-      if (g && pts && pts.length >= 2) (lv.ramps = lv.ramps || []).push({ a: pts[0], b: pts[pts.length - 1], g, w: st.strokeWidth });
-      continue;
-    }
-    if (hasStroke && st.strokeWidth > 0) {
-      let color = PAL.tarmac, y = b + 0.15;
-      if (classes.has('road_gravel')) color = PAL.gravel;
-      if (classes.has('railroad')) { color = PAL.rail; y = b + 0.2; }
-      if (classes.has('fence')) { color = PAL.fence; y = b + 0.3; }
-      if (classes.has('powerline')) { color = PAL.power; y = b + 13; }
-      if (classes.has('map_border')) { color = '#000000'; y = b + 0.3; }
-      if (classes.has('stairs')) { color = '#f4b73a'; y = b + 0.25; }
-      if (classes.has('danger')) color = PAL.danger;
-      for (const g of strokeGeo(path, map, y + order * 0.0005)) add(g, mat(color, { side: THREE.DoubleSide }), false, false, !classes.has('stairs') && !classes.has('powerline'));
-    }
-  }
-
-  // Suelo con la imagen satelital (oculto hasta que cargue).
-  if (tiles) {
-    const g = new THREE.PlaneGeometry(texRect.w, texRect.h);
-    g.rotateX(-Math.PI / 2);
-    g.translate(texRect.x0 + texRect.w / 2, ground - 0.35, texRect.z0 + texRect.h / 2);
-    const plane = new THREE.Mesh(g, photoMat);
-    plane.receiveShadow = true;
-    plane.visible = false;
-    plane.userData.photoPlane = true;
-    groundLv.group.add(plane);
-    meshes.push(plane);
-    loadPhoto(tiles, my);
-  }
-
-  // Pisos de arriba al estilo "muros bajos": losa, suelo caminable y muros de 2,4 m donde no se camina.
-  for (const lv of levels) {
-    if (!lv.struct && !lv.walk) continue;
-    const b = lv.base, walk = lv.walk || [], struct = lv.struct || [];
-    if (struct.length) addTo(lv, extrude(struct, b - 0.85, 0.6), [mat(PAL.slab), mat('#8e969e')], true, true);
-    if (walk.length) addTo(lv, extrude(walk, b, 0), mat(PAL.floor, { side: THREE.DoubleSide }));
-    const contours = walk.flatMap((f) => [f.getPoints()].concat(f.holes.map((h) => h.getPoints())));
-    if (contours.length) {
-      const m = addTo(lv, wallRibbon(contours, b, 2.4), mat(PAL.wall, { side: THREE.DoubleSide }), false, true);
-      m.userData.edge = new THREE.LineSegments(wallTops(contours, b + 2.4), edgeMat);
-      lv.group.add(m.userData.edge);
-    }
-    const box = new THREE.Box3().setFromObject(lv.group);
-    lv.box = box;
-    const tag = textSprite(lv.name, '#ffffff', 'rgba(43,84,104,.92)');
-    tag.scale.multiplyScalar(1.15);
-    tag.position.set(box.min.x, b + 5, box.max.z);
-    lv.tag = tag;
-    lv.group.add(tag);
-  }
-
-  // Escaleras y rampas: desde este piso al de abajo o al de arriba.
-  const solid = levels.filter((l) => !l.under && (l === groundLv || l.walk || l.struct));
-  for (const lv of levels) {
-    for (const r of lv.ramps || []) {
-      const i = solid.indexOf(lv);
-      const lower = solid[i - 1], upper = solid[i + 1];
-      const mark = r.g.l2r ? r.g.p2 : r.g.p1; // extremo marcado por el degradado: oscuro = abajo, blanco = arriba
-      const d = (pt) => Math.hypot(pt.x - mark[0], pt.y - mark[1]);
-      const markEnd = d(r.a) < d(r.b) ? r.a : r.b, other = markEnd === r.a ? r.b : r.a;
-      let hi, lo, yHi, yLo, to;
-      if (r.g.up) { hi = markEnd; lo = other; yLo = lv.base; yHi = upper ? upper.base : lv.base + 4; to = upper; }
-      else { lo = markEnd; hi = other; yHi = lv.base; yLo = lower ? lower.base : lv.base - 4; to = lower; }
-      const wh = map(hi.x, hi.y), wl = map(lo.x, lo.y);
-      const width = Math.max(2.4, r.w * svgScale * 0.9);
-      // Las que bajan quedarían tapadas por el propio piso: se marcan en el suelo con flechas.
-      const geo = r.g.up ? rampGeo(wh, yHi, wl, yLo, width) : rampGeo(wh, lv.base + 0.07, wl, lv.base + 0.07, width);
-      const m = addTo(lv, geo, r.g.up ? stairMat : stairDownMat, false, true);
-      m.userData.tip = (r.g.up ? 'Escalera · sube' : 'Escalera · baja') + (to ? ` a ${to.name}` : '');
-      stairMeshes.push(m);
-    }
-  }
-
-  // Nombres de zonas: cada uno en su piso (por su rango de altura); los de afuera, en la planta principal.
-  for (const lb of c.labels || []) {
-    if (!lb.position) continue;
-    const inRange = levels.filter((lv) => lb.bottom != null && lv.base >= lb.bottom - 1 && lv.base < lb.top + 1);
-    const lv = inRange.length ? inRange[inRange.length - 1] : groundLv;
-    addLabel(lb, lv, !inRange.length || (lv === groundLv && lb.top <= 10));
-  }
-  fitShadows();
-  applyView();
-  status(tiles ? 'Bajando la imagen satelital…' : '');
-}
-
-function textSprite(text, color, bg) {
-  const cv = document.createElement('canvas');
-  const x = cv.getContext('2d');
-  const fs = 56;
-  x.font = `600 ${fs}px Segoe UI`;
-  const tw = Math.ceil(x.measureText(text).width) + 40;
-  cv.width = tw; cv.height = fs + 30;
-  x.font = `600 ${fs}px Segoe UI`;
-  x.fillStyle = bg;
-  x.beginPath(); x.roundRect(0, 0, tw, cv.height, 18); x.fill();
-  x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text, tw / 2, cv.height / 2 + 2);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
-  const h = 0.024;
-  sp.scale.set(h * (cv.width / cv.height), h, 1);
-  sp.renderOrder = 12;
-  return sp;
-}
-function addLabel(lb, level, outdoor) {
-  const cv = document.createElement('canvas');
-  const x = cv.getContext('2d');
-  const fs = 64;
-  x.font = `600 ${fs}px Segoe UI`;
-  const tw = Math.ceil(x.measureText(lb.text).width) + 24;
-  cv.width = tw; cv.height = fs + 24;
-  x.font = `600 ${fs}px Segoe UI`;
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.lineWidth = 10; x.strokeStyle = 'rgba(8,12,15,.85)'; x.strokeText(lb.text, tw / 2, cv.height / 2);
-  x.fillStyle = '#f2f4f5'; x.fillText(lb.text, tw / 2, cv.height / 2);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
-  const h = 0.0115 * Math.max(0.8, (lb.size || 100) / 100);
-  sp.scale.set(h * (cv.width / cv.height), h, 1);
-  const w = proj.toWorld(lb.position[0], lb.position[1]);
-  sp.position.set(w[0], outdoor ? ground + 6 : level.base + 2.5, w[1]);
-  sp.renderOrder = 5;
-  Object.assign(sp.userData, { size: lb.size || 100, level, outdoor });
-  level.group.add(sp);
-  labels.push(sp);
-}
-
-// ---------------------------------------------------------------- pisos
-function setGhost(o, on) {
-  if (!o.isMesh || !o.userData.matSchem) return;
-  o.material = on ? ghostMat : (photoReady && o.userData.matPhoto) || o.userData.matSchem;
-  if (o.userData.flatGround) o.visible = !photoReady;
-  if (o.userData.edge) o.userData.edge.material = on ? ghostEdge : edgeMat;
-}
-const effIndex = () => Math.max(0, levels.indexOf(levelOfFloor(currentFloor)));
-// El piso abierto se ve entero; los de arriba se ocultan y los de abajo quedan como fantasma.
-function applyView() {
-  if (!cfg || !levels.length) return;
-  const eff = effIndex();
-  levels.forEach((lv, i) => {
-    lv.group.visible = lv.under ? i === eff : i <= eff;
-    const below = i < eff && !lv.under;
-    for (const o of lv.group.children) {
-      setGhost(o, lv === groundLv ? below && o.userData.floored : below);
-      // En la planta principal se ve lo de adentro del edificio con pisos (estacionamiento en Interchange).
-      if (o.userData.floored) { o.visible = eff !== i; if (o.userData.edge) o.userData.edge.visible = o.visible; }
-      if (o.userData.photoPlane) o.visible = photoReady;
-    }
-    if (lv.tag) lv.tag.visible = i === eff;
-  });
-  labelsByDistance();
-  sun.shadow.needsUpdate = true;
-  dimAll();
-  render();
-}
-// Los nombres chicos (locales, rincones) solo aparecen al acercarse, para no amontonarse.
-function labelsByDistance() {
-  if (!cfg || !camera || real) return;
-  const d = camera.position.distanceTo(controls.target);
-  const eff = levels[effIndex()];
-  for (const l of labels) l.visible = showLabels && (l.userData.outdoor || l.userData.level === eff) && (l.userData.size >= 90 || d < 380);
-}
-function fitShadows() {
-  const box = new THREE.Box3();
-  for (const m of meshes) box.expandByObject(m);
-  if (box.isEmpty()) return;
-  const c = box.getCenter(new THREE.Vector3());
-  const r = box.getSize(new THREE.Vector3()).length() / 2;
-  sun.target.position.copy(c);
-  sun.position.copy(c).addScaledVector(SUN_DIR, r * 2);
-  const cam = sun.shadow.camera;
-  cam.left = cam.bottom = -r; cam.right = cam.top = r;
-  cam.near = 1; cam.far = r * 4;
-  cam.updateProjectionMatrix();
-  sun.shadow.needsUpdate = true;
-}
+// Piso en el que cae una posición del juego.
+const floorFor = (p) => (real ? T.mapas3d.nombre(realKey, real.pisoDe(p)) : '');
+const floorBadge = (name) => (name ? String(T.mapas3d.numero(name)) : '');
+const markerBadge = (p, floor) => (floor && floor !== 'Piso 1' ? floorBadge(floor) : '');
 
 // ---------------------------------------------------------------- cámara
-function boundsBox() {
-  const a = proj.toWorld(cfg.bounds[0][0], cfg.bounds[0][1]), b = proj.toWorld(cfg.bounds[1][0], cfg.bounds[1][1]);
-  return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]) };
-}
-function frameAll() {
-  if (real) return real.verTodo();
-  const bb = boundsBox();
-  const c = new THREE.Vector3((bb.x0 + bb.x1) / 2, ground, (bb.z0 + bb.z1) / 2);
-  const d = Math.max(bb.x1 - bb.x0, (bb.z1 - bb.z0) * camera.aspect * 0.8) * 1.15;
-  controls.target.copy(c);
-  camera.position.set(c.x + d * 0.3, c.y + d * 0.85, c.z + d * 0.55);
-  camera.lookAt(c);
-  controls.update();
-  render();
-}
 let flyId = 0;
 function flyTo(point, dist, dirOverride) {
   const id = ++flyId;
-  if (real) real.caminar(false);
+  if (!real) return;
+  real.caminar(false);
   const from = controls.target.clone(), camFrom = camera.position.clone();
   const dir = dirOverride ? dirOverride.clone().normalize() : camFrom.clone().sub(from).normalize();
   const camTo = point.clone().add(dir.multiplyScalar(dist));
   const t0 = performance.now();
   const step = (now) => {
-    if (id !== flyId || !container) return;
+    if (id !== flyId || !container || !real) return;
     const k = Math.min(1, (now - t0) / 500), e = k * (2 - k);
     controls.target.lerpVectors(from, point, e);
     camera.position.lerpVectors(camFrom, camTo, e);
     controls.update();
-    if (!real) { labelsByDistance(); renderer.render(scene, camera); syncOverlay(); }
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -706,20 +101,15 @@ function framePoints(ps, minR = 60) {
 // Cada elemento del panel guarda su posición en el mundo; tras cada dibujo se proyecta a la pantalla.
 let items = []; // {el, w: Vector3, ax, ay, rec?, kind}
 const V = new THREE.Vector3();
-function worldOf(p) {
-  if (real) return new THREE.Vector3(-p[0], (p[1] != null ? p[1] : real.suelo(-p[0], p[2])) + 1, p[2]);
-  const w = proj.toWorld(p[0], p[2]);
-  const y = p[1] != null ? p[1] : levelOfFloor(floorFor(p)).base;
-  return new THREE.Vector3(w[0], y + 1, w[1]);
-}
+const worldOf = (p) => new THREE.Vector3(-p[0], (p[1] != null ? p[1] : real.suelo(-p[0], p[2])) + 1, p[2]);
 function screenOf(w) {
   V.copy(w).project(camera);
   if (V.z > 1 || V.z < -1) return null;
   return [((V.x + 1) / 2) * container.clientWidth, ((1 - V.y) / 2) * container.clientHeight];
 }
 function syncOverlay() {
-  if (!container || !cfg) return;
-  const W = container.clientWidth, H = container.clientHeight, lejos = real ? camera.position.distanceTo(controls.target) : 0, puestos = [];
+  if (!container || !cfg || !real) return;
+  const W = container.clientWidth, H = container.clientHeight, lejos = camera.position.distanceTo(controls.target), puestos = [];
   for (const it of items) {
     if (it.lugar && !lugarVisible(it, lejos)) { if (!it.hidden) { it.el.style.display = 'none'; it.hidden = true; } continue; }
     const s = screenOf(it.w);
@@ -738,7 +128,7 @@ function syncOverlay() {
   if (pop) placePopup();
   if (tipFor) placeTip();
 }
-// Nombres de lugares del mapa real: los chicos salen al acercarse, y si dos se enciman queda el más grande.
+// Nombres de lugares: los chicos salen al acercarse, y si dos se enciman queda el más grande.
 function lugarVisible(it, lejos) {
   if (!showLabels || (currentFloor && it.piso && it.piso !== currentFloor)) return false;
   return it.talla >= 90 || lejos < 380;
@@ -792,25 +182,15 @@ function iconEl(icon, cls) {
   return { el, ax: o.iconAnchor[0], ay: o.iconAnchor[1], popY: o.popupAnchor ? o.popupAnchor[1] : -o.iconSize[1] / 2 };
 }
 
-// Nivel de un piso para saber si otro queda arriba o abajo (igual que en 2D).
-function floorLevel(name) {
-  if (real) return T.mapas3d.numero(name);
-  if (!name) return 1;
-  const n = Number(floorBadge(name));
-  if (!Number.isNaN(n)) return n;
-  const layer = (cfg.layers || []).find((l) => l.name === name);
-  const ext = layer && (layer.extents || []).find((e) => e.height);
-  return ext && ext.height[1] <= 0 ? -1 : 2;
-}
 function dimMarker(it) {
   const targets = it.floors || [it.floor];
-  // Mapa real: con el edificio completo se ve todo, y lo que está al aire libre se ve en cualquier piso.
-  const off = !targets.includes(currentFloor) && !(real && (!currentFloor || targets.includes('')));
-  it.el.classList.toggle('off-floor', off);
+  // Con el edificio completo se ve todo, y lo que está al aire libre se ve en cualquier piso.
+  const off = currentFloor && !targets.includes(currentFloor) && !targets.includes('');
+  it.el.classList.toggle('off-floor', !!off);
   if (!off) delete it.el.dataset.dir;
   else {
-    const cur = floorLevel(currentFloor);
-    const avg = targets.reduce((a, f) => a + floorLevel(f), 0) / targets.length;
+    const cur = T.mapas3d.numero(currentFloor);
+    const avg = targets.reduce((a, f) => a + T.mapas3d.numero(f), 0) / targets.length;
     it.el.dataset.dir = avg > cur ? 'up' : 'down';
   }
   it.el.style.zIndex = String(1000 + (it.z || 0) - (off ? 500 : 0));
@@ -890,11 +270,13 @@ function hideTip() { tipFor = null; tipEl.style.display = 'none'; }
 
 // ---- zona del objetivo (contorno amarillo a su altura)
 function zoneMesh(outline, y) {
-  const w = outline.map((o) => (real ? [-o[0], o[1]] : proj.toWorld(o[0], o[1])));
+  const w = outline.map((o) => [-o[0], o[1]]), pts = w.map((p) => new THREE.Vector2(p[0], -p[1]));
   const g = new THREE.Group();
-  const shape = new THREE.Shape(w.map((p) => new THREE.Vector2(p[0], -p[1])));
-  const fill = new THREE.Mesh(extrude([shape], y + 0.1, 0), zoneFill);
-  const wall = new THREE.Mesh(wallRibbon([w.map((p) => new THREE.Vector2(p[0], -p[1]))], y, 3), zoneWall);
+  const suelo = new THREE.ShapeGeometry(new THREE.Shape(pts), 4);
+  suelo.rotateX(-Math.PI / 2);
+  suelo.translate(0, y + 0.1, 0);
+  const fill = new THREE.Mesh(suelo, zoneFill);
+  const wall = new THREE.Mesh(wallRibbon(pts, y, 3), zoneWall);
   const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(w.map((p) => new THREE.Vector3(p[0], y + 0.12, p[1]))), zoneLine);
   for (const o of [fill, wall, line]) { o.renderOrder = 30; g.add(o); }
   return g;
@@ -1145,24 +527,10 @@ let pickCb = null;
 const onPickKey = (e) => { if (e.key === 'Escape') cancelPick(); };
 function rayToFloor(x, y) {
   const r = container.getBoundingClientRect();
-  if (real) return real.tocar(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2);
-  const ndc = new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
-  const ray = new THREE.Raycaster();
-  ray.setFromCamera(ndc, camera);
-  const lv = levels[effIndex()];
-  const pt = new THREE.Vector3();
-  return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -lv.base), pt) ? pt : null;
+  return real ? real.tocar(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2) : null;
 }
-// Posición del juego [x, y, z] para un punto del piso abierto (la altura, a mitad del rango del piso).
-function gamePos(pt) {
-  if (real) return [-pt.x, pt.y + 0.5, pt.z].map((v) => Math.round(v * 100) / 100);
-  const g = proj.toGame(pt.x, pt.z);
-  let y = null;
-  const layer = currentFloor && (cfg.layers || []).find((l) => l.name === currentFloor);
-  const ext = layer && (layer.extents || []).find((e) => e.height);
-  if (ext) y = Math.round(((ext.height[0] + ext.height[1]) / 2) * 100) / 100;
-  return [Math.round(g[0] * 100) / 100, y, Math.round(g[1] * 100) / 100];
-}
+// Posición del juego [x, y, z] de un punto del mapa.
+const gamePos = (pt) => [-pt.x, pt.y + 0.5, pt.z].map((v) => Math.round(v * 100) / 100);
 function pick(cb) {
   if (!cfg) return false;
   cancelPick();
@@ -1186,8 +554,6 @@ function pointToGame(x, y) {
 
 // ---------------------------------------------------------------- mouse sobre el 3D
 function bindMouse(cv) {
-  const ray = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
   let downAt = null;
   cv.addEventListener('pointerdown', (ev) => { downAt = [ev.clientX, ev.clientY]; });
   cv.addEventListener('pointerup', (ev) => {
@@ -1205,24 +571,9 @@ function bindMouse(cv) {
     collapse();
     clearHighlight();
   });
-  // Escaleras: al pasar el mouse dicen a qué piso van.
-  cv.addEventListener('pointermove', (ev) => {
-    if (ev.buttons || !cfg) return;
-    const r = container.getBoundingClientRect();
-    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const list = stairMeshes.filter((m) => m.parent && m.parent.visible && m.material !== ghostMat);
-    const h = list.length ? ray.intersectObjects(list, false)[0] : null;
-    if (h) { const free = { free: true, sx: ev.clientX - r.left, sy: ev.clientY - r.top }; showTip(free, esc(h.object.userData.tip)); }
-    else if (tipFor && tipFor.free) hideTip();
-  });
   cv.addEventListener('dblclick', (ev) => {
-    if (real) { const p = !real.caminando() && rayToFloor(ev.clientX, ev.clientY); if (p) flyTo(p.clone(), Math.min(camera.position.distanceTo(controls.target), 70)); return; }
-    const r = container.getBoundingClientRect();
-    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects(meshes.filter((m) => m.visible && m.parent && m.parent.visible), false)[0];
-    if (h) flyTo(h.point, Math.min(camera.position.distanceTo(controls.target), 140));
+    const p = real && !real.caminando() && rayToFloor(ev.clientX, ev.clientY);
+    if (p) flyTo(p.clone(), Math.min(camera.position.distanceTo(controls.target), 70));
   });
 }
 function bindRoot() {
@@ -1234,7 +585,7 @@ function bindRoot() {
     clearHighlight();
     closePopup(true);
   });
-  // E sube y Q baja un piso en el mapa real. Caminando, las maneja el motor.
+  // E sube y Q baja un piso. Caminando, las maneja el motor.
   document.addEventListener('keydown', (e) => {
     if (!real || !real.lista() || real.caminando() || !container || !container.offsetParent || e.ctrlKey || e.altKey || e.metaKey) return;
     if ((e.code !== 'KeyE' && e.code !== 'KeyQ') || /input|select|textarea/i.test(e.target.tagName)) return;
@@ -1250,8 +601,7 @@ function show(el, c) {
   destroy();
   c = T.mapview2d && T.mapview2d.fixConfig ? T.mapview2d.fixConfig(c) : c;
   container = el;
-  const info = T.mapas3d.de(c.key);
-  if (info) initRoot(); else initGL();
+  initRoot();
   // Leaflet deja sus clases en el contenedor al quitarse (y con ellas estilos que no corresponden aquí).
   [...el.classList].filter((k) => k.startsWith('leaflet-')).forEach((k) => el.classList.remove(k));
   container.appendChild(root);
@@ -1259,19 +609,7 @@ function show(el, c) {
   ro.observe(container);
   token++;
   cfg = c;
-  if (info) return abrirReal(c, info);
-  proj = makeProjector(c);
-  currentFloor = '';
-  photoReady = false;
-  texRect = null;
-  levels = makeLevels(c);
-  groundLv = levels.find((l) => l.layerName === '');
-  size();
-  frameAll();
-  building = true;
-  const my = token;
-  buildGeometry(c, my).catch((e) => { if (my === token) status('No pude armar el mapa 3D: ' + e.message); }).finally(() => { if (my === token) building = false; });
-  return { style: '3d', floors: (c.layers || []).map((l) => l.name) };
+  return abrirReal(c, T.mapas3d.de(c.key));
 }
 function abrirReal(c, info) {
   currentFloor = ''; realKey = c.key; ultimas = []; ultimoYo = null; espera = [];
@@ -1290,7 +628,7 @@ function abrirReal(c, info) {
       if (ultimoYo) setPlayer(...ultimoYo);
       for (const f of espera.splice(0)) f();
     }),
-    // Sin los datos del mapa (o si algo falla al abrirlo) queda la vista de siempre.
+    // Sin los datos del mapa (o si algo falla al abrirlo) queda el plano abstracto.
     error: mio((e) => { console.error(e); T.mapas3d.quitar(c.key); document.dispatchEvent(new Event('tt-mapa-cambio')); }),
   });
   usar(real);
@@ -1330,18 +668,17 @@ function destroy() {
   if (root && root.parentNode) root.parentNode.removeChild(root);
   if (container) container.classList.remove('focusing', 'picking');
   cerrarReal();
-  if (simple) clearWorld();
   container = null;
   cfg = null;
 }
 function setFloor(name) {
   currentFloor = name || '';
-  if (real) { real.ponerPiso(T.mapas3d.numero(currentFloor)); dimAll(); render(); } else applyView();
+  if (real) { real.ponerPiso(T.mapas3d.numero(currentFloor)); dimAll(); render(); }
   document.dispatchEvent(new CustomEvent('tt-floor', { detail: currentFloor }));
 }
-function setLabels(on) { showLabels = !!on; labelsByDistance(); render(); }
+function setLabels(on) { showLabels = !!on; render(); }
 function invalidate() { size(); }
-function fit() { if (cfg) frameAll(); }
+function fit() { if (real) real.verTodo(); }
 const currentConfig = () => cfg;
 const getFloor = () => currentFloor;
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Traktov</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==">
-  <link rel="stylesheet" href="css/app.css?v=138">
+  <link rel="stylesheet" href="css/app.css?v=139">
 </head>
 <body>
   <header class="topbar">
@@ -261,6 +261,7 @@
               <label><input type="checkbox" data-show="icon"> Ícono</label>
               <label><input type="checkbox" data-show="short"> Nombre corto</label>
               <label><input type="checkbox" data-show="full"> Nombre completo</label>
+              <label><input type="checkbox" data-show="need"> Si te falta (hideout o misiones)</label>
               <label><input type="checkbox" data-show="trader"> Mejor comerciante</label>
               <label><input type="checkbox" data-show="market"> Mercado (prom. 24 h)</label>
               <label><input type="checkbox" data-show="slot"> Valor por casilla</label>
@@ -361,7 +362,7 @@
           <h3>Acerca de Traktov</h3>
           <p>Proyecto hecho por fans, sin relación con Battlestate Games ni respaldo de ellos. Escape from Tarkov y su contenido pertenecen a Battlestate Games Limited.</p>
           <p>El programa no toca el juego: solo lee sus registros y tus capturas de pantalla. Tu progreso se queda en tu PC.</p>
-          <p class="muted small">Datos, íconos y nombres de lugares: <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> (sus mapas, que se usan solo si falta el propio, son <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>). Historia y fotos de referencia: <a href="https://escapefromtarkov.fandom.com" target="_blank" rel="noopener">wiki de Escape from Tarkov</a> (<a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>). Documentos de temporada: <a href="https://tarkovdocsmap.com" target="_blank" rel="noopener">tarkovdocsmap.com</a>. Programas incluidos: Leaflet, three.js y QRCode.js.</p>
+          <p class="muted small">Datos, íconos y nombres de lugares: <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a>. Historia y fotos de referencia: <a href="https://escapefromtarkov.fandom.com" target="_blank" rel="noopener">wiki de Escape from Tarkov</a> (<a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>). Programas incluidos: Leaflet, three.js y QRCode.js.</p>
         </div>
       </div>
     </section>
@@ -371,36 +372,35 @@
   <div id="modal" class="modal hidden"><div class="modal-box"><button class="modal-close" aria-label="Cerrar">×</button><div id="modal-body"></div></div></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="></script>
-  <script src="js/store.js?v=138"></script>
-  <script src="js/apoyo.js?v=138"></script>
-  <script src="js/data.js?v=138"></script>
-  <script src="js/extraquests.js?v=138"></script>
-  <script src="js/lealtad.js?v=138"></script>
-  <script src="js/questfix.js?v=138"></script>
-  <script src="js/spotphotos.js?v=138"></script>
-  <script src="js/logic.js?v=138"></script>
-  <script src="js/graph.js?v=138"></script>
-  <script src="js/icons.js?v=138"></script>
-  <script src="js/plano.js?v=138"></script>
-  <script src="js/mapview.js?v=138"></script>
-  <script src="js/mapas3d.js?v=138"></script>
-  <script src="js/mapswitch.js?v=138"></script>
-  <script src="js/gamesync.js?v=138"></script>
-  <script src="js/remote.js?v=138"></script>
-  <script src="js/docsmap.js?v=138"></script>
-  <script src="js/story.js?v=138"></script>
-  <script src="js/scanner.js?v=138"></script>
-  <script src="js/goals.js?v=138"></script>
-  <script src="js/wiki.js?v=138"></script>
-  <script src="js/salidas.js?v=138"></script>
-  <script src="js/palancas.js?v=138"></script>
-  <script src="js/ruta.js?v=138"></script>
-  <script src="js/paneles.js?v=138"></script>
-  <script src="js/llevar.js?v=138"></script>
-  <script src="js/storyspots.js?v=138"></script>
-  <script src="js/storyes.js?v=138"></script>
-  <script src="js/app.js?v=138"></script>
+  <script src="js/store.js?v=139"></script>
+  <script src="js/apoyo.js?v=139"></script>
+  <script src="js/data.js?v=139"></script>
+  <script src="js/extraquests.js?v=139"></script>
+  <script src="js/lealtad.js?v=139"></script>
+  <script src="js/questfix.js?v=139"></script>
+  <script src="js/spotphotos.js?v=139"></script>
+  <script src="js/logic.js?v=139"></script>
+  <script src="js/graph.js?v=139"></script>
+  <script src="js/icons.js?v=139"></script>
+  <script src="js/plano.js?v=139"></script>
+  <script src="js/mapview.js?v=139"></script>
+  <script src="js/mapas3d.js?v=139"></script>
+  <script src="js/mapswitch.js?v=139"></script>
+  <script src="js/gamesync.js?v=139"></script>
+  <script src="js/remote.js?v=139"></script>
+  <script src="js/story.js?v=139"></script>
+  <script src="js/scanner.js?v=139"></script>
+  <script src="js/goals.js?v=139"></script>
+  <script src="js/wiki.js?v=139"></script>
+  <script src="js/salidas.js?v=139"></script>
+  <script src="js/palancas.js?v=139"></script>
+  <script src="js/ruta.js?v=139"></script>
+  <script src="js/paneles.js?v=139"></script>
+  <script src="js/llevar.js?v=139"></script>
+  <script src="js/storyspots.js?v=139"></script>
+  <script src="js/storyes.js?v=139"></script>
+  <script src="js/app.js?v=139"></script>
   <script type="importmap">{"imports":{"three":"./js/vendor/three/three.module.min.js"}}</script>
-  <script type="module" src="js/mapview3d.js?v=138"></script>
+  <script type="module" src="js/mapview3d.js?v=139"></script>
 </body>
 </html>

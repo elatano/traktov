@@ -78,7 +78,7 @@ TT.settings = Object.assign({
   mapStyle: 'svg',          // svg (Abstracto) | 3d
   mapOnlyActive: true,
   mapShowDone: false,
-  mapLayers: { expmc: true, exscav: false, exshared: true, extransit: true, spawnpmc: false, spawnscav: false, boss: false, doc: true, key: false },
+  mapLayers: { expmc: true, exscav: false, exshared: true, extransit: true, spawnpmc: false, spawnscav: false, boss: false, key: false },
   mapIconScale: 0.85,       // tamaño de los íconos del mapa (1 = normal)
   autoMapFromLogs: true,
   questFilters: { status: 'available', trader: 'all', map: 'all', search: '', kappa: false },

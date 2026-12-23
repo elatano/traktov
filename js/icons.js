@@ -76,7 +76,6 @@ TT.icons = (() => {
     minefield: { color: '#e05050', glyph: 'mine', label: 'Campos minados' },
     stationary: { color: '#a0a890', glyph: 'gun', label: 'Armas fijas' },
     btr: { color: '#7fae5a', glyph: 'bus', label: 'Paradas del BTR' },
-    doc: { color: '#a86fe0', glyph: 'doc', label: 'Documentos de temporada' },
     key: { color: '#e8c94a', glyph: 'key', label: 'Llaves y tarjetas sueltas' },
     keyspawn: { color: '#ff9f43', glyph: 'key', label: 'Dónde aparecen las llaves' },
     lock: { color: '#d4b45a', glyph: 'lock', label: 'Puertas con llave' },
@@ -96,12 +95,6 @@ TT.icons = (() => {
     if (containerInfo[type]) return;
     const g = (CONTAINER_GLYPH.find(([re]) => re.test(type)) || [null, 'box'])[1];
     containerInfo[type] = { color: '#b9a37a', glyph: g, label: name, small: true };
-  }
-
-  // Documentos de temporada: un color por tipo de documento (cada mapa tiene dos).
-  const docInfo = {};
-  function registerDoc(category, label, color) {
-    if (!docInfo[category]) docInfo[category] = { color: color || KINDS.doc.color, glyph: 'doc', label, tint: true };
   }
 
   // Ítems buscados: cada uno con el color y el símbolo que eligió el jugador.
@@ -135,7 +128,6 @@ TT.icons = (() => {
     }
     if (kind.startsWith('lockcard:')) return cardInfo(kind);
     if (kind.startsWith('c:')) return containerInfo[kind.slice(2)] || { color: '#b9a37a', glyph: 'box', label: kind.slice(2), small: true };
-    if (kind.startsWith('doc:')) return docInfo[kind.slice(4)] || KINDS.doc;
     return KINDS[kind] || KINDS.q_other;
   }
 
@@ -194,5 +186,5 @@ TT.icons = (() => {
     return `<span class="mi mi-chip" style="--c:${color}"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">${G[glyph] || G.target}</svg></span>`;
   }
 
-  return { KINDS, info, chip, marker, sideBySide, questKind, registerContainer, registerDoc, registerHunt, registerStory, swatch, HUNT_GLYPHS, HUNT_COLORS };
+  return { KINDS, info, chip, marker, sideBySide, questKind, registerContainer, registerHunt, registerStory, swatch, HUNT_GLYPHS, HUNT_COLORS };
 })();

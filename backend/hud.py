@@ -31,7 +31,7 @@ DEFAULT_STYLE = {
     "good": "#4cbb5a", "mid": "#e5c100", "low": "#8b949e", "hi": 25000, "lo": 8000,
     "bgOpacity": 100, "textOpacity": 100, "outline": True,
     "mode": "fixed", "corner": "tr", "gap": 18,   # mode: fixed (donde se ubique) o cursor (junto al mouse)
-    "show": {"icon": True, "short": True, "full": True, "trader": True, "market": True, "slot": True, "size": False},
+    "show": {"icon": True, "short": True, "full": True, "need": True, "trader": True, "market": True, "slot": True, "size": False},
 }
 # Nombres de los comerciantes por su id (los precios vienen con el id).
 TRADERS = {
@@ -258,7 +258,7 @@ class Hud:
             return
         try:
             changed = False
-            for kind in ("loot", "lootstatus", "hudstyle"):
+            for kind in ("loot", "lootstatus", "hudstyle", "needs"):
                 seq, data = bus.latest.get(kind) or (0, None)
                 if seq != self._seen.get(kind, 0):
                     self._seen[kind] = seq
@@ -354,6 +354,11 @@ class Hud:
         if sh["full"]:
             names.append((item.get("name") or "", st["muted"] if names else st["text"], not names))
         rows = []
+        need = ((bus.latest.get("needs") or (0, None))[1] or {}).get(item.get("id"))
+        if sh["need"] and need:
+            left, why, fir = need
+            rows.append(("Guárdalo: " + ("misión", "hideout", "hideout y misión")[why - 1],
+                         ("falta " if left == 1 else "faltan ") + str(left) + (" FIR" if fir else ""), st["good"]))
         if sh["trader"]:
             rows.append((TRADERS.get(item.get("trader"), "Comerciante"), rub(tprice), st["text"]))
         if sh["market"]:

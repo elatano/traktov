@@ -998,16 +998,15 @@ window.TT = window.TT || {};
     { id: 'exits', title: 'Salidas', keys: ['expmc', 'exscav', 'exshared', 'extransit'] },
     { id: 'spawns', title: 'Spawns de jugadores', keys: ['spawnpmc', 'spawnscav'] },
     { id: 'enemies', title: 'Enemigos', keys: ['boss', 'cultist', 'rogue', 'raider', 'blackdiv', 'sniper'] },
-    { id: 'loot', title: 'Botín', keys: ['doc', 'key'] },
+    { id: 'loot', title: 'Botín', keys: ['key'] },
     { id: 'containers', title: 'Contenedores', keys: [] },
     { id: 'mechanics', title: 'Llaves y mecanismos', keys: ['keyspawn', 'lock', 'switch'] },
     { id: 'other', title: 'Peligros y otros', keys: ['minefield', 'stationary', 'btr'] },
     { id: 'map', title: 'Mapa', keys: ['labels'] },
   ];
-  const LAYER_DEFAULTS = { q_visit: true, q_mark: true, q_plant: true, q_item: true, q_kill: true, q_other: true, expmc: true, exshared: true, extransit: true, doc: true, labels: true, story: true, keyspawn: true };
+  const LAYER_DEFAULTS = { q_visit: true, q_mark: true, q_plant: true, q_item: true, q_kill: true, q_other: true, expmc: true, exshared: true, extransit: true, labels: true, story: true, keyspawn: true };
   const GROUP_COLLAPSED_DEFAULT = { containers: true, mechanics: true, other: true, spawns: true };
-  // Cada tipo de documento de temporada parte como estaba "Documentos de temporada".
-  const layerOn = (k) => (k in TT.settings.mapLayers ? !!TT.settings.mapLayers[k] : k.startsWith('doc:') ? layerOn('doc') : k.startsWith('h:') || k.startsWith('st:') ? true : !!LAYER_DEFAULTS[k]);
+  const layerOn = (k) => (k in TT.settings.mapLayers ? !!TT.settings.mapLayers[k] : k.startsWith('h:') || k.startsWith('st:') ? true : !!LAYER_DEFAULTS[k]);
   // Ítems buscados: los elige el jugador (con color y símbolo) y valen para todos los mapas.
   const huntList = () => (TT.settings.huntItems = TT.settings.huntItems || []);
   const huntKeys = () => huntList().map((h) => 'h:' + h.id);
@@ -1015,9 +1014,8 @@ window.TT = window.TT || {};
   const HUNT_TIER = { 1: '<b>Probabilidad alta</b>', 2: 'Probabilidad media', 3: 'Probabilidad baja' };
   const registerHunts = () => { for (const h of huntList()) TT.icons.registerHunt(h.id, itemName(h.id), h.color, h.glyph); };
   let lastContainerKeys = [];
-  let lastDocKeys = [];
-  // Entradas de un grupo de la leyenda: contenedores y documentos dependen del mapa.
-  const groupKeys = (g, containerKeys, docKeys) => (g.id === 'containers' ? containerKeys : g.id === 'loot' ? [...docKeys, ...g.keys] : g.id === 'hunt' ? huntKeys() : g.id === 'story' ? storyKeys() : g.keys);
+  // Entradas de un grupo de la leyenda: los contenedores dependen del mapa.
+  const groupKeys = (g, containerKeys) => (g.id === 'containers' ? containerKeys : g.id === 'hunt' ? huntKeys() : g.id === 'story' ? storyKeys() : g.keys);
   const hiddenTasks = () => (TT.settings.hiddenTasks = TT.settings.hiddenTasks || []);
   const foldedMapTasks = () => (TT.settings.foldedMapTasks = TT.settings.foldedMapTasks || []);
   const hasActiveTasks = () => Object.values(TT.progress.tasks).includes('active');
@@ -1026,12 +1024,6 @@ window.TT = window.TT || {};
   // sin tocar los filtros, y se va al cambiar de mapa o de pestaña.
   let mapPeek = null;
   const effectiveOnlyActive = () => !!TT.settings.mapOnlyActive && hasActiveTasks();
-
-  // ¿Cae dentro del área del mapa? (bounds del mapa: [[x, z], [x, z]])
-  function inMapBounds(cfg, p) {
-    const [[x1, z1], [x2, z2]] = cfg.bounds;
-    return p[0] >= Math.min(x1, x2) && p[0] <= Math.max(x1, x2) && p[2] >= Math.min(z1, z2) && p[2] <= Math.max(z1, z2);
-  }
 
   // Cada lugar de spawn trae varios puntos a pocos metros (uno por jugador del grupo): se dibujan
   // como uno solo, en el centro, para que no queden íconos apilados.
@@ -1095,105 +1087,6 @@ window.TT = window.TT || {};
       return { kind: main.kind, p: main.p, done: c.every((u) => u.done), objectiveId: main.objectiveId, objectiveIds: [...new Set(c.map((u) => u.objectiveId))], group };
     });
   }
-
-  // Dónde dibujar los documentos de tarkovdocsmap. Sus puntos pasan a coordenadas del juego con una
-  // alineación por mapa, pero ese sitio dibuja los pisos altos y sótanos en recuadros aparte (al costado
-  // del mapa) y en algunos mapas usa una versión anterior: ahí sus puntos caen en otro lugar. Se usan
-  // los documentos de tarkov.dev (datos del juego) para ubicarlos:
-  //  1. a menos de 30 m de uno de tarkov.dev: está bien puesto (se toma su altura para el piso);
-  //  2. los demás se agrupan por recuadro (cercanos entre sí) y a cada grupo se le busca el
-  //     desplazamiento que lo hace calzar con documentos de tarkov.dev que quedaron sin pareja; si calza
-  //     al menos la mitad del grupo (y 2 o más), se dibuja el grupo desplazado a su lugar real;
-  //  3. en mapas donde todo calza muy bien (mediana ≤ 8 m), los sueltos que quedan dentro del mapa se
-  //     muestran donde están, como ubicación aproximada.
-  // Lo que no se puede ubicar no se dibuja (la leyenda avisa y enlaza a tarkovdocsmap).
-  const placeDocsCache = {};
-  function placeDocs(cfg, dm, G) {
-    const key = cfg.key;
-    if (placeDocsCache[key] && placeDocsCache[key].dm === dm && placeDocsCache[key].n === G.length) return placeDocsCache[key].out;
-    const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-    const nearest = (p, list) => list.reduce((best, g) => { const d = dist(g.pos, p); return !best || d < best.d ? { g, d } : best; }, null);
-    const out = [];
-    const rest = [];
-    const gaps = [];
-    for (const d of dm) {
-      const n = G.length ? nearest(d.pos, G) : null;
-      if (n && inMapBounds(cfg, d.pos)) gaps.push(n.d);
-      if (n && n.d < 30) out.push({ d, pos: [d.pos[0], n.d < 7 ? n.g.pos[1] : d.pos[1], d.pos[2]] });
-      else rest.push(d);
-    }
-    // Mapas cuya imagen no tiene recuadros aparte (Lighthouse, Icebreaker): todos sus puntos están en su
-    // lugar; los que tarkov.dev no tiene se muestran donde están (aproximados: guíate por la foto).
-    if (TT.docsmap.trusted(key)) {
-      for (const d of rest) out.push({ d, pos: d.pos, approx: true, why: 'directo' });
-      placeDocsCache[key] = { dm, n: G.length, out, median: 0 };
-      return out;
-    }
-    const free = G.filter((g) => !out.some((o) => dist(g.pos, o.pos) < 15));
-    // ¿Hay cerca de p (80 m) una zona del mapa cuyo nombre comparte una palabra propia con los títulos?
-    const GENERIC = /^(desk|shelf|shelves|floor|table|side|room|office|offices|bed|bedroom|cabinet|chair|couch|sofa|drawer|filing|locked|hallway|building|house|lounge|bookshelf|speaker|balcony|safe|pallet|body|dead|cupboard|rafters|duffle|bunks|reception|coffee|booth|meeting|storage|boxes|desks|corner|small|large|upper|lower|first|second|third|floors)$/;
-    const words = (t) => String(t || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4 && !GENERIC.test(w));
-    const sameWord = (a, b) => a.slice(0, 5) === b.slice(0, 5);
-    const labelMatch = (gr, p) => {
-      const ws = gr.flatMap((c) => words(c.title));
-      return (cfg.labels || []).some((l) => l.position && Math.hypot(l.position[0] - p[0], l.position[1] - p[2]) < 80
-        && words(l.text).some((lw) => ws.some((w) => sameWord(w, lw))));
-    };
-    // Grupos (recuadros): documentos a menos de 100 m entre sí.
-    const groups = [];
-    for (const d of rest) {
-      const hits = groups.filter((gr) => gr.some((x) => dist(x.pos, d.pos) < 100));
-      if (!hits.length) { groups.push([d]); continue; }
-      hits[0].push(d);
-      for (const other of hits.slice(1)) { hits[0].push(...other); groups.splice(groups.indexOf(other), 1); }
-    }
-    const left = [];
-    const center = (pts) => [pts.reduce((a, p) => a + p[0], 0) / pts.length, 0, pts.reduce((a, p) => a + p[2], 0) / pts.length];
-    for (const gr of groups) {
-      let best = null;
-      if (gr.length >= 2) {
-        for (const d of gr) for (const g of free) {
-          const t = [g.pos[0] - d.pos[0], g.pos[2] - d.pos[2]];
-          const fits = gr.map((c) => nearest([c.pos[0] + t[0], 0, c.pos[2] + t[1]], free)).map((n) => (n && n.d < 6 ? n : null));
-          const ok = fits.filter(Boolean).length;
-          const err = fits.reduce((a, n) => a + (n ? n.d : 0), 0);
-          if (!best || ok > best.ok || (ok === best.ok && err < best.err)) best = { ok, err, t, fits };
-        }
-      }
-      // Los nombres de las zonas del mapa sirven de testigo: un grupo que ya está junto a una zona con su
-      // nombre ("Repair Workshop" junto a "Repair Shop") no se mueve; uno que cae junto a una zona con su
-      // nombre ("Beluga Booth" en "Beluga") se acepta aunque calcen solo 2. Sin testigo, 2 que calzan
-      // pueden ser casualidad (pares de documentos juntos hay en todos los mapas): hacen falta 3.
-      const named = best && labelMatch(gr, center(gr.map((c) => c.pos)));
-      const namedThere = best && labelMatch(gr, center(gr.map((c) => [c.pos[0] + best.t[0], 0, c.pos[2] + best.t[1]])));
-      const strong = best && best.ok >= 3 && best.ok >= gr.length / 2;
-      if (best && best.ok >= 2 && best.ok >= gr.length / 2 && (namedThere || (strong && !named))) {
-        const ys = best.fits.filter(Boolean).map((n) => n.g.pos[1]).sort((a, b) => a - b);
-        const y = ys[Math.floor(ys.length / 2)];
-        // Los del grupo que no calzan con uno de tarkov.dev (que no los tiene) van desplazados igual, como aproximados.
-        // (solo si el desplazamiento es seguro: con testigo, o 3 o más que calzan y son la mayoría).
-        const sure = namedThere || best.ok >= Math.max(3, gr.length * 0.75);
-        gr.forEach((c, i) => { if (best.fits[i] || sure) out.push({ d: c, pos: [c.pos[0] + best.t[0], best.fits[i] ? best.fits[i].g.pos[1] : y, c.pos[2] + best.t[1]], approx: !best.fits[i], why: 'grupo', gr: gr.length, ok: best.ok, named: !!namedThere }); });
-      } else if (labelMatch(gr, center(gr.map((c) => c.pos)))) {
-        // Ya está junto a la zona que nombra: se muestra donde está (aproximado).
-        for (const c of gr) if (inMapBounds(cfg, c.pos)) out.push({ d: c, pos: c.pos, approx: true, why: 'zona' });
-      } else left.push(...gr);
-    }
-    // Qué tan bien calza el mapa entero: mediana de la distancia de cada documento al de tarkov.dev más cercano.
-    gaps.sort((a, b) => a - b);
-    const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : Infinity;
-    // Un punto de un recuadro de piso queda lejos (más de 100 m) de todo; uno suelto bien alineado queda
-    // cerca de otro documento real (menos de 60 m) o del nombre de su zona en el mapa (menos de 55 m).
-    const labelNear = (p) => (cfg.labels || []).some((l) => l.position && Math.hypot(l.position[0] - p[0], l.position[1] - p[2]) < 55);
-    if (median <= 8) for (const d of left) {
-      const n = G.length ? nearest(d.pos, G) : null;
-      if (inMapBounds(cfg, d.pos) && ((n && n.d < 60) || labelNear(d.pos))) out.push({ d, pos: d.pos, approx: true, why: 'suelto', nd: n && Math.round(n.d) });
-    }
-    placeDocsCache[key] = { dm, n: G.length, out, median };
-    return out;
-  }
-
-  TT._placeDocs = placeDocs; // (para revisar la ubicación de documentos desde la consola)
 
   // Todo lo que podría dibujarse en el mapa, agrupado por tipo de ícono.
   function mapContent(cfg) {
@@ -1260,8 +1153,6 @@ window.TT = window.TT || {};
     }
     const m = Object.values(TT.D.maps).find((x) => x.normalizedName === cfg.key);
     const containerKeys = [];
-    const docKeys = [];
-    let hiddenDocs = 0;
     if (m) {
       const factionLabel = { pmc: 'PMC', scav: 'Scav', shared: 'PMC y Scav' };
       const exPhotos = (TT.salidas || {})[cfg.key] || {};
@@ -1282,28 +1173,8 @@ window.TT = window.TT || {};
           }
         }
       }
-      const dm = TT.docsmap.forMap(cfg.key);
-      const covered = new Set();
-      if (dm) {
-        const looseDocs = (m.loot || []).filter((l) => l.kind === 'doc');
-        const placed = placeDocs(cfg, dm, looseDocs);
-        hiddenDocs = dm.length - placed.length;
-        for (const { d, pos, approx } of placed) {
-          for (const l of looseDocs) if (Math.hypot(l.pos[0] - pos[0], l.pos[2] - pos[2]) < 15) covered.add(l);
-          const k = 'doc:' + d.category;
-          if (!byKind[k]) { byKind[k] = []; docKeys.push(k); TT.icons.registerDoc(d.category, d.catName, d.color); }
-          byKind[k].push({ kind: k, p: pos, tooltip: docTipHtml(d), tooltipClass: 'tip-ref', popup: () => docPopup(d, approx) });
-        }
-      }
       for (const lt of m.loot || []) {
-        if (covered.has(lt)) continue;
-        let k = lt.kind;
-        const dt = k === 'doc' && TT.docsmap.typeByName(itemName(lt.item));
-        if (dt) {
-          k = 'doc:' + dt.category;
-          if (!byKind[k]) { byKind[k] = []; docKeys.push(k); TT.icons.registerDoc(dt.category, dt.catName, dt.color); }
-        }
-        if (lt.kind === 'doc' || lt.kind === 'key') byKind[k].push({ kind: k, p: lt.pos, tooltip: esc(itemName(lt.item)), popup: (floor) => lootPopup(lt.item, floor, 'Punto de aparición posible (no siempre está).') });
+        if (lt.kind === 'key') byKind.key.push({ kind: 'key', p: lt.pos, tooltip: esc(itemName(lt.item)), popup: (floor) => lootPopup(lt.item, floor, 'Punto de aparición posible (no siempre está).') });
       }
       for (const c of m.containers || []) {
         const k = 'c:' + c.type;
@@ -1393,28 +1264,7 @@ window.TT = window.TT || {};
     containerKeys.sort((a, b) => TT.icons.info(a).label.localeCompare(TT.icons.info(b).label));
     byKind.labels = (cfg.labels || []).map(() => ({}));
     sideTasks.sort((a, b) => (L.taskStatus(b.task) === 'active') - (L.taskStatus(a.task) === 'active') || traderOf(a.task).order - traderOf(b.task).order);
-    return { byKind, sideTasks, packTasks, containerKeys, docKeys, hiddenDocs, missingNpcs: m ? (m.npcs || []).filter((n) => n.missing && n.missing.length) : [] };
-  }
-
-  // Documentos de tarkovdocsmap: foto al pasar el mouse y ficha completa al hacer clic.
-  function docTipHtml(d) {
-    return `<div class="ref-tip"><div class="ref-tip-title">${esc(d.title)}</div>${d.preview ? `<div class="img-load"><img src="${esc(d.preview)}" alt="" referrerpolicy="no-referrer"></div>` : ''}
-      <div class="ref-tip-cap">${esc(d.catName)}${d.requires ? ` · 🔑 ${esc(d.requires)}` : ''}</div></div>`;
-  }
-
-  function docPopup(d, approx) {
-    const el = document.createElement('div');
-    el.innerHTML = `${d.image ? `<div class="img-load pp-ref-wrap"><img class="pp-ref" src="${esc(d.image)}" alt="" referrerpolicy="no-referrer" title="Clic para ampliar"></div>` : ''}
-      <div class="pp-task">${esc(d.title)}</div><div class="pp-trader">${esc(d.catName)}</div>
-      ${d.desc ? `<div class="pp-obj"><span>${esc(d.desc)}</span></div>` : ''}${d.requires ? `<div class="pp-floor">🔑 Requiere: ${esc(d.requires)}</div>` : ''}
-      ${approx ? '<div class="pp-floor">≈ Ubicación aproximada: guíate por la foto.</div>' : ''}
-      <div class="muted small">Foto y ubicación: <a href="${esc(TT.docsmap.pageUrl(TT.settings.mapKey))}" target="_blank" rel="noopener">tarkovdocsmap.com</a></div>`;
-    const img = el.querySelector('.pp-ref');
-    if (img) img.addEventListener('click', () => {
-      $('#modal-body').innerHTML = `<h3>${esc(d.title)}</h3><p class="muted small">${esc(d.catName)} · ${esc(d.desc || '')}</p><img class="ref-full" src="${esc(d.image)}" alt="" referrerpolicy="no-referrer">`;
-      $('#modal').classList.remove('hidden');
-    });
-    return el;
+    return { byKind, sideTasks, packTasks, containerKeys, missingNpcs: m ? (m.npcs || []).filter((n) => n.missing && n.missing.length) : [] };
   }
 
   // Texto al pasar el mouse: corto aunque el punto junte varios pasos (el detalle va en la ficha al hacer clic).
@@ -1849,10 +1699,10 @@ window.TT = window.TT || {};
     return id in c ? !!c[id] : !!GROUP_COLLAPSED_DEFAULT[id];
   };
 
-  function renderLegend(byKind, containerKeys, docKeys, missingNpcs, hiddenDocs) {
+  function renderLegend(byKind, containerKeys, missingNpcs) {
     const open = legendIsOpen();
     const groups = LEGEND.map((g) => {
-      const keys = groupKeys(g, containerKeys, docKeys);
+      const keys = groupKeys(g, containerKeys);
       // Ítems buscados: siempre visible (con el botón para agregar), aunque en este mapa no salgan.
       const isHunt = g.id === 'hunt';
       const present = isHunt ? keys : keys.filter((k) => (byKind[k] || []).length || g.id === 'quests');
@@ -1876,15 +1726,13 @@ window.TT = window.TT || {};
     }).join('');
     const note = (layerOn('boss') || layerOn('cultist')) && missingNpcs.length
       ? `<p class="lg-note">Sin coordenadas en los datos: ${missingNpcs.map((n) => `${esc(n.name)} (${esc(n.missing.join(', '))})`).join(' · ')}</p>` : '';
-    const docNote = hiddenDocs && docKeys.some(layerOn)
-      ? `<p class="lg-note">${hiddenDocs} ubicaciones de documentos de tarkovdocsmap no se muestran porque no se pudieron ubicar con seguridad en este mapa (en su sitio están dibujadas aparte o en una versión anterior del mapa): <a href="${esc(TT.docsmap.pageUrl(TT.settings.mapKey))}" target="_blank" rel="noopener">verlas en tarkovdocsmap</a>.</p>` : '';
     const el = $('#m-legend');
     el.className = 'legend' + (open ? ' open' : '');
     const floorOpt = (renderMap.floors || []).length
       ? `<label class="chk small lg-floor" title="Oculta todo lo que está en otros pisos (si no, se ve más tenue y con una flecha ▲▼)"><input type="checkbox" data-only-floor ${TT.settings.mapOnlyFloor ? 'checked' : ''}> Mostrar solo lo de este piso</label>` : '';
     el.innerHTML = `<div class="lg-head" title="Arrastra para mover"><span class="lg-grip">⠿</span><span class="lg-title-main">Leyenda</span>
         <button class="lg-collapse lg-volver" data-legend-home title="Devolver a su lugar" aria-label="Devolver a su lugar">↩</button><button class="lg-collapse" data-legend-toggle title="${open ? 'Plegar' : 'Desplegar'}">${open ? '–' : '+'}</button></div>
-      <div class="lg-body">${floorOpt}${groups}${note}${docNote}</div>${TT.paneles.TIRADORES}`;
+      <div class="lg-body">${floorOpt}${groups}${note}</div>${TT.paneles.TIRADORES}`;
     placeLegend();
   }
 
@@ -2242,8 +2090,9 @@ window.TT = window.TT || {};
       // Vistas: Abstracto (plano por pisos) y 3D (edificios y pisos en altura).
       const styles = [['svg', 'Abstracto']];
       if (TT.mapview.can3d && TT.mapview.can3d(cfg)) styles.push(['3d', '3D']);
+      else if (TT.mapas3d.falta(cfg.key)) styles.push(['falta3d', '3D']);
       $('#m-styles').innerHTML = styles.length > 1
-        ? styles.map(([k, t]) => `<button data-style="${k}" class="${info.style === k ? 'active' : ''}"${k === '3d' ? ' title="Vista 3D. Arrastrar: mover · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"' : ''}>${t}</button>`).join('')
+        ? styles.map(([k, t]) => `<button data-style="${k}" class="${info.style === k ? 'active' : ''}"${k === 'falta3d' ? ' title="Falta bajar los mapas 3D"' : k === '3d' ? ' title="Vista 3D. Arrastrar: mover · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"' : ''}>${t}</button>`).join('')
         : `<button class="active" disabled>${info.style === '3d' ? '3D' : 'Abstracto'}</button>`;
       refreshMapMarkers();
       drawPlayer();
@@ -2401,19 +2250,18 @@ window.TT = window.TT || {};
   function refreshMapMarkers() {
     const cfg = TT.mapview.currentConfig();
     if (!cfg) return;
-    const { byKind, sideTasks, packTasks, containerKeys, docKeys, missingNpcs, hiddenDocs } = mapContent(cfg);
+    const { byKind, sideTasks, packTasks, containerKeys, missingNpcs } = mapContent(cfg);
     lastContainerKeys = containerKeys;
-    lastDocKeys = docKeys;
     const markers = [];
     for (const k in byKind) if (k !== 'labels' && layerOn(k)) markers.push(...byKind[k]);
     TT.mapview.setMarkers(markers);
     TT.ruta.datos(cfg, markers, routeExits(cfg));
     refreshMapMarkers.byKind = byKind;
-    refreshMapMarkers.poi = markers.filter((m) => m.kind.startsWith('q_') || m.kind.startsWith('doc'));
+    refreshMapMarkers.poi = markers.filter((m) => m.kind.startsWith('q_'));
     // Para el modo seguimiento: todo lo visible menos spawns y contenedores (serían demasiados).
     refreshMapMarkers.near = markers.filter((m) => !m.kind.startsWith('spawn') && !m.kind.startsWith('c:'));
     TT.mapview.setLabels(layerOn('labels'));
-    renderLegend(byKind, containerKeys, docKeys, missingNpcs, hiddenDocs);
+    renderLegend(byKind, containerKeys, missingNpcs);
     renderPack(cfg, packTasks);
     refreshMapMarkers.side = packTasks;
     $('#m-task-count').textContent = sideTasks.length ? sideTasks.length : '';
@@ -2529,7 +2377,7 @@ window.TT = window.TT || {};
         ? `<div class="near-list">${close.map(({ m, d }) => `<div class="near-row">${TT.icons.chip(m.kind)}<span class="nr-t">${esc(label(m).slice(0, 60))}</span><b>${Math.round(d)} m</b><span class="muted">${side(m.p[0] - shot.pos[0], m.p[2] - shot.pos[2])}</span></div>`).join('')}</div>`
         : '<div class="muted">Nada de interés cerca.</div>');
     } else {
-      const poi = list.find((x) => x.m.kind.startsWith('q_') || x.m.kind.startsWith('doc'));
+      const poi = list.find((x) => x.m.kind.startsWith('q_'));
       box.innerHTML = head + (poi ? `<br>➜ Más cercano: ${esc(label(poi.m).slice(0, 80))} · <b>${Math.round(poi.d)} m</b> ${side(poi.m.p[0] - shot.pos[0], poi.m.p[2] - shot.pos[2])}` : '');
     }
   }
@@ -2595,7 +2443,7 @@ window.TT = window.TT || {};
     });
     document.addEventListener('tt-floor', () => renderFloorButtons(renderMap.floors || []));
     document.addEventListener('tt-mapa-modo', () => renderFloorButtons(renderMap.floors || []));
-    // Falló o falta el mapa de formas reales: se vuelve a abrir con la vista simple.
+    // Falló o falta el mapa 3D: se vuelve a abrir con el plano abstracto.
     document.addEventListener('tt-mapa-cambio', () => { mapRenderedKey = null; if (currentView === 'map') renderMap(); });
     $('#m-vista3d').addEventListener('click', (e) => {
       const b = e.target.closest('[data-v3]');
@@ -2616,6 +2464,7 @@ window.TT = window.TT || {};
     $('#m-styles').addEventListener('click', (e) => {
       const b = e.target.closest('[data-style]');
       if (!b) return;
+      if (b.dataset.style === 'falta3d') return toast('Para ver este mapa en 3D, baja mapas-3d.zip de la página de Traktov y descomprímelo en la carpeta de Traktov.exe. Después reinicia el programa.');
       TT.settings.mapStyle = b.dataset.style;
       TT.saveSettings();
       renderMap();
@@ -2713,7 +2562,7 @@ window.TT = window.TT || {};
       const ga = e.target.closest('[data-group-all]');
       if (ga) {
         const g = LEGEND.find((x) => x.id === ga.dataset.groupAll);
-        for (const k of groupKeys(g, lastContainerKeys, lastDocKeys)) TT.settings.mapLayers[k] = ga.dataset.on === '1';
+        for (const k of groupKeys(g, lastContainerKeys)) TT.settings.mapLayers[k] = ga.dataset.on === '1';
         TT.saveSettings();
         return refreshMapMarkers();
       }
@@ -3306,11 +3155,25 @@ window.TT = window.TT || {};
     renderLootStatus.last = st;
   }
 
+  // Lo que falta para misiones y hideout, para que la HUD avise si conviene guardar el ítem:
+  // id -> [cuántos faltan, 1 misiones · 2 hideout · 3 los dos, si tienen que ser encontrados en incursión].
+  let needsKey = '';
+  function publishNeeds() {
+    const key = [TT.settings.mode, TT.progress.updated, TT.D && TT.D.time].join();
+    if (key === needsKey) return;
+    const out = {};
+    for (const n of L.neededItems()) {
+      const q = n.quest + n.questFir, h = n.hideout + n.hideoutFir, left = q + h - (TT.progress.owned[n.id] || 0);
+      if (left > 0) out[n.id] = [left, (q ? 1 : 0) + (h ? 2 : 0), n.quest + n.hideout === 0];
+    }
+    TT.remote.postJSON('/api/needs', out).then(() => { needsKey = key; }).catch(() => {});
+  }
+
   // Estilo de la HUD: se guarda en la configuración del programa y la HUD lo aplica al instante.
   const HUD_STYLE = {
     font: 13, bg: '#0c0e11', text: '#e6e9ec', muted: '#8b949e', line: '#2a3138', good: '#4cbb5a', mid: '#e5c100', low: '#8b949e',
     hi: 25000, lo: 8000, width: 280, bgOpacity: 100, textOpacity: 100, outline: true, mode: 'fixed', corner: 'tr', gap: 18,
-    show: { icon: true, short: true, full: true, trader: true, market: true, slot: true, size: false },
+    show: { icon: true, short: true, full: true, need: true, trader: true, market: true, slot: true, size: false },
   };
   let hudStyle = null;
 
@@ -3478,7 +3341,7 @@ window.TT = window.TT || {};
   // Eventos en vivo del programa de escritorio (PC y celular).
   // Versión de la página: el programa rechaza el progreso de páginas más viejas (por ejemplo una
   // pestaña olvidada en el navegador) y las páginas se recargan solas cuando hay una versión nueva.
-  const WEB_VERSION = 138;
+  const WEB_VERSION = 139;
   const progressUrl = (mode) => `/api/progress?mode=${encodeURIComponent(mode)}&v=${WEB_VERSION}`;
 
   function liveHandlers(extra) {
@@ -3680,7 +3543,6 @@ window.TT = window.TT || {};
     if (!TT.settings.panels) TT.settings.panels = { floors: false, quests: false };
     renderAll();
     switchView('map');
-    TT.docsmap.load().then((ok) => { if (ok) refreshMapMarkers(); });
     $('#m-follow').classList.remove('hidden');
     $('#m-follow').addEventListener('click', () => {
       followPc = !followPc;
@@ -3706,11 +3568,12 @@ window.TT = window.TT || {};
     const bridge = TT.remote.detect();
     await loadData(false);
     renderAll();
-    TT.docsmap.load().then((ok) => { if (ok && currentView === 'map') refreshMapMarkers(); });
     bindLoot();
     if (await bridge) {
       TT.remote.publishData(TT.D);
       TT.remote.startPublishing(phoneState);
+      publishNeeds();
+      setInterval(publishNeeds, 1000);
       $('#m-phone').classList.remove('hidden');
       $('#m-phone').addEventListener('click', openPhoneModal);
       if (TT.remote.hasBackend()) {

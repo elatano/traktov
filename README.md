@@ -4,44 +4,122 @@
 
 Compañero en español para Escape from Tarkov, para Windows. Es gratis, con todas sus funciones.
 
-**[⬇ Descargar la última versión](../../releases/latest)** · [¿Es seguro?](#es-seguro) · [Instalación](#instalación) · [Preguntas](#preguntas-frecuentes) · [English](#english)
+**[⬇ Descargar la última versión](../../releases/latest)** · [Funciones](#funciones) · [¿Es seguro?](#es-seguro) · [Instalación](#instalación) · [Preguntas](#preguntas-frecuentes) · [English](#english)
 
-![Arriba, una captura de la partida en Customs; abajo, el mapa con esa misma posición y la ruta por las misiones](imagenes/ubicacion-y-ruta.jpg)
+![Recorrido por el mapa 3D del Resort de Shoreline: la cámara gira, se acerca y abre el edificio piso por piso](imagenes/mapa-3d-en-movimiento.webp)
 
-## Qué hace
+## Funciones
 
-### Te ubica y te arma la ruta
-Con cada captura que sacas en la partida, el mapa muestra en qué zona estás y qué objetivo te queda más cerca. Eliges tus misiones y una salida, y dibuja el camino que las une, con más cobertura o por lo más corto.
+| | Qué resuelve |
+|---|---|
+| **[Mapa](#mapa)** | Dónde estás, qué hay cerca y qué llave abre cada puerta |
+| **[Mapa 3D](#mapa-3d)** | Cómo es cada edificio por dentro, desde el ángulo que quieras |
+| **[Ruta](#ruta)** | Por dónde ir para hacer tus misiones y salir |
+| **[Misiones e Historia](#misiones-e-historia)** | Qué te falta y qué hacer primero |
+| **[Precios](#precios)** | Cuánto vale lo que encuentras y si te conviene guardarlo |
+| **[Hideout e ítems](#hideout-e-ítems)** | Qué juntar y para qué |
+| **[Celular](#celular)** | El mapa y los precios en tu teléfono |
+| **[Sincronizar](#sincronizar)** | Tu avance se marca solo |
 
-### Muestra los edificios por dentro
-Los mapas 3D se abren piso por piso, con los sótanos y túneles incluidos.
+### Mapa
 
-![Los túneles de Reserve en 3D: a la izquierda, el sótano completo; a la derecha, la ruta que baja hasta la salida](imagenes/sotanos-3d.jpg)
+Son 13 mapas propios, dibujados piso por piso. Te acercas con la rueda y se distinguen los muros, las puertas y las ventanas de cada pieza.
 
-### Junta todo en un solo mapa
-Los 13 mapas están dibujados piso por piso, con muros, puertas y escaleras. Encima van objetivos, llaves y las puertas que abren, salidas, tránsitos y documentos. Al lado tienes la lista de **qué llevar** según tus misiones activas.
+![Customs de lejos y, al lado, los dormitorios de cerca con la llave que abre una puerta](imagenes/plano-acercar.jpg)
+
+- **Tu posición:** saca una captura en la partida y el mapa te muestra dónde estás, hacia dónde miras y qué objetivo tienes más cerca.
+- **Seguimiento:** deja a la vista solo tu zona y lista lo que tienes alrededor, con la distancia y la dirección («a tu izquierda», «atrás»).
+- **Pisos:** cambia de piso o de sótano. Lo que está en otro nivel se ve tenue y con una flecha.
+- **Misiones en el mapa:** cada objetivo con su ícono, su zona y una foto del lugar.
+- **Qué llevar:** la lista de llaves, marcadores y objetos que piden tus misiones en ese mapa, para marcar mientras armas el inventario.
+- **Llaves y puertas:** qué llave abre cada puerta y dónde puede aparecer esa llave.
+- **Salidas y tránsitos:** de PMC, de Scav y compartidas, con foto y con la palanca que hay que activar antes, si la tiene.
+- **Buscar un ítem:** eliges un ítem y el mapa marca dónde puede aparecer, con los lugares más probables más grandes.
+- **Leyenda:** muestras u ocultas spawns, jefes, cultistas, Rogues, Raiders, francotiradores, contenedores, campos minados, armas fijas y paradas del BTR.
+- **Marcar un punto:** pones a mano el lugar de un objetivo.
+- **Paneles a tu gusto:** se mueven, se agrandan y se ocultan con la tecla H.
 
 ![Mapa de Customs con la leyenda, los pisos y la lista de qué llevar](imagenes/mapa.jpg)
 
-### Te dice cuánto vale lo que encuentras
-Activa el lector de precios, pasa el mouse sobre un ítem en la partida y verás cuánto pagan en el mercado, qué comerciante da más y cuánto rinde por casilla. También te avisa si lo necesitas para una misión o el refugio. Puedes verlo en una ventana chica encima del juego, en el segundo monitor o en el celular.
+### Mapa 3D
 
-![Ficha de la Tarjeta gráfica: aviso de guardarla, precio de mercado, mejor comerciante y valor por casilla; al lado, la ventana chica con los mismos precios](imagenes/precios.jpg)
+Los mismos 13 mapas con sus edificios, muebles y túneles.
 
-### Usa el celular como mapa
-Aprieta **Celular** en la pestaña Mapa y escanea el código QR. El teléfono, conectado a la misma red Wi-Fi, muestra tu posición y se actualiza con cada captura, sin salir del juego. No se instala nada y solo entra quien tenga el código.
+![El Resort de Shoreline desde cuatro cámaras: a ras de los árboles, desde arriba, con el piso 2 abierto y de cerca](imagenes/camara-3d.jpg)
 
-![Dos celulares: uno con el mapa y la posición del jugador, otro con el precio del último ítem](imagenes/celular.jpg)
+- **Cámara libre:** arrastra para moverte, gira con el clic derecho y acércate con la rueda.
+- **Interiores por piso:** abre un edificio en el piso que quieras. Con E subes y con Q bajas.
+- **Sótanos y túneles:** se ven solos, con la superficie apagada.
+- **Caminar:** recorres el mapa a pie con W A S D para conocer el camino antes de entrar.
+- **Desde arriba:** pone la cámara en vertical.
+- **Liviano:** quita las sombras y el detalle, para tenerlo abierto mientras juegas.
 
-### Lleva la cuenta de tus misiones
-Lee los registros del juego y marca tu avance solo. Incluye los capítulos de Historia, con fotos de cada lugar.
+![Caminando por dentro del centro comercial de Interchange](imagenes/caminar.jpg)
+
+![Los túneles de Reserve en 3D, con las salas y los pasillos que las conectan](imagenes/sotanos-3d.jpg)
+
+### Ruta
+
+![Arriba, una captura de la partida en Customs; abajo, el mapa con esa misma posición y la ruta por las misiones](imagenes/ubicacion-y-ruta.jpg)
+
+- **Ruta por tus misiones:** eliges hasta 12 objetivos y una salida, y los une en el mejor orden.
+- **Con cobertura o Más corta:** la primera evita los lugares que se ven de lejos. El color va del verde al rojo según qué tan expuesto quedas.
+- **Se actualiza sola:** cada captura que sacas la vuelve a trazar desde donde estás.
+- **Paradas en orden:** qué hacer en cada una y cuánto falta.
+
+Las rutas se dibujan en el mapa 3D.
+
+### Misiones e Historia
+
+- **Misiones:** todas, por comerciante, con sus objetivos, imágenes y enlace a la wiki. Se filtran por estado, mapa, nivel de lealtad y Kappa.
+- **Tarjetas, Listado o Árbol:** el árbol muestra qué misión abre cuál.
+- **Objetivo:** dices qué quieres conseguir (Kappa, un comerciante, un ítem, un módulo del hideout, un final) y te dice qué misiones hacer primero y qué te falta.
+- **Historia:** los capítulos de la trama paso a paso, con fotos y con sus lugares en el mapa.
+- **Detectar misiones activas:** pegas una captura de la pantalla de Tareas y las marca. El texto se lee en tu PC.
+- **Mi PMC:** nivel, facción y lealtad con cada comerciante, para que solo aparezca lo que puedes hacer.
+- **Tres modos:** PvP, PvP Temporada y PvE, cada uno con su propio progreso.
 
 ![Lista de misiones por comerciante](imagenes/misiones.jpg)
 
-### Planifica tu refugio
-Muestra qué necesita cada módulo, qué ítems guardar y para qué sirve cada cosa.
+![Objetivo Kappa: qué hacer primero, el nivel, la lealtad y las misiones que faltan](imagenes/objetivo.jpg)
 
-![Mapa de módulos del refugio](imagenes/refugio.jpg)
+### Precios
+
+Activa el escáner en la pestaña **Looteo** y pasa el mouse sobre un ítem en la partida.
+
+![Ficha de la Memoria USB militar con su precio y cuántas faltan para misiones y hideout; al lado, la ventana chica con los mismos datos](imagenes/precios.jpg)
+
+- **Precio:** promedio del mercado en 24 horas, el comerciante que paga más y el valor por casilla.
+- **Guárdalo:** te avisa si lo pide una misión o el hideout, y cuántos te faltan.
+- **Tienes:** suma o resta con + y −, y se descuenta de lo que te falta.
+- **HUD:** una ventana chica con los mismos datos, encima del juego o en el segundo monitor. Puede quedar fija o seguir al mouse.
+- **Personalizar HUD:** qué datos muestra, tamaño, colores y transparencia.
+
+### Hideout e ítems
+
+- **Hideout:** el mapa de módulos. En cada nivel ves los ítems, requisitos, tiempo, costo aproximado y bonificaciones.
+- **Ítems:** todo lo que te falta para misiones y hideout en una sola lista, con contador y filtro de los que deben ser encontrados en incursión.
+
+![Mapa de módulos del hideout](imagenes/refugio.jpg)
+
+![Lista de ítems que faltan, con cuántos pide cada misión y cada módulo](imagenes/items.jpg)
+
+### Celular
+
+Aprieta **Celular** en la pestaña Mapa y escanea el código QR. El teléfono tiene que estar en la misma red Wi-Fi. No se instala nada y solo entra quien tenga el código.
+
+- **Mapa en vivo:** tu posición y lo que tienes cerca se actualizan con cada captura, sin salir del juego.
+- **Looteo en vivo:** la ficha del ítem que tienes bajo el mouse.
+
+El celular usa el mapa por pisos; el 3D es solo para el PC.
+
+![Dos celulares: uno con el mapa, la posición y lo que hay cerca; otro con el precio del último ítem](imagenes/celular.jpg)
+
+### Sincronizar
+
+- **Progreso automático:** lee los registros del juego y marca las misiones que aceptas, completas o fallas.
+- **Mapa automático:** abre el mapa de la partida cuando entras.
+- **Exportar e Importar progreso:** guardas una copia y la recuperas cuando quieras.
 
 ## ¿Es seguro?
 
@@ -60,7 +138,7 @@ Necesitas Windows 10 u 11 de 64 bits.
 2. Abre `Traktov.exe`.
 3. En **Sincronizar**, revisa que haya encontrado las carpetas del juego. Si no, elígelas con **Examinar**.
 
-**Mapas 3D (opcional, cerca de 870 MB):** baja `mapas-3d.zip` y descomprímelo en la misma carpeta de `Traktov.exe`. Tiene que quedar `mapa3d\datos` al lado del programa. Cada mapa es una carpeta: puedes borrar los que no uses y todo lo demás sigue igual.
+**Mapas 3D (opcional, cerca de 870 MB):** sin ellos la app funciona igual, con el mapa por pisos y sin 3D ni rutas. Para tenerlos, baja `mapas-3d.zip` y descomprímelo en la misma carpeta de `Traktov.exe`. Tiene que quedar `mapa3d\datos` al lado del programa. Cada mapa es una carpeta: puedes borrar los que no uses y todo lo demás sigue igual.
 
 **Avisos que puede mostrar Windows**
 - *«Windows protegió su PC»*: aparece porque el programa no tiene firma digital, que es de pago. Si lo bajaste de esta página, elige **Más información** y luego **Ejecutar de todas formas**. En cada versión publicamos la huella SHA-256 para que compruebes que el archivo es el original.
@@ -86,16 +164,16 @@ En Windows, con Python 3.12: crea el entorno `.venv` como indica `build.bat` y e
 
 Proyecto hecho por fans, sin relación con Battlestate Games ni respaldo de ellos. Escape from Tarkov y su contenido, incluidos los modelos de los mapas 3D, pertenecen a Battlestate Games Limited.
 
-- Datos, íconos y nombres de lugares: [tarkov.dev](https://tarkov.dev). Sus [mapas](https://github.com/the-hideout/tarkov-dev-svg-maps), que la app usa solo si le falta el propio, tienen licencia CC BY-NC-SA 4.0.
+- Datos, íconos y nombres de lugares: [tarkov.dev](https://tarkov.dev).
+- Los dibujos de los mapas son propios de Traktov, hechos a partir de los modelos del juego.
 - Historia y fotos de referencia: [wiki de Escape from Tarkov](https://escapefromtarkov.fandom.com), con licencia CC BY-NC-SA.
-- Documentos de temporada: [tarkovdocsmap.com](https://tarkovdocsmap.com).
 - Programas incluidos: Leaflet, three.js y QRCode.js.
 
 ## English
 
 **Traktov** is a free, fan-made companion app for Escape from Tarkov on Windows. The interface is in Spanish only.
 
-Take an in-game screenshot and the map shows where you are and draws a route through your quests to an extract. It also has 3D maps you can open floor by floor, automatic quest tracking from the game logs, and hideout and item needs.
+Take an in-game screenshot and the map shows where you are and draws a route through your quests to an extract. It also has 13 maps of its own, in 2D and 3D: zoom in, move the camera, open buildings floor by floor or walk inside them. It includes automatic quest tracking from the game logs, and hideout and item needs.
 
 **Item prices:** hover an item in game and see its market price, best trader and value per slot, plus a note if a quest or your hideout needs it. **Phone map:** scan a QR code and your phone shows the live map over your local Wi-Fi, with nothing to install.
 

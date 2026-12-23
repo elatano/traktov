@@ -1,5 +1,5 @@
 // Mapas con formas reales para la vista 3D: carpeta de datos, pisos y sótanos de cada uno.
-// En el celular y en pantallas táctiles se usa la vista 3D simple, que pesa mucho menos.
+// En el celular y en pantallas táctiles se usa el plano abstracto, que pesa mucho menos.
 window.TT = window.TT || {};
 TT.mapas3d = (() => {
   const M = {
@@ -9,6 +9,7 @@ TT.mapas3d = (() => {
   };
   const pc = !new URLSearchParams(location.search).has('remoto') && !(window.matchMedia && matchMedia('(hover: none)').matches)
     && typeof DecompressionStream === 'function';
+  const sinBajar = new Set();
   const de = (key) => {
     const m = pc && M[key];
     if (!m) return null;
@@ -21,11 +22,11 @@ TT.mapas3d = (() => {
   const numero = (nombre) => (nombre ? (/^Sótano/.test(nombre) ? -(Number(nombre.slice(7)) || 1) : Number(nombre.slice(5))) : 0);
   const nombre = (key, n) => (n > 0 ? `Piso ${n}` : n < 0 ? (M[key][2] > 1 ? `Sótano ${-n}` : 'Sótano') : '');
   // Los mapas 3D son una pieza aparte (carpeta mapa3d/datos junto al programa): si falta la carpeta de
-  // uno, o todas, ese mapa usa las otras vistas y lo demás sigue igual.
+  // uno, o todas, ese mapa queda con el plano abstracto y lo demás sigue igual.
   if (pc && location.protocol !== 'file:') fetch('mapa3d/datos/indice.json').then((r) => (r.ok ? r.json() : [])).then((hay) => {
     const faltan = Object.keys(M).filter((k) => !hay.includes(M[k][0]));
-    for (const k of faltan) delete M[k];
+    for (const k of faltan) { sinBajar.add(k); delete M[k]; }
     if (faltan.length) document.dispatchEvent(new Event('tt-mapa-cambio'));
   }).catch(() => {});
-  return { de, numero, nombre, quitar: (key) => { delete M[key]; } };
+  return { de, numero, nombre, falta: (key) => sinBajar.has(key), quitar: (key) => { delete M[key]; } };
 })();

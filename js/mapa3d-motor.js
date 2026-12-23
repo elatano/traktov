@@ -14,7 +14,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   const fin = new AbortController();
   const BASE = `mapa3d/datos/${mapa}/`;
   const cercaM = () => (liviano ? 35 : 75), medioM = () => (liviano ? 120 : 210);                       // metros desde la cámara al sector
-  // Un corte pasajero al leer un archivo no debe dejar el mapa en la versión simple: se intenta hasta 4 veces.
+  // Un corte pasajero al leer un archivo no debe dejar sin mapa 3D: se intenta hasta 4 veces.
   const porfia = async (leer) => {
     for (let i = 0; ; i++) {
       try { return await leer(); } catch (e) { if (i >= 3 || !vivo || e.definitivo) throw e; await new Promise((r) => setTimeout(r, 400 * (i + 1))); }

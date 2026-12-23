@@ -129,9 +129,6 @@ main { height: calc(100% - 52px); }
 .pp-floor { font-size: 12px; color: var(--yellow); }
 
 .plano canvas { opacity: 1 !important; }
-.map-svg .svg-overlay { display: none; }
-.map-svg .svg-overlay.svg-visible { display: inline; }
-.map-svg.has-floor .svg-base { opacity: 0.35; }
 
 .mk { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #000; box-shadow: 0 0 0 1px rgba(255,255,255,0.4); }
 .mk-zone { background: var(--yellow); }
@@ -227,7 +224,6 @@ main { height: calc(100% - 52px); }
 .mk-spawnpmc { background: #e0e0e0; width: 10px; height: 10px; margin: 4px; border-radius: 2px; }
 .mk-spawnscav { background: #8f8f8f; width: 10px; height: 10px; margin: 4px; border-radius: 2px; }
 .mk-boss { background: var(--red); border-radius: 3px; }
-.mk-doc { background: #b07ad9; border-radius: 2px; width: 14px; height: 14px; margin: 2px; }
 .mk-key { background: #e8d36a; border-radius: 2px; width: 12px; height: 12px; margin: 3px; }
 .pp-ref { margin-top: 6px; }
 

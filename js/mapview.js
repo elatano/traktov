@@ -6,8 +6,6 @@ TT.mapview = (() => {
   let map = null;
   let cfg = null;
   let baseLayer = null;
-  let floorLayer = null;
-  let svgEl = null;
   let markerLayer = null;
   let playerLayer = null;
   let labelLayer = null;
@@ -63,16 +61,13 @@ TT.mapview = (() => {
     return '';
   }
 
-  function hasSvg(c) { return !!c.svgPath; }
-  function hasTiles(c) { return !!c.tilePath; }
-
   function destroy() {
     cancelPick();
     collapse();
     clearHighlight();
     // Si se cambia de mapa en medio de un acercamiento, Leaflet seguiría animando un mapa que ya no existe.
     if (map) { map.stop(); map._animatingZoom = false; map.remove(); }
-    map = null; baseLayer = null; floorLayer = null; svgEl = null; currentFloor = ''; plano = null; ultimas = []; ultimoYo = null;
+    map = null; baseLayer = null; currentFloor = ''; plano = null; ultimas = []; ultimoYo = null;
   }
 
   // Icebreaker: la imagen de tarkov.dev no calza con su propia transformación (el barco dibujado
@@ -83,7 +78,7 @@ TT.mapview = (() => {
   // Pisos: la planta principal de tarkov.dev es la misma imagen que su capa "Infirmary" (la cubierta
   // donde se parte), y sus alturas no calzan con las cubiertas reales (el piso de la enfermería está a
   // 18,4 m y la cubierta exterior de proa a 19,5: quedaban en capas distintas). Estas alturas salen de
-  // los spawns y el botín de tarkov.dev; deck es el número de cubierta (el de tarkovdocsmap), que da
+  // los spawns y el botín de tarkov.dev; deck es el número de cubierta, que da
   // el número del ícono y si algo queda arriba (▲) o abajo (▼).
   const FIX = { icebreaker: { from: [2, 125, 3.5, 91], transform: [1.84, 128.6, 1.39, 136],
     main: { name: 'Infirmary', height: [18, 20.5] },
@@ -188,11 +183,10 @@ TT.mapview = (() => {
     });
     map.attributionControl.setPrefix(false);
     const propio = TT.planos.de(c.key);
-    if (propio) map.attributionControl.addAttribution('Nombres y datos <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a>');
-    else map.attributionControl.addAttribution(`Mapa: <a href="${c.authorLink}" target="_blank" rel="noopener">${c.author}</a> · datos <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a>`);
+    map.attributionControl.addAttribution('Nombres y datos <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a>');
     map.fitBounds(bounds);
 
-    // El plano propio manda; el dibujo de tarkov.dev (o su imagen, si no hay dibujo) queda para un mapa que todavía no lo tenga.
+    // Un mapa sin plano propio muestra solo los íconos y los nombres.
     if (propio) {
       plano = { info: propio, datos: null, capa: null };
       const este = plano;
@@ -207,25 +201,6 @@ TT.mapview = (() => {
         setLabels(conNombres);
         if (yo) setPlayer(...yo);
       }).catch(() => { if (plano === este) { TT.planos.quitar(c.key); document.dispatchEvent(new Event('tt-mapa-cambio')); } });
-    } else if (hasSvg(c)) {
-      svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      const svgBounds = c.svgBounds ? getBounds(c.svgBounds) : bounds;
-      baseLayer = L.svgOverlay(svgEl, svgBounds, { className: 'map-svg' }).addTo(map);
-      const este = svgEl;
-      fetch(c.svgPath).then((r) => r.text()).then((text) => {
-        if (svgEl !== este) return;          // ya se cambió de mapa: este dibujo no va
-        svgEl.innerHTML = text;
-        const inner = svgEl.children[0];
-        if (inner) svgEl.setAttribute('viewBox', inner.getAttribute('viewBox'));
-        const groups = inner ? [...inner.children].filter((g) => g.nodeName === 'g' && g.id) : [];
-        for (const g of groups) {
-          const isBase = g.id === c.svgLayer || g.dataset.keepWithGroup === c.svgLayer;
-          g.classList.add(isBase ? 'svg-base' : 'svg-overlay');
-        }
-        setFloor(currentFloor);
-      });
-    } else {
-      baseLayer = L.tileLayer(c.tilePath, { tileSize: c.tileSize || 256, bounds, maxNativeZoom: c.maxZoom, maxZoom: Math.max(7, c.maxZoom) }).addTo(map);
     }
     labelLayer = L.layerGroup().addTo(map);
     markerLayer = L.layerGroup().addTo(map);
@@ -236,25 +211,7 @@ TT.mapview = (() => {
   function setFloor(name) {
     currentFloor = name || '';
     if (!map) return;
-    if (floorLayer) { map.removeLayer(floorLayer); floorLayer = null; }
-    const layer = (cfg.layers || []).find((l) => l.name === currentFloor);
-    if (plano) {
-      if (plano.capa) plano.capa.poner(TT.planos.numero(currentFloor));
-    } else if (svgEl) {
-      const inner = svgEl.children[0];
-      if (inner) {
-        for (const g of inner.querySelectorAll(':scope > g.svg-overlay')) {
-          const visible = layer && (g.id === layer.svgLayer || g.dataset.keepWithGroup === layer.svgLayer);
-          g.classList.toggle('svg-visible', !!visible);
-        }
-      }
-      svgEl.classList.toggle('has-floor', !!(layer && layer.svgLayer));
-    } else if (layer && layer.tilePath) {
-      floorLayer = L.tileLayer(layer.tilePath, { tileSize: cfg.tileSize || 256, bounds: getBounds(cfg.bounds), maxNativeZoom: cfg.maxZoom, maxZoom: Math.max(7, cfg.maxZoom) }).addTo(map);
-    }
-    // Mapa con imagen (sin dibujo): con otro piso elegido, la planta principal queda solo de fondo tenue (si no, se
-    // mezcla con el piso de encima o de abajo y no se entiende nada).
-    if (!plano && !svgEl && baseLayer && baseLayer.setOpacity) baseLayer.setOpacity(floorLayer ? 0.15 : 1);
+    if (plano && plano.capa) plano.capa.poner(TT.planos.numero(currentFloor));
     applyFloorDim();
     applyLabelFloor();
     document.dispatchEvent(new CustomEvent('tt-floor', { detail: currentFloor }));

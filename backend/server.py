@@ -26,11 +26,8 @@ from .loot import scanner
 from .shots import watcher
 
 MAX_BODY = 64 * 1024 * 1024
-DOCS_URL = "https://tarkovdocsmap.com/map-data.js"
-TILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]*(/[A-Za-z0-9][A-Za-z0-9_.\-]*)?/\d{1,2}/\d{1,4}/\d{1,4}\.png$")
 
 store = {"state": b"{}", "state_ver": 0, "data": None, "data_time": 0}
-docs_cache = {"body": None, "time": 0}
 quit_requested = False
 # Ventanas de la app abiertas en este PC (conexiones en vivo locales). Cuando se cierra la última,
 # el programa se apaga solo (ver main.py).
@@ -224,10 +221,6 @@ def make_handler(root, port):
                 if store["data"] is None:
                     return self._json({"error": "El PC todavía no publicó los datos"}, 404)
                 return self._json(store["data"])
-            if path == "/api/docsmap":
-                return self._docsmap()
-            if path == "/api/tile":
-                return self._tile(qs.get("p", [""])[0])
             if path == "/api/events":
                 return self._events()
             if path == "/api/status":
@@ -313,53 +306,6 @@ def make_handler(root, port):
             self.end_headers()
             self.wfile.write(data)
 
-        def _tile(self, rel):
-            # Teselas del mapa (imagen cenital) de assets.tarkov.dev para el mapa 3D: su servidor no deja
-            # usarlas en WebGL desde otro sitio, así que pasan por aquí y quedan guardadas en disco.
-            if not TILE_RE.match(rel):
-                return self._json({"error": "Tesela inválida"}, 400)
-            path = os.path.join(config.APP_DIR, "teselas", *rel.split("/"))
-            data = None
-            if os.path.exists(path):
-                with open(path, "rb") as f:
-                    data = f.read()
-            else:
-                try:
-                    req = urllib.request.Request("https://assets.tarkov.dev/maps/" + rel, headers={"User-Agent": "Traktov/1.0"})
-                    data = urllib.request.urlopen(req, timeout=20).read()
-                except Exception:
-                    return self._json({"error": "Sin tesela"}, 404)
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path + ".tmp", "wb") as f:
-                    f.write(data)
-                os.replace(path + ".tmp", path)
-            self.send_response(200)
-            self.send_header("Content-Type", "image/png")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-
-        def _docsmap(self):
-            # Documentos de temporada de tarkovdocsmap.com; su web no deja leerlos desde otro sitio,
-            # así que los pedimos desde aquí y los guardamos 6 horas.
-            now = time.time()
-            if docs_cache["body"] is None or now - docs_cache["time"] > 6 * 3600:
-                try:
-                    req = urllib.request.Request(DOCS_URL, headers={"User-Agent": "Traktov/1.0"})
-                    text = urllib.request.urlopen(req, timeout=20).read().decode("utf-8")
-                    start = text.index("const MAPS=") + len("const MAPS=")
-                    maps, _ = json.JSONDecoder().raw_decode(text[start:])
-                    slim = [{"id": m["id"], "markers": [
-                        {k: mk.get(k) for k in ("title", "x", "y", "category", "image", "description", "requires")}
-                        for mk in m.get("markers", [])
-                    ]} for m in maps]
-                    docs_cache["body"] = json.dumps({"maps": slim}).encode("utf-8")
-                    docs_cache["time"] = now
-                except Exception as exc:  # sin internet o cambió el formato de su web
-                    if docs_cache["body"] is None:
-                        return self._json({"error": f"No pude leer tarkovdocsmap: {exc}"}, 502)
-            return self._json(docs_cache["body"])
-
         # ------------------------------------------------------------ POST
         def do_POST(self):
             global quit_requested
@@ -426,6 +372,12 @@ def make_handler(root, port):
                 store["state_ver"] += 1
                 bus.publish("state", {"ver": store["state_ver"]})
                 return self._json({"ok": True, "stateVer": store["state_ver"]})
+            if path == "/api/needs":  # lo que falta para misiones y hideout: lo muestra la HUD
+                try:
+                    bus.publish("needs", dict(json.loads(body)))
+                except (ValueError, TypeError):
+                    return self._json({"error": "JSON inválido"}, 400)
+                return self._json({"ok": True})
             if path == "/api/data":
                 try:
                     store["data_time"] = int(json.loads(body).get("time") or 0)

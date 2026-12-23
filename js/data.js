@@ -178,7 +178,6 @@ TT.data = (() => {
     const itemsEnName = (id) => itemsRaw.tEn((itemsRaw.data.items[id] || {}).name) || '';
     const lootKind = (id) => {
       const n = itemsEnName(id);
-      if (/(documentation|documents|personnel files)$/i.test(n)) return 'doc';
       if (/\b(key|keycard)\b/i.test(n)) return 'key';
       return 'loot';
     };

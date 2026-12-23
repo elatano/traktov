@@ -47,7 +47,7 @@ def default_shots_dir():
 
 def maps3d_dir():
     """Carpeta con los datos de los mapas 3D: junto al ejecutable o en la carpeta de más arriba.
-    None si no está (la vista 3D usa entonces la versión simple)."""
+    None si no está (queda entonces el plano abstracto)."""
     base = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else os.path.dirname(__file__)))
     for d in (base, os.path.dirname(base)):
         full = os.path.join(d, "mapa3d", "datos")
