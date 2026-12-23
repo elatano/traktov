@@ -33,8 +33,14 @@ TT.logic = (() => {
     if (task.minLevel > TT.progress.level) return 'locked';
     if (!traderOk(task)) return 'locked';
     if (!task.prereqs.every(prereqMet)) return 'locked';
+    if (faltaCapitulo(task)) return 'locked';
     if (TT.lealtad.falta(task)) return 'locked';   // el juego aún no la ofrece: pide más misiones de ese nivel
     return 'available';
+  }
+
+  // Misión que sale de un capítulo de Historia: hasta que no haya un paso marcado de ese capítulo, sigue bloqueada.
+  function faltaCapitulo(task) {
+    return !!task.historia && !Object.keys((TT.progress.story || {})[task.historia] || {}).length;
   }
 
   function traderLevel(traderId) {
@@ -51,6 +57,7 @@ TT.logic = (() => {
     for (const r of task.traderReqs) {
       if (r.type === 'level' && traderLevel(r.trader) < r.value) reasons.push(`${(TT.D.traders[r.trader] || {}).name} LL${r.value}`);
     }
+    if (faltaCapitulo(task)) reasons.push(`Capítulo «${task.historia}» de Historia`);
     const f = TT.lealtad.falta(task);
     if (f) reasons.push(`${f.need} misiones de lealtad ${f.ll} completadas (llevas ${f.have})`);
     for (const req of task.prereqs) {
@@ -137,6 +144,7 @@ TT.logic = (() => {
     for (const task of Object.values(TT.D.tasks)) {
       const st = taskStatus(task);
       if (st === 'completed' || st === 'failed' || st === 'unavailable') continue;
+      if (task.prestigio > 1 && st === 'locked') continue; // lo que pide un prestigio futuro no se junta todavía
       for (const o of task.objectives) {
         if (o.type !== 'giveItem' || !o.items || o.items.length !== 1 || objectiveDone(o.id)) continue;
         add(o.items[0], o.count || 1, o.fir, 'quest', `${task.name} (${o.count})`);

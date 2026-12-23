@@ -468,6 +468,69 @@ TT.storyES = (() => {
     "Ask the BTR driver how the scientist's rescue went": 'Pregúntale al conductor del BTR cómo salió el rescate del científico',
   };
 
+  // Títulos de la guía y cómo empieza cada capítulo.
+  Object.assign(D, {
+    "This chapter gets automatically added to the quest list upon starting the game.": "Este capítulo se agrega solo a la lista al empezar el juego.",
+    "Secret TerraGroup facility The Lab": "Instalación secreta de TerraGroup: The Lab",
+    "Ask Mechanic about the downed plane while progressing through the story chapter Tour.": "Pregúntale a Mechanic por el avión caído mientras avanzas en el capítulo Tour.",
+    "Complete Voevoda's tasks": "Completa las tareas de Voevoda",
+    "Reach Loyalty Level 2 with Mechanic": "Llega a lealtad 2 con Mechanic",
+    "Learn more about Station 14-4 KORD from Mechanic": "Pregúntale a Mechanic por la Estación 14-4 KORD",
+    "Locate and investigate Reshala's stash": "Localiza e investiga el alijo de Reshala",
+    "Locate Kozlov's hideout and obtain his evidence": "Localiza el escondite de Kozlov y consigue sus pruebas",
+    "Bring 2,400 Euros to pay for the evacuation from the icebreaker": "Lleva 2.400 euros para pagar la evacuación desde el rompehielos",
+    "Speak to Prapor": "Habla con Prapor",
+    "Speak to Jaeger": "Habla con Jaeger",
+    "Wait for the information from Prapor": "Espera la información de Prapor",
+    "Hand over the flight crew's transcript and Elektronik's secure flash drive to Prapor": "Entrega a Prapor la transcripción de la tripulación y la memoria USB segura de Elektronik",
+    "Retrieve the armored case": "Recupera el maletín blindado",
+    "Find any additional clues": "Busca más pistas",
+    "Visit one of the following locations:": "Visita uno de estos lugares:",
+    "Pick up and read Note with ramblings about the Purification from one of the following locations:": "Recoge y lee la nota con divagaciones sobre la Purificación en uno de estos lugares:",
+    "Learn more about TerraGroup's activities": "Averigua más sobre las actividades de TerraGroup",
+    "Learn more about the \"fuel\" mentioned in the note": "Averigua más sobre el «combustible» que menciona la nota",
+    "Retrieve the data from the hard drive in Rzhevsky's car": "Recupera los datos del disco duro del auto de Rzhevsky",
+    "Read the transcript of Rzhevsky's conversation": "Lee la transcripción de la conversación de Rzhevsky",
+    "Locate and obtain the documents on the Blue Ice fuel catalyst research": "Localiza y consigue los documentos sobre la investigación del catalizador de combustible Blue Ice",
+    "Find as much information as possible about the plans of The Unheard": "Reúne toda la información posible sobre los planes de The Unheard",
+    "Search for any mention of A.P. in The Lab": "Busca cualquier mención de A.P. en The Lab",
+    "Learn more about A.P.'s role and activities": "Averigua más sobre el papel y las actividades de A.P.",
+    "Locate A.P.'s room in the Health Resort": "Localiza la habitación de A.P. en el Balneario",
+    "Obtain A.P.'s data storage device and his personal belongings": "Consigue el dispositivo de datos de A.P. y sus pertenencias",
+    "Hand over 5,000,000 Roubles and the A.P. flash drive to Mechanic": "Entrega a Mechanic 5.000.000 de rublos y la memoria USB de A.P.",
+    "Integrate the files from A.P.'s flash drive into a keycard and access the hidden room in his apartment": "Graba los archivos de la memoria USB de A.P. en una tarjeta de acceso y entra a la habitación oculta de su apartamento",
+    "Pick up and read EMERCOM leaflet or Note by Item #1156 from one of the following locations:": "Recoge y lee el folleto de EMERCOM o la nota del Objeto 1156 en uno de estos lugares:",
+    "Locate the Rus Post Car": "Localiza el auto de Rus Post",
+    "Obtain the blueprint for Item 1156": "Consigue el plano del Objeto 1156",
+    "Pick up and read Note about the Eye of the World from one of the following locations:": "Recoge y lee la nota sobre el Ojo del Mundo en uno de estos lugares:",
+    "Locate a place connected to the Eye of the World": "Localiza un lugar relacionado con el Ojo del Mundo",
+    "Learn more about the cultist's victim from the torture room": "Averigua más sobre la víctima de los sectarios de la sala de torturas",
+    "Investigate the victim's apartment": "Investiga el apartamento de la víctima",
+    "Obtain the victim's first audio tape and the book the Cultists planted": "Consigue la primera cinta de la víctima y el libro que dejaron los sectarios",
+    "Locate the place marked with the Eye of the World on Lighthouse": "Localiza el lugar marcado con el Ojo del Mundo en Lighthouse",
+    "Investigate the cultist room in the chalet": "Investiga la habitación de los sectarios en el chalet",
+    "Obtain the victim's key": "Consigue la llave de la víctima",
+    "Locate the place marked with the Eye of the World on Shoreline": "Localiza el lugar marcado con el Ojo del Mundo en Shoreline",
+    "Investigate the area": "Investiga la zona",
+    "Repair the Sordi tower": "Repara la torre Sordi",
+    "Locate the white scribbled-on car in the courtyard of the dormitories on Customs.": "Localiza el auto blanco con garabatos en el patio de los dormitorios de Customs.",
+    "Figure out where Kozlov lived": "Averigua dónde vivía Kozlov",
+    "Read the note on Kozlov's door": "Lee la nota en la puerta de Kozlov",
+    "Learn more about Skier's accomplice": "Averigua más sobre el cómplice de Skier",
+    "Read the documents in Skier's accomplice's apartment": "Lee los documentos en el apartamento del cómplice de Skier",
+    "Learn more about Anastasia": "Averigua más sobre Anastasia",
+    "Investigate the entrance of Anastasia's building": "Investiga la entrada del edificio de Anastasia",
+    "Locate courier Pasha": "Localiza al mensajero Pasha",
+    "Search the ambush spot": "Registra el lugar de la emboscada",
+    "Access the underground facility": "Entra a la instalación subterránea",
+    "Locate the traces of the BEAR squad": "Localiza los rastros de la escuadra BEAR",
+    "Locate the squad leader": "Localiza al líder de la escuadra",
+    "Gather more information about the squad": "Reúne más información sobre la escuadra",
+    "Obtain and read the Labyrinth facility research report": "Consigue y lee el informe de investigación de la instalación Labyrinth",
+    "Obtain a Paradigm Shipping poster or check the distress signal via the radio system at the Intelligence Center level 3 in the Hideout.": "Consigue un afiche de Paradigm Shipping o revisa la señal de auxilio con la radio del Centro de Inteligencia nivel 3 del refugio.",
+    "Locate and repair the equipment under the cellular tower on Woods": "Localiza y repara el equipo bajo la torre de telefonía en Woods"
+  });
+
   // Normaliza para buscar: espacios simples, comillas rectas.
   const norm = (s) => String(s || '').replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
   const idx = {};
@@ -483,6 +546,11 @@ TT.storyES = (() => {
     if (s.includes(' — ')) {
       const parts = s.split(' — ').map((p) => t(p));
       return parts.join(' — ');
+    }
+    // Títulos de la guía que juntan varios pasos: «paso / paso».
+    if (s.includes('/') && !/\d\/\d/.test(s)) {
+      const parts = s.split('/').map((p) => p.trim()), r = parts.map((p) => t(p));
+      if (r.every((x, i) => x !== parts[i])) return r.join(' / ');
     }
     return text;
   }

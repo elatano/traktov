@@ -63,7 +63,8 @@ let token = 0; // cambia con cada mapa: lo que llegue tarde de un mapa anterior 
 let cfg = null, currentFloor = '', showLabels = true;
 
 // Piso en el que cae una posición del juego.
-const floorFor = (p) => (real ? T.mapas3d.nombre(realKey, real.pisoDe(p)) : '');
+let planta = null; // plano del mismo mapa: dice si un punto alto está bajo techo o al aire libre
+const floorFor = (p) => (real ? T.mapas3d.nombre(realKey, T.planos.corregir(planta, p, real.pisoDe)) : '');
 const floorBadge = (name) => (name ? String(T.mapas3d.numero(name)) : '');
 const markerBadge = (p, floor) => (floor && floor !== 'Piso 1' ? floorBadge(floor) : '');
 
@@ -632,6 +633,8 @@ function abrirReal(c, info) {
     error: mio((e) => { console.error(e); T.mapas3d.quitar(c.key); document.dispatchEvent(new Event('tt-mapa-cambio')); }),
   });
   usar(real);
+  planta = null;
+  if (T.planos.de(c.key)) T.planos.abrir(c.key).then(mio((P) => { planta = P; if (ultimas.length) setMarkers(ultimas); }), () => {});
   bindMouse(renderer.domElement);
   document.dispatchEvent(new Event('tt-mapa-real'));
   return { style: '3d', floors: info.pisos };

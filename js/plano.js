@@ -64,7 +64,7 @@ TT.planos = (() => {
   }
 
   // Piso de un punto del juego: número de piso (1 = planta principal, 0 = al aire libre). Misma regla que la vista 3D.
-  function pisoDe(P, p) {
+  function pisoCrudo(P, p) {
     if (!p || p[1] == null) return 0;
     const D = P.pisos, c = Math.floor((-p[0] - P.marco[0]) / 2), f = Math.floor((p[2] - P.marco[1]) / 2);
     if (c < 0 || f < 0 || c >= D.w || f >= D.h) return 0;
@@ -85,6 +85,31 @@ TT.planos = (() => {
     for (let n = 1; n <= D.n; n++) { const h = alto(D.cor[n - 1], k); if (h != null && h > p[1] + 0.1) return n; }
     return 0;
   }
+  // Una salida en una loma o una zona alta no es «Piso 3»: si no hay edificio ni losa cerca, está al aire libre.
+  // n: piso calculado; crudo: la función que lo calcula (la del plano o la del 3D).
+  const fondo = new WeakMap(), lapiz = document.createElement('canvas').getContext('2d'), vistos = new WeakMap();
+  function cerca(P, capas, x, z, r) {
+    lapiz.lineWidth = 2 * r;
+    return capas.some((k) => (P.capas[k] || []).some((c) => {
+      const b = c.caja;
+      if (b && (x < b[0] - r || z < b[1] - r || x > b[2] + r || z > b[3] + r)) return false;
+      const T = trazo(P, c);
+      return lapiz.isPointInPath(T, x, z, 'evenodd') || lapiz.isPointInStroke(T, x, z);
+    }));
+  }
+  function corregir(P, p, crudo) {
+    let n = crudo(p);
+    if (!(n > 1) || !P) return n;
+    const b = fondo.get(p);
+    if (b != null) { const m = crudo([p[0], b + 1.5, p[2]]); if (m >= 0 && m < n) n = m; }
+    if (!(n > 1)) return n;
+    let V = vistos.get(P);
+    if (!V) vistos.set(P, (V = new Map()));
+    const k = p[0] + ',' + p[2] + ',' + n;
+    if (!V.has(k)) { const x = -p[0] - P.marco[0], z = p[2] - P.marco[1]; V.set(k, cerca(P, ['edificio', 'dentro', 'p1.losa'], x, z, 3) || cerca(P, [`p${n}.losa`, `p${n}.escal`], x, z, 6)); }
+    return V.get(k) ? n : 0;
+  }
+  const pisoDe = (P, p) => corregir(P, p, (q) => pisoCrudo(P, q));
   // Altura del piso elegido en un punto (para marcar a mano), o null.
   function alturaDe(P, x, z, n) {
     const D = P.pisos, c = Math.floor((-x - P.marco[0]) / 2), f = Math.floor((z - P.marco[1]) / 2);
@@ -176,5 +201,5 @@ TT.planos = (() => {
     });
     return new Capa(Object.assign({ tileSize: 512, keepBuffer: 1, className: 'plano' }, opciones));
   }
-  return { de, abrir, capa, dibujar, pisoDe, alturaDe, nombre, numero, quitar: (key) => { delete M[key]; } };
+  return { de, abrir, capa, dibujar, pisoDe, corregir, fondo, alturaDe, nombre, numero, quitar: (key) => { delete M[key]; } };
 })();

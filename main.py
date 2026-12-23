@@ -63,6 +63,7 @@ def native_window(url):
         # Al cerrar la ventana principal también se cierra la HUD.
         server.on_quit = lambda: (hud.close(), window.destroy())
         window.events.closing += hud.close
+        webview.settings["ALLOW_DOWNLOADS"] = True  # «Exportar progreso» pregunta dónde guardar el archivo
         webview.start(private_mode=False, storage_path=os.path.join(config.APP_DIR, "webview"))
         return True
     except Exception as exc:  # sin WebView2 u otro problema: se usa el navegador

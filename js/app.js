@@ -67,6 +67,8 @@ window.TT = window.TT || {};
     try {
       TT.D = await TT.data.load({ mode: TT.settings.mode, force, onStatus: (s) => ($('#loading-text').textContent = s) });
       TT.extraquests.apply(TT.D, TT.settings.mode);
+      TT.aldia.apply(TT.D);
+      if (TT.progress && TT.aldia.relevar(TT.D, TT.progress)) TT.saveProgress();
       TT.lealtad.apply(TT.D);
       // Objetivos desactualizados en tarkov.dev, corregidos con la wiki (lo guardado se aplica al instante).
       const D = TT.D;
@@ -402,9 +404,9 @@ window.TT = window.TT || {};
         <span class="sc-prog"><span class="sc-bar"><i style="width:${pct}%"></i></span>${done}/${total}</span></div>
       ${open ? `<div class="sc-body">
         ${ch.description ? `<p class="sc-desc">${esc(ch.description)}</p>` : ''}
-        ${ch.requirements ? `<p class="muted small">${esc(ch.requirements)}</p>` : ''}
+        ${ch.requirements ? `<p class="muted small" title="${esc(ch.requirements)}">${esc(stT(ch.requirements))}</p>` : ''}
         <h4>Objetivos</h4>${storyObjHtml(ch, ch.objectives)}
-        ${ch.guide.length ? `<h4>Guía paso a paso</h4>${ch.guide.map((g) => `<details class="sc-step"><summary>${esc(g.title)}${g.images.length ? ` <span class="muted small">· ${g.images.length} imagen${g.images.length > 1 ? 'es' : ''}</span>` : ''}</summary>
+        ${ch.guide.length ? `<h4>Guía paso a paso</h4>${ch.guide.map((g) => `<details class="sc-step"><summary title="${esc(g.title)}">${esc(stT(g.title))}${g.images.length ? ` <span class="muted small">· ${g.images.length} ${g.images.length > 1 ? 'imágenes' : 'imagen'}</span>` : ''}</summary>
           ${g.text.map((t) => `<p>${esc(t)}</p>`).join('')}
           ${g.images.length ? `<div class="ref-grid">${g.images.map((im) => `<figure><div class="img-load"><img src="${esc(im.src)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
         </details>`).join('')}` : ''}
@@ -430,7 +432,7 @@ window.TT = window.TT || {};
       if (TT.settings.questKind !== 'story') return;
     }
     $('#quest-count').textContent = `${storyChapters.length} capítulos`;
-    $('#quest-list').innerHTML = `<div class="story-note muted small">tarkov.dev todavía no publica las misiones de Historia, así que vienen de la wiki: no tienen puntos en el mapa, pero cada paso trae su guía con imágenes y mapas de ubicación. Marca los pasos a mano. <button class="btn small" data-story-refresh>Actualizar desde la wiki</button></div>
+    $('#quest-list').innerHTML = `<div class="story-note muted small">Los capítulos vienen de la wiki: cada paso trae su guía con imágenes (los textos largos están en inglés). Marca los pasos a mano; los que tienen lugar aparecen en el mapa. <button class="btn small" data-story-refresh>Actualizar desde la wiki</button></div>
       ${storyChapters.map(storyCardHtml).join('')}`;
   }
 
@@ -1115,7 +1117,10 @@ window.TT = window.TT || {};
         side.total++;
         if (done) side.done++;
         const points = [];
-        for (const z of o.zones || []) if (ids.includes(z.map) && z.pos) points.push({ p: z.pos, outline: z.outline, kind: TT.icons.questKind(o, false) });
+        for (const z of o.zones || []) if (ids.includes(z.map) && z.pos) {
+          if (z.top - z.bottom >= 10) TT.planos.fondo.set(z.pos, z.bottom); // zona de varios pisos: cuenta su piso más bajo
+          points.push({ p: z.pos, outline: z.outline, kind: TT.icons.questKind(o, false) });
+        }
         for (const l of o.locs || []) if (ids.includes(l.map)) for (const p of l.positions) points.push({ p, kind: TT.icons.questKind(o, true) });
         for (const u of userPoints(o.id)) if (ids.includes(u.map)) points.push({ p: u.pos, kind: TT.icons.questKind(o, false) });
         // Misma zona repetida para varios mapas (p. ej. Ground Zero 21+): quitar duplicados.
@@ -3095,7 +3100,7 @@ window.TT = window.TT || {};
       a.href = URL.createObjectURL(blob);
       a.download = `traktov-progreso-${TT.settings.mode}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     });
     $('#s-import').addEventListener('change', async (e) => {
       const file = e.target.files[0];
@@ -3115,7 +3120,10 @@ window.TT = window.TT || {};
       if (!confirm('¿Borrar todo tu progreso de este modo? Exporta una copia antes si la quieres.')) return;
       localStorage.removeItem('tt-progress-' + TT.settings.mode);
       TT.loadProgress();
+      TT.progress.logsByMode = true;
+      TT.saveProgress(); // también reemplaza la copia que guarda el programa: si no, volvía al reiniciar
       renderAll();
+      toast('Progreso borrado.');
     });
   }
 
@@ -3341,7 +3349,7 @@ window.TT = window.TT || {};
   // Eventos en vivo del programa de escritorio (PC y celular).
   // Versión de la página: el programa rechaza el progreso de páginas más viejas (por ejemplo una
   // pestaña olvidada en el navegador) y las páginas se recargan solas cuando hay una versión nueva.
-  const WEB_VERSION = 139;
+  const WEB_VERSION = 140;
   const progressUrl = (mode) => `/api/progress?mode=${encodeURIComponent(mode)}&v=${WEB_VERSION}`;
 
   function liveHandlers(extra) {
@@ -3464,6 +3472,7 @@ window.TT = window.TT || {};
         fetch(progressUrl(TT.settings.mode), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(TT.progress) }).catch(() => {});
       }, 1500);
     };
+    if (TT.D && TT.aldia.relevar(TT.D, TT.progress)) { TT.saveProgress(); renderAll(); }
   }
 
   // ---------- Celular ----------
@@ -3477,7 +3486,7 @@ window.TT = window.TT || {};
       floor: TT.mapview.getFloor(),
       currentMapNameId: TT.sync.state.currentMapNameId,
       shot: shot ? { pos: shot.pos, rot: shot.rot, name: shot.name, time: shot.time.getTime() } : null,
-      progress: { level: p.level, faction: p.faction, traders: p.traders, tasks: p.tasks, objectives: p.objectives, hideout: p.hideout, owned: p.owned },
+      progress: { level: p.level, faction: p.faction, traders: p.traders, tasks: p.tasks, objectives: p.objectives, hideout: p.hideout, owned: p.owned, story: p.story },
       settings: { mapOnlyActive: TT.settings.mapOnlyActive, mapShowDone: TT.settings.mapShowDone, mapTrader: TT.settings.mapTrader, hiddenTasks: TT.settings.hiddenTasks || [] },
     };
   }
@@ -3510,7 +3519,7 @@ window.TT = window.TT || {};
       <li>El celular sigue el mapa, el piso y tu posición de este PC (cada captura que hagas en la partida).</li></ol>
       <div id="qr" class="qr"></div>
       ${urls.map((u) => `<p class="phone-url"><code>${esc(u)}</code></p>`).join('') || '<p>No encontré la IP de este PC en la red.</p>'}
-      <p class="muted small">Si no carga, Windows puede estar bloqueando la conexión: permite a Python en el firewall para "redes privadas" (Windows lo pregunta la primera vez que abres iniciar.bat).</p>`;
+      <p class="muted small">Si no carga, Windows puede estar bloqueando la conexión: permite a Traktov en el firewall para "redes privadas" (Windows lo pregunta la primera vez que lo abres).</p>`;
     $('#modal').classList.remove('hidden');
     if (!urls.length) return;
     try {
@@ -3535,7 +3544,7 @@ window.TT = window.TT || {};
     try {
       TT.D = await TT.remote.loadData();
     } catch (e) {
-      $('#loading-text').innerHTML = 'No pude conectar con el PC.<br><span class="muted">Abre la app en el PC con iniciar.bat y revisa que ambos estén en el mismo Wi-Fi.</span><br><br><button class="btn primary" data-recargar>Reintentar</button>';
+      $('#loading-text').innerHTML = 'No pude conectar con el PC.<br><span class="muted">Abre Traktov en el PC y revisa que ambos estén en el mismo Wi-Fi.</span><br><br><button class="btn primary" data-recargar>Reintentar</button>';
       $('#loading .spinner').classList.add('hidden');
       return;
     }

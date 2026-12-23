@@ -70,8 +70,10 @@ TT.scanner = (() => {
   function matchTasks(text) {
     const names = [];
     for (const t of Object.values(TT.D.tasks)) {
+      // En el juego todas las «Nuevo Comienzo» se llaman igual: vale la del prestigio en que va el jugador.
+      if (t.prestigio && (TT.progress.tasks[t.id] === 'completed' || !t.prereqs.every(TT.logic.prereqMet))) continue;
       for (const raw of [t.name, t.nameEn]) {
-        const n = norm(raw);
+        const n = norm(t.prestigio ? raw.replace(/\s*\(.*$/, '') : raw);
         if (n.length >= 4 && !names.some((x) => x.n === n && x.id === t.id)) names.push({ id: t.id, n });
       }
     }

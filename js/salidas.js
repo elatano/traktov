@@ -434,6 +434,13 @@ TT.salidas = {
   }
  },
  "lighthouse": {
+  "lh_vex_base_militar": {
+   "img": [
+    "https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/0/0a/Lighthousecar.png/revision/latest/scale-to-width-down/900?cb=20240927090457"
+   ],
+   "wiki": "Road to Military Base V-Ex",
+   "page": "Lighthouse"
+  },
   "EXFIL_Train": {
    "img": [
     "https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/2/21/Lighthouse_-_Armored_train.png/revision/latest/scale-to-width-down/900?cb=20240729152208"

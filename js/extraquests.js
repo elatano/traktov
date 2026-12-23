@@ -326,6 +326,60 @@ TT.extraquests = (() => {
       en: 'Preserve a Valuable Piece', es: 'Preservar una Pieza Valiosa', trader: 'lightkeeper', map: 'lighthouse', allModes: true, prev: ['Scope the Clearing'], exp: 40000,
       obj: [{ t: 'shoot', es: 'Elimina a 7 operadores PMC en Lighthouse (se activa al aceptar Cortar de Raíz)', maps: ['lighthouse'] }],
     },
+    {
+      en: 'Pay the Fare!', es: '¡A Pagar el Pasaje!', trader: 'ragman', allModes: true, historia: 'Boreas', exp: 30000,
+      obj: [
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Llave para tubo (la misión aparece en el capítulo Boreas, al decirle a Mechanic que encontraste cómo llegar al rompehielos)', item: '619cbfccbedcde2f5b3f7bdd', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Llave inglesa Ratchet', item: '60391afc25aff57af81f7085', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Taladro eléctrico', item: '59e35de086f7741778269d84', n: 1, fir: true },
+      ],
+    },
+    {
+      en: 'New Beginning (Prestige 5)', es: 'Nuevo Comienzo (Prestigio 5)', trader: 'ragman', allModes: true, level: 47, prev: [], exp: 11000,
+      obj: [
+        { t: 'shoot', es: 'Elimina operadores PMC (×45)' },
+        { t: 'shoot', es: 'Elimina Rogues (×100)', maps: ['lighthouse'] },
+        { t: 'shoot', es: 'Elimina a cualquier jefe' },
+        { t: 'extract', es: 'Extrae con vida de The Lab', maps: ['the-lab'] },
+        { t: 'extract', es: 'Usa el tránsito de Streets of Tarkov a Interchange', maps: ['streets-of-tarkov'] },
+        { t: 'extract', es: 'Usa el tránsito de Interchange a Customs', maps: ['interchange'] },
+        { t: 'extract', es: 'Extrae con vida de Customs', maps: ['customs'] },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de operador BEAR', item: '655c652d60d0ac437100fed7', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura del político Mutkévich', item: '655c66e40b2de553b618d4b8', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Killa', item: '66572c82ad599021091c6118', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Reshala', item: '66572be36a723f7f005a066e', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Ryzhy', item: '655c67782a1356436041c9c5', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Scav', item: '655c673673a43e23e857aebd', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Tagilla', item: '66572cbdad599021091c611a', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de operador USEC', item: '655c663a6689c676ce57af85', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Sectario', item: '655c669103999d3c810c025b', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Den', item: '66572b8d80b1cd4b6a67847f', n: 1, fir: true },
+      ],
+    },
+    {
+      en: 'New Beginning (Prestige 6)', es: 'Nuevo Comienzo (Prestigio 6)', trader: 'ragman', allModes: true, level: 47, prev: ['New Beginning (Prestige 5)'], exp: 11000,
+      obj: [
+        { t: 'shoot', es: 'Elimina operadores PMC (×50)' },
+        { t: 'shoot', es: 'Elimina Rogues (×100)', maps: ['lighthouse'] },
+        { t: 'shoot', es: 'Localiza y elimina a cualquier jefe de un tiro en la cabeza' },
+        { t: 'shoot', es: 'Elimina cultistas (×5)' },
+        { t: 'extract', es: 'Extrae con vida de The Lab', maps: ['the-lab'] },
+        { t: 'extract', es: 'Usa el tránsito de Streets of Tarkov a Interchange', maps: ['streets-of-tarkov'] },
+        { t: 'extract', es: 'Usa el tránsito de Interchange a Customs', maps: ['interchange'] },
+        { t: 'extract', es: 'Usa el tránsito de Customs a Reserve', maps: ['customs'] },
+        { t: 'extract', es: 'Extrae con vida de Reserve', maps: ['reserve'] },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de operador BEAR', item: '655c652d60d0ac437100fed7', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura del político Mutkévich', item: '655c66e40b2de553b618d4b8', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Killa', item: '66572c82ad599021091c6118', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Reshala', item: '66572be36a723f7f005a066e', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Ryzhy', item: '655c67782a1356436041c9c5', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Scav', item: '655c673673a43e23e857aebd', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Tagilla', item: '66572cbdad599021091c611a', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de operador USEC', item: '655c663a6689c676ce57af85', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Sectario', item: '655c669103999d3c810c025b', n: 1, fir: true },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado en incursión: Figura de Den', item: '66572b8d80b1cd4b6a67847f', n: 1, fir: true },
+      ],
+    },
   ];
 
   // Texto en inglés de cada objetivo (de la wiki, en el mismo orden): sirve para elegir su foto de la guía.
@@ -374,6 +428,9 @@ TT.extraquests = (() => {
     'Scope the Clearing': ['Plant the first Wi-Fi Camera at the smuggler train platform on Lighthouse', 'Plant the second Wi-Fi Camera at the smuggler train platform on Lighthouse', 'Plant the third Wi-Fi Camera at the Woods transit on Lighthouse'],
     'Ease the Move': ['Locate and mark the first Rogue stash at the abandoned island village with an MS2000 Marker on Lighthouse', 'Locate and mark the second Rogue stash at the abandoned island village with an MS2000 Marker on Lighthouse', 'Locate and mark the Rogue stash at the grotto with an MS2000 Marker on Lighthouse'],
     'Cut Down to the Root': ['Eliminate 15 Rogues on Lighthouse'],
+    'Pay the Fare!': ['Hand over the Pipe grip wrench', 'Hand over the Ratchet wrench', 'Hand over the Electric drill'],
+    'New Beginning (Prestige 5)': ['Eliminate 45 PMC operatives', 'Eliminate 100 Rogues', 'Eliminate any boss', 'Survive and extract from The Lab', 'Use the transit from Streets of Tarkov to Interchange', 'Use the transit from Interchange to Customs', 'Survive and extract from Customs', 'Hand over the found in raid item: BEAR operative figurine', 'Hand over the found in raid item: Politician Mutkevich figurine', 'Hand over the found in raid item: Killa figurine', 'Hand over the found in raid item: Reshala figurine', 'Hand over the found in raid item: Ryzhy figurine', 'Hand over the found in raid item: Scav figurine', 'Hand over the found in raid item: Tagilla figurine', 'Hand over the found in raid item: USEC operative figurine', 'Hand over the found in raid item: Cultist figurine', 'Hand over the found in raid item: Den figurine'],
+    'New Beginning (Prestige 6)': ['Eliminate 50 PMC operatives', 'Eliminate 100 Rogues', 'Locate and neutralize any Boss with a headshot', 'Eliminate 5 hooded men', 'Survive and extract from The Lab', 'Use the transit from Streets of Tarkov to Interchange', 'Use the transit from Interchange to Customs', 'Use the transit from Customs to Reserve', 'Survive and extract from Reserve', 'Hand over the found in raid item: BEAR operative figurine', 'Hand over the found in raid item: Politician Mutkevich figurine', 'Hand over the found in raid item: Killa figurine', 'Hand over the found in raid item: Reshala figurine', 'Hand over the found in raid item: Ryzhy figurine', 'Hand over the found in raid item: Scav figurine', 'Hand over the found in raid item: Tagilla figurine', 'Hand over the found in raid item: USEC operative figurine', 'Hand over the found in raid item: Cultist figurine', 'Hand over the found in raid item: Den figurine'],
     'Preserve a Valuable Piece': ['Eliminate 7 PMC operatives on Lighthouse'],
   };
 
@@ -386,11 +443,35 @@ TT.extraquests = (() => {
     const byEn = {};
     for (const t of Object.values(D.tasks)) if (t.nameEn) byEn[t.nameEn.toLowerCase()] = t.id;
     const added = [];
+    D.relevos = [];
+    const lugares = (o) => {
+      // Como zonas (sin contorno) para que el ícono sea el del tipo de objetivo. Si el objetivo está en
+      // uno de varios lugares posibles (any), como lugares de aparición: el mapa los agrupa en un ícono.
+      if (!o.at) return {};
+      if (!o.any) return { zones: o.at.flatMap(([key, p]) => mapIds(key).map((map) => ({ map, pos: p, outline: [] }))) };
+      const byMap = {};
+      for (const [key, p] of o.at) for (const map of mapIds(key)) (byMap[map] = byMap[map] || []).push(p);
+      return { locs: Object.entries(byMap).map(([map, positions]) => ({ map, positions })) };
+    };
+    // Misión que tarkov.dev agregó hace poco: suele llegar sin ubicaciones y con los objetivos en inglés.
+    const completar = (t, q, id) => {
+      const objetivos = [];
+      q.obj.forEach((o, i) => {
+        const en = ((EN[q.en] || [])[i] || '').toLowerCase();
+        const obj = en && t.objectives.find((x) => (x.descEn || '').toLowerCase() === en);
+        if (!obj) return;
+        objetivos.push([`${id}-${i + 1}`, obj.id]);
+        if (obj.desc === obj.descEn) obj.desc = o.es;
+        if (!(obj.zones && obj.zones.length) && !(obj.locs && obj.locs.length)) Object.assign(obj, lugares(o));
+      });
+      D.relevos.push({ de: id, a: t.id, objetivos });
+    };
     for (const q of Q) {
       if (!q.allModes && mode !== 'pvp-season') continue;
       const id = 'kb-' + slug(q.en);
       if (D.tasks[id]) { added.push(id); continue; }
-      if (byEn[q.en.toLowerCase()]) continue; // tarkov.dev ya la tiene
+      const suya = D.tasks[byEn[q.en.toLowerCase()]];
+      if (suya) { completar(suya, q, id); continue; } // tarkov.dev ya la tiene: solo se le agrega lo que le falte
       const trader = traderId(q.trader);
       if (!trader) continue;
       byEn[q.en.toLowerCase()] = id;
@@ -404,7 +485,7 @@ TT.extraquests = (() => {
         kappa: false,
         lightkeeper: false,
         faction: 'Any',
-        wiki: WIKI + encodeURIComponent(q.en.replace(/ /g, '_')),
+        wiki: WIKI + encodeURIComponent((q.pagina || q.en).replace(/ /g, '_')),
         image: null,
         exp: q.exp || 0,
         prereqs: [],
@@ -412,16 +493,11 @@ TT.extraquests = (() => {
         neededKeys: [],
         objectives: q.obj.map((o, i) => {
           const maps = [...new Set([...(o.maps || []), ...(o.at || []).map((a) => a[0])])];
-          const obj = { id: `${id}-${i + 1}`, type: o.t, desc: o.es, descEn: (EN[q.en] || [])[i] || '', optional: !!o.opt, count: 0, fir: false, maps: maps.flatMap(mapIds) };
-          // Como zonas (sin contorno) para que el ícono sea el del tipo de objetivo. Si el objetivo está en
-          // uno de varios lugares posibles (any), como lugares de aparición: el mapa los agrupa en un ícono.
-          if (o.at && o.any) {
-            const byMap = {};
-            for (const [key, p] of o.at) for (const map of mapIds(key)) (byMap[map] = byMap[map] || []).push(p);
-            obj.locs = Object.entries(byMap).map(([map, positions]) => ({ map, positions }));
-          } else if (o.at) obj.zones = o.at.flatMap(([key, p]) => mapIds(key).map((map) => ({ map, pos: p, outline: [] })));
-          return obj;
+          const obj = { id: `${id}-${i + 1}`, type: o.t, desc: o.es, descEn: (EN[q.en] || [])[i] || '', optional: !!o.opt, count: o.n || 0, fir: !!o.fir, maps: maps.flatMap(mapIds) };
+          if (o.item) obj.items = [o.item];
+          return Object.assign(obj, lugares(o));
         }),
+        historia: q.historia || null, // capítulo que la abre
         extra: true,
       };
       D.tasks[id]._prev = q.prev || [];
