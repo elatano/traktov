@@ -1,0 +1,453 @@
+// Misiones que tarkov.dev todavía no trae: la cadena [KORD BREACH] de la Temporada 1, las nuevas del
+// conductor del BTR en Lighthouse y las del rework de Lighthouse (To the Light, Make Amends, Skier). Datos de la wiki oficial (escapefromtarkov.fandom.com, CC BY-SA);
+// los puntos se ubicaron a partir de los mapas de sus guías. Los nombres en español son traducción propia
+// (salvo "Marcha Atrás" y "Reseña Honesta", tomados del juego).
+// Cuando tarkov.dev agregue una de estas misiones (mismo nombre en inglés), se usa la suya y esta se omite.
+window.TT = window.TT || {};
+
+TT.extraquests = (() => {
+  const WIKI = 'https://escapefromtarkov.fandom.com/wiki/';
+  // t: tipo de objetivo (define el ícono) · at: [[mapa, [x, y, z]], …] (y null = planta principal)
+  const Q = [
+    {
+      en: 'Uninvited Guests - Part 1', es: 'Invitados Indeseados - Parte 1', trader: 'prapor', map: 'shoreline', prev: ['Tour'], ll: { prapor: 2 }, exp: 6000,
+      obj: [
+        { t: 'findQuestItem', es: 'Localiza y obtén el estuche con equipo militar (aparece en uno de los 3 lugares)', at: [['shoreline', [-672, null, 88.5]], ['shoreline', [-478.4, null, 225.7]], ['shoreline', [-201.2, null, 175.1]]] },
+        { t: 'visit', opt: true, es: 'Investiga la caseta junto a la torre Sordi en Shoreline', at: [['shoreline', [-672, null, 88.5]]] },
+        { t: 'visit', opt: true, es: 'Investiga el segundo piso de la estación meteorológica en Shoreline', at: [['shoreline', [-478.4, null, 225.7]]] },
+        { t: 'visit', opt: true, es: 'Investiga la central hidroeléctrica en Shoreline (junto a la puerta del almacén de la central)', at: [['shoreline', [-201.2, null, 175.1]]] },
+        { t: 'giveQuestItem', es: 'Lleva el estuche con equipo militar al conductor del BTR' },
+      ],
+    },
+    {
+      en: 'Uninvited Guests - Part 2', es: 'Invitados Indeseados - Parte 2', trader: 'btr-driver', map: 'shoreline', prev: ['Uninvited Guests - Part 1'], exp: 5000,
+      obj: [{ t: 'giveQuestItem', es: 'Consigue y entrega el estuche con equipo militar (hay que extraer con él)' }],
+    },
+    {
+      en: 'Unanswered Calls', es: 'Llamadas Sin Respuesta', trader: 'therapist', map: 'ground-zero', prev: ['Uninvited Guests - Part 1'], exp: 11000,
+      obj: [
+        { t: 'plantQuestItem', es: 'Esconde la carta de Therapist en el mostrador de recepción del segundo piso de la oficina de TerraGroup en Ground Zero (en una sola incursión)', at: [['ground-zero', [-51, 29, -0.3]]] },
+        { t: 'extract', es: 'Extrae por las Escaleras del Sótano Nakatani o por el Punto de Control EMERCOM (en una sola incursión)', at: [['ground-zero', [-16.12, 14.76, 335.06]], ['ground-zero', [151.63, 24.66, -97.46]]] },
+      ],
+    },
+    {
+      en: 'Cast the Net', es: 'Echar la Red', trader: 'prapor', prev: ['Uninvited Guests - Part 2'], exp: 11000,
+      obj: [
+        { t: 'plantItem', es: 'Instala una Cámara WI-FI en el camión Ural junto a la central hidroeléctrica en Shoreline', at: [['shoreline', [-152.5, null, 128.4]]] },
+        { t: 'plantItem', es: 'Instala una Cámara WI-FI en la excavadora del arroyo cerca de la base de los contrabandistas en Shoreline', at: [['shoreline', [-556.2, null, -200.4]]] },
+        { t: 'plantItem', es: 'Instala una Cámara WI-FI en el camión hormigonera junto a la grúa colapsada en Streets of Tarkov', at: [['streets-of-tarkov', [192.6, null, 263.7]]] },
+        { t: 'plantItem', es: 'Instala una Cámara WI-FI en el baño químico frente al cine Rodina en Streets of Tarkov', at: [['streets-of-tarkov', [-53.2, null, 383.5]]] },
+        { t: 'plantItem', es: 'Instala una Cámara WI-FI en la cabina del camión de carga junto a la Avenida Mira en Ground Zero (rampa hacia el tránsito a Streets)', at: [['ground-zero', [113.5, null, 87.3]]] },
+        { t: 'plantItem', es: 'Instala una Cámara WI-FI dentro del bus amarillo del túnel subterráneo en Ground Zero', at: [['ground-zero', [78.4, 12, 122]]] },
+      ],
+    },
+    {
+      en: 'Know Your Enemy', es: 'Conoce a Tu Enemigo', trader: 'prapor', prev: ['Cast the Net'], exp: 11000,
+      obj: [{ t: 'giveItem', es: 'Entrega 5 chalecos portaplacas de Black Division (cualquier modelo)' }],
+    },
+    {
+      en: 'Reverse Gear', es: 'Marcha Atrás', trader: 'prapor', prev: ['Know Your Enemy'], exp: 11000,
+      obj: [
+        { t: 'findQuestItem', es: 'Localiza y obtén la Cámara WI-FI del camión Ural junto a la central hidroeléctrica en Shoreline (parachoques trasero, lado izquierdo)', at: [['shoreline', [-152.5, null, 128.4]]] },
+        { t: 'findQuestItem', es: 'Localiza y obtén la Cámara WI-FI de la excavadora del arroyo cerca de la base de los contrabandistas en Shoreline (oruga izquierda)', at: [['shoreline', [-556.2, null, -200.4]]] },
+        { t: 'findQuestItem', es: 'Localiza y obtén la Cámara WI-FI del camión hormigonera junto a la grúa colapsada en Streets of Tarkov (rueda trasera izquierda)', at: [['streets-of-tarkov', [192.6, null, 263.7]]] },
+        { t: 'findQuestItem', es: 'Localiza y obtén la Cámara WI-FI del baño químico frente al cine Rodina en Streets of Tarkov', at: [['streets-of-tarkov', [-53.2, null, 383.5]]] },
+        { t: 'findQuestItem', es: 'Localiza y obtén la Cámara WI-FI de la cabina del camión de carga junto a la Avenida Mira en Ground Zero (sobre el tanque de combustible)', at: [['ground-zero', [113.5, null, 87.3]]] },
+        { t: 'findQuestItem', es: 'Localiza y obtén la Cámara WI-FI del bus amarillo del túnel subterráneo en Ground Zero (sobre un asiento trasero)', at: [['ground-zero', [78.4, 12, 122]]] },
+        { t: 'giveQuestItem', es: 'Entrega las 6 cámaras' },
+      ],
+    },
+    {
+      en: 'Key to Understanding', es: 'La Clave para Entender', trader: 'fence', prev: ['Reverse Gear'], level: 20, exp: 30000,
+      obj: [
+        { t: 'findItem', es: 'Localiza y obtén las claves de cifrado de Black Division' },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado' },
+      ],
+    },
+    {
+      en: 'Riding the Wave', es: 'Aprovechando la Ola', trader: 'ragman', prev: ['Reverse Gear'], exp: 30000,
+      obj: [{ t: 'giveItem', es: 'Entrega, encontrados en incursión: los 4 portaplacas de Black Division (Siege-R, LV-119 V1 y V2, FCPC V5), mochilas Tasmanian Tiger MP45 Plus (MultiCam Black) y Mystery Ranch 2 Day (Black), NICE Frame Load Sling, máscara Avon M53A1, respirador Ops-Core SOTR y gafas Gatorz Specter' }],
+    },
+    {
+      en: "What's in the Bag?", es: '¿Qué Hay en el Maletín?', trader: 'fence', prev: ['Key to Understanding'], exp: 30000,
+      obj: [
+        { t: 'findItem', es: 'Localiza y obtén el Maletín con documentos (se desbloquea 1-2 horas después de la misión anterior)' },
+        { t: 'giveItem', es: 'Entrega el objeto encontrado' },
+      ],
+    },
+    {
+      en: 'Forbidden Knowledge', es: 'Conocimiento Prohibido', trader: 'fence', prev: ["What's in the Bag?"], exp: 30000,
+      obj: [
+        { t: 'findItem', es: 'Localiza y obtén 3 SSD de la Estación 14-4 KORD' },
+        { t: 'giveItem', es: 'Entrega la información encontrada' },
+      ],
+    },
+    {
+      en: "Sheep in Wolf's Clothing", es: 'Oveja con Piel de Lobo', trader: 'fence', prev: ['Forbidden Knowledge'], exp: 30000,
+      obj: [
+        { t: 'shoot', es: 'Elimina 4 operadores de Black Division llevando un portaplacas de Black Division en Shoreline', maps: ['shoreline'] },
+        { t: 'shoot', es: 'Elimina 4 operadores de Black Division llevando un portaplacas de Black Division en Streets of Tarkov', maps: ['streets-of-tarkov'] },
+        { t: 'shoot', es: 'Elimina 4 operadores de Black Division llevando un portaplacas de Black Division en Ground Zero', maps: ['ground-zero'] },
+      ],
+    },
+    {
+      en: 'Final Stretch', es: 'Recta Final', trader: 'fence', map: 'streets-of-tarkov', prev: ["Sheep in Wolf's Clothing"], exp: 35000,
+      obj: [
+        { t: 'findQuestItem', es: 'Localiza y obtén la laptop del escondite de Fence en Streets of Tarkov (entra al diner para llegar al callejón; está en el ducto de ventilación)', at: [['streets-of-tarkov', [-93, null, 242.2]]] },
+        { t: 'giveQuestItem', es: 'Entrega el objeto encontrado' },
+      ],
+    },
+    {
+      en: 'Consequences of Our Decisions', es: 'Consecuencias de Nuestras Decisiones', trader: 'mechanic', map: 'streets-of-tarkov', prev: ['Final Stretch@active'], exp: 35000,
+      obj: [
+        // Es la alternativa a Recta Final: la misma laptop, pero entregada a Mechanic (los datos se fabrican en el
+        // Centro de Inteligencia nivel 1 del Refugio). Basta con terminar una de las dos.
+        { t: 'other', es: 'Descifra los datos de la laptop de la instalación secreta (se fabrica en el Centro de Inteligencia nivel 1)' },
+        { t: 'other', es: 'Lee los datos recuperados de la laptop de Fence' },
+        { t: 'giveQuestItem', es: 'Entrega la laptop' },
+      ],
+    },
+    {
+      en: 'Desperate Assault', es: 'Asalto Desesperado', trader: 'mechanic', map: 'the-lab', prevAny: ['Final Stretch', 'Consequences of Our Decisions'], exp: 30000,
+      obj: [{ t: 'shoot', es: 'Elimina 8 operadores de Black Division en The Lab', count: 8, maps: ['the-lab'] }],
+    },
+    {
+      en: 'Stay Clear of Blast Zone', es: 'Lejos de la Zona de Explosión', trader: 'jaeger', map: 'shoreline', prev: ['Desperate Assault@active'], exp: 30000,
+      obj: [
+        { t: 'plantItem', es: 'Coloca un bloque de TNT TP-200 en la brecha de la valla oeste del Balneario en Shoreline', at: [['shoreline', [-107.8, null, -103.1]]] },
+        { t: 'plantItem', es: 'Coloca un bloque de TNT TP-200 en la brecha de la valla norte del Balneario en Shoreline', at: [['shoreline', [-99.8, null, -61.3]]] },
+        { t: 'plantItem', es: 'Coloca un bloque de TNT TP-200 en la brecha de la valla este del Balneario en Shoreline', at: [['shoreline', [-353.9, null, -86.6]]] },
+      ],
+    },
+    {
+      en: 'Break the Chain', es: 'Romper la Cadena', trader: 'mechanic', prev: ['Desperate Assault'], exp: 30000,
+      obj: [
+        { t: 'shoot', es: 'Destruye el transmisor de la chimenea de la fábrica junto a la construcción sin terminar en Customs', at: [['customs', [125.8, null, -135]]] },
+        { t: 'shoot', es: 'Destruye el transmisor de la torre del tendido eléctrico en Customs', at: [['customs', [400.8, null, 154]]] },
+        { t: 'shoot', es: 'Destruye el transmisor de la cima de la montaña en Woods', at: [['woods', [-170, null, -271.4]]] },
+        { t: 'shoot', es: 'Destruye el transmisor de la torre de telefonía junto a la salida Búnker Scav en Woods', at: [['woods', [229.9, null, -725.8]]] },
+      ],
+    },
+    {
+      en: 'Digital Puzzle', es: 'Rompecabezas Digital', trader: 'mechanic', prev: ['Break the Chain'], exp: 35000,
+      obj: [{ t: 'giveItem', es: 'Entrega los datos de la laptop reforzada de Black Division (la sueltan los operadores de Black Division; se descifra en el Centro de Inteligencia nivel 1)' }],
+    },
+    {
+      en: 'Price for Information', es: 'El Precio de la Información', trader: 'lightkeeper', prev: ['Digital Puzzle'], exp: 65000,
+      obj: [
+        { t: 'extract', es: 'Usa el tránsito de Shoreline a Lighthouse (en una sola incursión)', at: [['shoreline', [416.78, -56.06, -214.15]]] },
+        { t: 'extract', es: 'Usa el tránsito de Lighthouse a Reserve (en una sola incursión)', at: [['lighthouse', [-293.34, 15.3, -780.71]]] },
+        { t: 'extract', es: 'Usa el tránsito de Reserve a Woods (en una sola incursión)', at: [['reserve', [215.99, -6.34, -202.36]]] },
+        { t: 'shoot', es: 'Elimina a 10 objetivos cualquiera (excepto Black Division) mientras completas los demás objetivos', maps: ['shoreline', 'lighthouse', 'reserve'] },
+      ],
+    },
+    {
+      en: 'In the Name of Humanity...', es: 'En Nombre de la Humanidad...', trader: 'lightkeeper', prev: ['Price for Information'], exp: 70000,
+      obj: [
+        { t: 'shoot', es: 'Elimina a 3 objetivos cualquiera entre las 20:00 y las 08:00 en Interchange (en una sola incursión)', maps: ['interchange'] },
+        { t: 'visit', es: 'Localiza el panel oculto de tarjeta en el baño del Burger Spot en Interchange (en una sola incursión)', at: [['interchange', [-27, null, -103]]] },
+        { t: 'visit', es: 'Localiza la sala segura oculta de TerraGroup en Interchange (en una sola incursión)', at: [['interchange', [-47.73, 22.97, 44.06]]] },
+        { t: 'visit', es: 'Localiza y accede al Contenedor 14 en Interchange (en una sola incursión)', at: [['interchange', [-83, null, -273]]] },
+        { t: 'findQuestItem', es: 'Obtén el estuche de fibra de carbono del Contenedor 14 en Interchange (en una sola incursión)', at: [['interchange', [-83, null, -273]]] },
+        { t: 'extract', es: 'Usa el tránsito de Interchange a Streets of Tarkov (en una sola incursión)', at: [['interchange', [271.85, 24.1, -453.65]]] },
+        { t: 'shoot', es: 'Elimina a 3 objetivos cualquiera entre las 20:00 y las 08:00 en Streets of Tarkov (en una sola incursión)', maps: ['streets-of-tarkov'] },
+        { t: 'plantQuestItem', es: 'Esconde el estuche de fibra de carbono en el balcón del 3er piso del restaurante del Hotel Pinewood en Streets of Tarkov (en una sola incursión)', at: [['streets-of-tarkov', [-108.4, 17, 118.5]]] },
+        { t: 'mark', es: 'Lanza una bengala amarilla junto al tranvía que se hundió en el alcantarillado en Streets of Tarkov (en una sola incursión)', at: [['streets-of-tarkov', [-243.1, null, 212.2]]] },
+      ],
+    },
+    {
+      en: '...for the Good of the Chosen', es: '...por el Bien de los Elegidos', trader: 'lightkeeper', map: 'lighthouse', prev: ['In the Name of Humanity...'], exp: 30000,
+      obj: [{ t: 'other', es: 'Vuelve a hablar con Lightkeeper' }],
+    },
+    {
+      en: 'Historical Prospects', es: 'Perspectivas Históricas', trader: 'lightkeeper', prev: ['...for the Good of the Chosen'], exp: 100000,
+      obj: [
+        { t: 'shoot', es: 'Elimina a 3 operadores PMC entre las 22:00 y las 08:00 en Customs', maps: ['customs'] },
+        { t: 'plantItem', es: 'Esconde 3 placas de identificación PMC en la habitación marcada de Customs (dormitorio 314, 3er piso)', at: [['customs', [176.4, 6.8, 184.3]]] },
+        { t: 'shoot', es: 'Elimina a 3 operadores PMC entre las 22:00 y las 08:00 en Woods', maps: ['woods'] },
+        { t: 'plantItem', es: 'Esconde 3 placas de identificación PMC en el círculo marcado del pueblo abandonado en Woods', at: [['woods', [-120.5, null, -658.8]]] },
+        { t: 'shoot', es: 'Elimina a 3 operadores PMC entre las 22:00 y las 08:00 en Streets of Tarkov', maps: ['streets-of-tarkov'] },
+        { t: 'plantItem', es: 'Esconde 3 placas de identificación PMC en el círculo marcado del departamento del 2º piso de la calle Nikitskaya 8 en Streets of Tarkov', at: [['streets-of-tarkov', [-151.7, 12, 266.8]]] },
+      ],
+    },
+    {
+      en: 'Honest Review', es: 'Reseña Honesta', trader: 'btr-driver', map: 'lighthouse', allModes: true, exp: 15000,
+      obj: [
+        { t: 'visit', es: 'Explora el cruce del pueblo en Lighthouse (parada del BTR)', at: [['lighthouse', [-206.5, null, -248.8]]] },
+        { t: 'visit', es: 'Explora el puesto de control de la ONU en la carretera principal de Lighthouse (parada del BTR)', at: [['lighthouse', [6.6, null, 125.1]]] },
+        { t: 'visit', es: 'Explora el estacionamiento entre los dos edificios principales de la planta de tratamiento de agua en Lighthouse (parada del BTR)', at: [['lighthouse', [-173.2, null, -773]]] },
+        { t: 'other', es: 'Dale tu opinión al conductor del BTR' },
+      ],
+    },
+    {
+      en: "I'm Something of a BTR Myself", es: 'Yo También Soy un Poco BTR', trader: 'btr-driver', map: 'lighthouse', allModes: true, prev: ['Honest Review'], exp: 30000,
+      obj: [
+        { t: 'shoot', es: 'Elimina a 15 Scavs con cualquier arma de calibre 7.62x54R en Lighthouse', maps: ['lighthouse'] },
+        { t: 'other', es: 'Vuelve con el conductor del BTR' },
+      ],
+    },
+    // ---- Rework de Lighthouse: línea "To the Light" (el nuevo acceso a Lightkeeper), "Make Amends"
+    // (recuperar el transmisor decodificado) y la cadena de Skier en el norte del mapa. Todos los modos.
+    {
+      // Pide LL3 con Therapist, Skier, Peacekeeper, Mechanic, Ragman y Jaeger (y haber visto lo de Terminal en el capítulo "Tour").
+      en: 'To the Light - Trust but Verify', es: 'Hacia la Luz - Confía, pero Verifica', trader: 'mechanic', map: 'the-lab', allModes: true, exp: 35000,
+      ll: { therapist: 3, skier: 3, peacekeeper: 3, mechanic: 3, ragman: 3, jaeger: 3 },
+      obj: [
+        { t: 'plantQuestItem', es: 'Esconde el disco duro con datos falsos en los servidores del área de trabajo principal (primer nivel) de The Lab, junto a la zona de pruebas de armamento (en una sola incursión)', at: [['the-lab', [-172, 0.5, -335]]] },
+        { t: 'extract', es: 'Extrae de The Lab por el Conducto de Ventilación (en una sola incursión)', at: [['the-lab', [-145.06, -2.46, -396.83]]] },
+      ],
+    },
+    {
+      en: 'To the Light - False Call', es: 'Hacia la Luz - Falsa Alarma', trader: 'mechanic', map: 'customs', allModes: true, prev: ['To the Light - Trust but Verify'], exp: 30000,
+      obj: [
+        { t: 'shoot', es: 'Elimina a 5 Scavs entre las 21:00 y las 06:00 en Customs (en una sola incursión)', maps: ['customs'] },
+        { t: 'shoot', es: 'Elimina a 1 operador PMC entre las 21:00 y las 06:00 en Customs (en una sola incursión)', maps: ['customs'] },
+        { t: 'plantItem', es: 'Esconde una Cámara WI-FI en el aire acondicionado del kiosco junto al puente principal en Customs (en una sola incursión)', at: [['customs', [15.17, null, 36.98]]] },
+        { t: 'mark', es: 'Lanza una bengala amarilla en el tránsito a Shoreline de Customs, junto al bus (en una sola incursión)', at: [['customs', [20.94, -0.33, 139.61]]] },
+      ],
+    },
+    {
+      en: 'To the Light - Someone Called?', es: 'Hacia la Luz - ¿Alguien Llamó?', trader: 'mechanic', allModes: true, prev: ['To the Light - False Call'], exp: 10000,
+      obj: [{ t: 'other', es: 'Vuelve al Refugio' }],
+    },
+    {
+      en: 'To the Light - Clip Their Wings', es: 'Hacia la Luz - Cortarles las Alas', trader: 'mechanic', allModes: true, prev: ['To the Light - False Call'], exp: 45000,
+      obj: [
+        { t: 'plantItem', es: 'Coloca un Inhibidor de señales en la estación meteorológica de la montaña en Woods (en una sola incursión)', at: [['woods', [-171.4, null, -231.7]]] },
+        { t: 'plantItem', es: 'Coloca un Inhibidor de señales en la caseta de guardia del aserradero en Woods (en una sola incursión)', at: [['woods', [-27.36, null, 45.18]]] },
+        { t: 'extract', es: 'Usa el tránsito de Woods a Customs (en una sola incursión)', at: [['woods', [-150.37, 1.11, 403.41]]] },
+        { t: 'plantItem', es: 'Coloca un Inhibidor de señales en el segundo piso de la construcción junto al camino (Skeleton) en Customs (en una sola incursión)', at: [['customs', [209.47, null, -14.17]]] },
+        { t: 'extract', es: 'Usa el tránsito de Customs a Shoreline (en una sola incursión)', at: [['customs', [20.94, -0.33, 139.61]]] },
+        { t: 'plantItem', es: 'Coloca un Inhibidor de señales en el archivo del segundo piso (lado oeste) del edificio de administración del Balneario en Shoreline (en una sola incursión)', at: [['shoreline', [-240, 0.2, -146]]] },
+      ],
+    },
+    {
+      en: 'To the Light - Fallen Bird', es: 'Hacia la Luz - Pájaro Caído', trader: 'mechanic', allModes: true, prev: ['To the Light - Clip Their Wings'], exp: 10000,
+      obj: [{ t: 'other', es: 'Vuelve al Refugio' }],
+    },
+    {
+      en: 'To the Light - Dangerous Ambitions', es: 'Hacia la Luz - Ambiciones Peligrosas', trader: 'mechanic', allModes: true, prev: ['To the Light - Fallen Bird'], exp: 10000,
+      obj: [{ t: 'giveItem', es: 'Entrega a Peacekeeper el amuleto de Lightkeeper' }],
+    },
+    {
+      en: 'To the Light - Bite the Dust', es: 'Hacia la Luz - Morder el Polvo', trader: 'peacekeeper', allModes: true, prev: ['To the Light - Fallen Bird'], exp: 10000,
+      obj: [{ t: 'giveItem', es: 'Entrega las pruebas que señalan a quien está detrás de los sabotajes' }],
+    },
+    {
+      en: 'To the Light - A Time to Throw Stones', es: 'Hacia la Luz - Tiempo de Lanzar Piedras', trader: 'mechanic', map: 'the-lab', allModes: true, prev: ['To the Light - Bite the Dust'], exp: 55000,
+      obj: [{ t: 'shoot', es: 'Elimina a 2 operadores PMC en una sola incursión en The Lab', maps: ['the-lab'] }],
+    },
+    {
+      en: 'To the Light - A Time to Gather Stones', es: 'Hacia la Luz - El Momento de Juntar Piedras', trader: 'mechanic', allModes: true, prev: ['To the Light - A Time to Throw Stones'], exp: 25000,
+      obj: [{ t: 'giveItem', es: 'Entrega 2 placas de identificación PMC encontradas en incursión (nivel 30 o más)' }],
+    },
+    {
+      en: 'To the Light - The Other Side', es: 'Hacia la Luz - El Otro Lado', trader: 'mechanic', allModes: true, prev: ['To the Light - A Time to Gather Stones'], exp: 65000,
+      obj: [
+        { t: 'plantQuestItem', es: 'Esconde los materiales «Carpetas Azules» de TerraGroup en cualquier cuarto marcado de Reserve (RB-BK, RB-PKPM o RB-VO)', at: [['reserve', [-157.88, -8.16, 72.87]], ['reserve', [-120.25, -13.48, 27.7]], ['reserve', [189.65, -5.8, -224.79]]] },
+        { t: 'plantQuestItem', es: 'Esconde los materiales «Carpetas Azules» de TerraGroup en cualquier cuarto marcado de Streets of Tarkov (fábrica abandonada o habitación misteriosa)', at: [['streets-of-tarkov', [-133.47, 9.71, 272.93]], ['streets-of-tarkov', [186.18, 0.85, 227.44]]] },
+        { t: 'plantQuestItem', es: 'Esconde los materiales «Carpetas Azules» de TerraGroup en el cuarto marcado de Customs (dormitorio 314)', at: [['customs', [180.67, 6.85, 183.72]]] },
+      ],
+    },
+    {
+      en: 'To the Light - Getting Acquainted', es: 'Hacia la Luz - Conociéndose', trader: 'mechanic', map: 'lighthouse', allModes: true, prev: ['To the Light - The Other Side'], exp: 32000,
+      obj: [
+        { t: 'findQuestItem', any: true, es: 'Obtén el pendrive V3 en Lighthouse (3 lugares en el chalet negro del sur —2 en el primer piso y 1 en el sótano— y 1 en la carpa de la cancha de tenis)', at: [['lighthouse', [-133, null, 100]], ['lighthouse', [-70, null, 129]]] },
+        { t: 'other', es: 'Reprograma el transmisor de radio con el pendrive V3 (Centro de Inteligencia nivel 2 del Refugio, con electricidad todo el proceso)' },
+        { t: 'giveQuestItem', es: 'Entrega el pendrive' },
+        { t: 'visit', es: 'Visita el edificio del faro', at: [['lighthouse', [382, null, 496]]] },
+      ],
+    },
+    {
+      en: 'Make Amends - Buyout', es: 'Enmendarse - Compensación', trader: 'mechanic', allModes: true, exp: 0,
+      obj: [{ t: 'giveItem', es: 'Entrega 1.000.000 de rublos a Mechanic (aparece si el transmisor DSP queda decodificado por primera vez)' }],
+    },
+    {
+      en: 'Make Amends - Equipment', es: 'Enmendarse - Equipo', trader: 'mechanic', allModes: true, prev: ['Make Amends - Buyout'], exp: 0,
+      obj: [{ t: 'giveItem', es: 'Entrega 4 fusiles SVDS encontrados en incursión' }],
+    },
+    {
+      en: 'Make Amends - Security', es: 'Enmendarse - Seguridad', trader: 'mechanic', map: 'lighthouse', allModes: true, exp: 0,
+      obj: [
+        { t: 'plantItem', es: 'Coloca una Cámara WI-FI en el bus amarillo del puente sur que llega a la planta de tratamiento de agua en Lighthouse (aparece si el transmisor DSP queda decodificado por segunda vez)', at: [['lighthouse', [-6.25, null, -348.75]]] },
+        { t: 'plantItem', es: 'Coloca una Cámara WI-FI en la topadora amarilla del sureste de la planta de tratamiento de agua en Lighthouse', at: [['lighthouse', [-161.45, null, -444.75]]] },
+        { t: 'plantItem', es: 'Coloca una Cámara WI-FI en el camión de policía del oeste de la planta de tratamiento de agua en Lighthouse', at: [['lighthouse', [83.8, 6.61, -553.26]]] },
+        { t: 'plantItem', es: 'Coloca una Cámara WI-FI en el camión militar junto a la zona industrial, al norte de la planta de tratamiento de agua en Lighthouse', at: [['lighthouse', [-59.05, null, -791.95]]] },
+      ],
+    },
+    {
+      en: 'Make Amends - Sweep Up', es: 'Enmendarse - Limpieza', trader: 'mechanic', map: 'reserve', allModes: true, prev: ['Make Amends - Security'], exp: 0,
+      obj: [{ t: 'shoot', es: 'Elimina a 25 Raiders en Reserve', maps: ['reserve'] }],
+    },
+    {
+      en: 'Make Amends - Software', es: 'Enmendarse - Software', trader: 'mechanic', allModes: true, exp: 0,
+      obj: [{ t: 'giveItem', es: 'Entrega 15 pendrives seguros encontrados en incursión (aparece si el transmisor DSP queda decodificado por tercera vez)' }],
+    },
+    {
+      en: 'Make Amends - Quarantine', es: 'Enmendarse - Cuarentena', trader: 'mechanic', map: 'the-lab', allModes: true, prev: ['Make Amends - Software'], exp: 0,
+      obj: [{ t: 'plantItem', es: 'Coloca una Cámara WI-FI dentro de la zona de cuarentena de The Lab (aunque diga cuarentena, va en el área de experimentos con humanos: tarjeta negra)', at: [['the-lab', [-130, 0.5, -356]]] }],
+    },
+    {
+      // Se desbloquea al terminar cualquiera de las tres ramas (Equipo, Limpieza o Cuarentena): sin requisito fijo.
+      en: 'Make Amends', es: 'Enmendarse', trader: 'mechanic', map: 'lighthouse', allModes: true, exp: 0,
+      obj: [
+        { t: 'findQuestItem', any: true, es: 'Obtén el pendrive V3 en Lighthouse (se desbloquea al terminar Equipo, Limpieza o Cuarentena; 3 lugares en el chalet negro del sur y 1 en la carpa de la cancha de tenis)', at: [['lighthouse', [-133, null, 100]], ['lighthouse', [-70, null, 129]]] },
+        { t: 'other', es: 'Reprograma el transmisor de radio' },
+        { t: 'giveQuestItem', es: 'Entrega el pendrive a Mechanic' },
+        { t: 'visit', es: 'Visita el edificio del faro', at: [['lighthouse', [382, null, 496]]] },
+      ],
+    },
+    {
+      en: 'A Familiar Face...', es: 'Una Cara Conocida...', trader: 'skier', map: 'lighthouse', allModes: true, exp: 15000,
+      obj: [{ t: 'extract', es: 'Extrae de Lighthouse por el Tren Blindado llevando puesto un chaleco Kirasa-N o NFM THOR CRV', at: [['lighthouse', [6, 13, -869]]] }],
+    },
+    {
+      en: 'Scope the Clearing', es: 'Vigilar el Claro', trader: 'skier', map: 'lighthouse', allModes: true, prev: ['A Familiar Face...'], exp: 15000,
+      obj: [
+        { t: 'plantItem', es: 'Coloca la primera Cámara WI-FI en el andén del tren de los contrabandistas en Lighthouse (junto a una pila de paquetes)', at: [['lighthouse', [7.3, null, -894.2]]] },
+        { t: 'plantItem', es: 'Coloca la segunda Cámara WI-FI en el andén del tren de los contrabandistas en Lighthouse (junto a una pila de paquetes)', at: [['lighthouse', [6.2, null, -866.4]]] },
+        { t: 'plantItem', es: 'Coloca la tercera Cámara WI-FI en el tránsito a Woods de Lighthouse (en el auto volcado)', at: [['lighthouse', [99.4, null, -943.6]]] },
+      ],
+    },
+    {
+      en: 'Ease the Move', es: 'Facilitar la Mudanza', trader: 'peacekeeper', map: 'lighthouse', allModes: true, prev: ['Scope the Clearing'], exp: 20000,
+      obj: [
+        { t: 'mark', any: true, es: 'Localiza y marca el primer escondite Rogue del pueblo abandonado de la isla con un marcador MS2000 en Lighthouse (está en uno de 3 lugares)', at: [['lighthouse', [-41.3, null, -365.9]], ['lighthouse', [-164.4, null, -365.1]], ['lighthouse', [-314.6, null, -200.3]]] },
+        { t: 'mark', any: true, es: 'Localiza y marca el segundo escondite Rogue del pueblo abandonado de la isla con un marcador MS2000 en Lighthouse (está en uno de 2 lugares)', at: [['lighthouse', [-427.4, null, -263.2]], ['lighthouse', [-444, null, -316.1]]] },
+        { t: 'mark', es: 'Localiza y marca el escondite Rogue de la gruta con un marcador MS2000 en Lighthouse', at: [['lighthouse', [181, null, -468.4]]] },
+      ],
+    },
+    {
+      en: 'Cut Down to the Root', es: 'Cortar de Raíz', trader: 'jaeger', map: 'lighthouse', allModes: true, prev: ['Scope the Clearing'], exp: 30000,
+      obj: [{ t: 'shoot', es: 'Elimina a 15 Rogues en Lighthouse', maps: ['lighthouse'] }],
+    },
+    {
+      // En el juego se activa al aceptar "Cut Down to the Root"; aquí se pide la misión anterior a esa.
+      en: 'Preserve a Valuable Piece', es: 'Preservar una Pieza Valiosa', trader: 'lightkeeper', map: 'lighthouse', allModes: true, prev: ['Scope the Clearing'], exp: 40000,
+      obj: [{ t: 'shoot', es: 'Elimina a 7 operadores PMC en Lighthouse (se activa al aceptar Cortar de Raíz)', maps: ['lighthouse'] }],
+    },
+  ];
+
+  // Texto en inglés de cada objetivo (de la wiki, en el mismo orden): sirve para elegir su foto de la guía.
+  const EN = {
+    'Uninvited Guests - Part 1': ['Locate and obtain the case with military equipment', 'Investigate the shack next to the sordi tower on Shoreline', 'Investigate the second floor of the weather station building on Shoreline', 'Investigate the hydroelectric power station on Shoreline', 'Bring the case with military equipment to the BTR Driver'],
+    'Uninvited Guests - Part 2': ['Obtain and hand over the case with military equipment'],
+    'Unanswered Calls': ["Stash Therapist's letter at the reception desk on the second floor of the TerraGroup office on Ground Zero", 'Extract from the location through the Nakatani Basement Stairs or Emercom Checkpoint exfil'],
+    'Cast the Net': ['Plant a WI-FI Camera in the Ural truck near the hydroelectric power station on Shoreline', "Plant a WI-FI Camera in the excavator at the stream near the smugglers' base on Shoreline", 'Plant a WI-FI Camera on the concrete mixer truck at the collapsed crane on Streets of Tarkov', 'Plant a WI-FI Camera on the bio toilet near the Rodina cinema on Streets of Tarkov', 'Plant a WI-FI Camera in the cargo truck cabin near Mira Ave on Ground Zero', 'Plant a WI-FI Camera inside the yellow bus in the underground tunnel on Ground Zero'],
+    'Know Your Enemy': ['Hand over 5 any Black Division plate carriers'],
+    'Reverse Gear': ['Locate and obtain the Wi-Fi Camera from the Ural truck near the hydroelectric power station on Shoreline', "Locate and obtain the Wi-Fi Camera from the excavator at the stream near the smugglers' base on Shoreline", 'Locate and obtain the Wi-Fi Camera from the concrete mixer truck at the collapsed crane on Streets of Tarkov', 'Locate and obtain the Wi-Fi Camera from the bio toilet near the Rodina cinema on Streets of Tarkov', 'Locate and obtain the Wi-Fi Camera from the cargo truck cabin near Mira Ave on Ground Zero', 'Locate and obtain the Wi-Fi Camera from yellow bus in the underground tunnel on Ground Zero', 'Hand over the cameras'],
+    'Key to Understanding': ['Locate and obtain the Black Division encryption keys', 'Hand over the found item'],
+    "What's in the Bag?": ['Locate and obtain the Briefcase with documents', 'Hand over the found item'],
+    'Forbidden Knowledge': ['Locate and obtain 3 14-4 KORD SSDs', 'Hand over the found intel'],
+    "Sheep in Wolf's Clothing": ['Eliminate 4 Black Division operatives while wearing a Black Division plate carrier on Shoreline', 'Eliminate 4 Black Division operatives while wearing a Black Division plate carrier on Streets of Tarkov', 'Eliminate 4 Black Division operatives while wearing a Black Division plate carrier on Ground Zero'],
+    'Final Stretch': ["Locate and obtain the laptop from Fence's stash on Streets of Tarkov", 'Hand over the found item'],
+    'Consequences of Our Decisions': ['Decrypt the data from the secret facility laptop', "Read the data recovered from Fence's laptop", 'Hand over the laptop'],
+    'Desperate Assault': ['Eliminate 8 Black Division operatives in The Lab'],
+    'Stay Clear of Blast Zone': ['Plant a TP-200 TNT brick at the Health Resort west side fence breach on Shoreline', 'Plant a TP-200 TNT brick at the Health Resort north side fence breach on Shoreline', 'Plant a TP-200 TNT brick at the Health Resort east side fence breach on Shoreline'],
+    'Break the Chain': ['Destroy the transmitter on the factory chimney near the unfinished construction site on Customs', 'Destroy the transmitter on the power line tower on Customs', 'Destroy the transmitter on top of the mountain on Woods', 'Destroy the transmitter on the cell tower on Woods'],
+    'Digital Puzzle': ['Hand over the data from the Black Division rugged laptop'],
+    'Price for Information': ['Use the transit from Shoreline to Lighthouse', 'Use the transit from Lighthouse to Reserve', 'Use the transit from Reserve to Woods', 'Eliminate any 10 targets except Black Division while completing the other objectives'],
+    'In the Name of Humanity...': ['Eliminate any 3 targets during 20:00-08:00 on Interchange', 'Locate the hidden keycard panel in the Burger Spot bathroom on Interchange', 'Locate the hidden TerraGroup saferoom on Interchange', 'Locate and access Container 14 on Interchange', 'Obtain the carbon fiber case from Container 14 on Interchange', 'Use the transit from Interchange to Streets of Tarkov', 'Eliminate any 3 targets during 20:00-08:00 on Streets of Tarkov', 'Stash the carbon fiber case on the 3rd floor balcony of the Pinewood Hotel restaurant on Streets of Tarkov', 'Launch a yellow signal flare at the tram that collapsed into the sewers on Streets of Tarkov'],
+    '...for the Good of the Chosen': ['Report back to Lightkeeper'],
+    'Historical Prospects': ['Eliminate 3 PMC operatives during 22:00-08:00 on Customs', 'Stash 3 PMC dogtags in the marked room on Customs', 'Eliminate 3 PMC operatives during 22:00-08:00 on Woods', 'Stash 3 PMC dogtags at the abandoned village marked circle on Woods', 'Eliminate 3 PMC operatives during 22:00-08:00 on Streets of Tarkov', 'Stash 3 PMC dogtags in the marked circle in Nikitskaya St. 8 second floor apartment on Streets of Tarkov'],
+    'Honest Review': ['Scout the intersection at the village on Lighthouse', 'Scout the UN checkpoint at the main road on Lighthouse', 'Scout the parking between the two main buildings at the water treatment plant on Lighthouse', 'Share your feedback with the BTR Driver'],
+    "I'm Something of a BTR Myself": ['Eliminate 15 Scavs with any 7.62x54R caliber weapon on Lighthouse', 'Report back to the BTR Driver'],
+    'To the Light - Trust but Verify': ['Stash the Hard drive with false data in the server room near the weapon testing area in The Lab', 'Extract from The Lab through the Ventilation Shaft'],
+    'To the Light - False Call': ['Eliminate 5 Scavs during 21:00-06:00 on Customs', 'Eliminate 1 PMC operative during 21:00-06:00 on Customs', 'Hide a Wi-Fi camera at the AC unit at the convenience store near the bridge on Customs', 'Launch a yellow signal flare at the Shoreline transit on Customs'],
+    'To the Light - Someone Called?': ['Return to the Hideout'],
+    'To the Light - Clip Their Wings': ['Plant a Signal jammer at the weather station on the mountain on Woods', 'Plant a Signal jammer at the sawmill guardhouse on Woods', 'Use the transit from Woods to Customs', 'Plant a Signal jammer on the second floor of the roadside construction site on Customs', 'Use the transit from Customs to Shoreline', 'Plant a Signal jammer at the second floor archives in the Health Resort admin building on Shoreline'],
+    'To the Light - Fallen Bird': ['Return to the Hideout'],
+    'To the Light - Dangerous Ambitions': ['Hand over the Amulet from Lightkeeper to Peacekeeper'],
+    'To the Light - Bite the Dust': ['Hand over the evidence implicating the person behind the disruptions'],
+    'To the Light - A Time to Throw Stones': ['Eliminate 2 PMC operatives within one raid in The Lab'],
+    'To the Light - A Time to Gather Stones': ['Hand over 2 found in raid PMC dogtags (Level 30 or higher)'],
+    'To the Light - The Other Side': ['Stash the TerraGroup "Blue Folders" materials in any marked room on Reserve', 'Stash the TerraGroup "Blue Folders" materials in any marked room on Streets of Tarkov', 'Stash the TerraGroup "Blue Folders" materials in any marked room on Customs'],
+    'To the Light - Getting Acquainted': ['Obtain the V3 Flash drive on Lighthouse', 'Reflash the Radio transmitter using the V3 Flash drive', 'Hand over the flash drive', 'Visit the Lighthouse building'],
+    'Make Amends - Buyout': ['Hand over 1,000,000 RUB to Mechanic'],
+    'Make Amends - Equipment': ['Hand over the 4 found in raid SVDS sniper rifles'],
+    'Make Amends - Security': ['Place a WI-FI Camera at the yellow bus on the southern bridge approaching the water treatment plant on Lighthouse', 'Place a WI-FI Camera at the yellow bulldozer in the south-eastern part of the water treatment plant on Lighthouse', 'Place a WI-FI Camera at the police truck in the western part of the water treatment plant on Lighthouse', 'Place a WI-FI Camera at the army truck near the industrial zone in the northern part of the water treatment plant on Lighthouse'],
+    'Make Amends - Sweep Up': ['Eliminate 25 Raiders on Reserve'],
+    'Make Amends - Software': ['Hand over 15 found in raid Secure Flash drives'],
+    'Make Amends - Quarantine': ['Place a WI-FI Camera inside the quarantine zone in The Lab'],
+    'Make Amends': ['Obtain the V3 Flash drive on Lighthouse', 'Reflash the Radio transmitter', 'Hand over the flash drive to Mechanic', 'Visit the Lighthouse building'],
+    'A Familiar Face...': ['Extract from Lighthouse through the Armored Train while wearing a Kirasa-N or NFM THOR CRV body armor'],
+    'Scope the Clearing': ['Plant the first Wi-Fi Camera at the smuggler train platform on Lighthouse', 'Plant the second Wi-Fi Camera at the smuggler train platform on Lighthouse', 'Plant the third Wi-Fi Camera at the Woods transit on Lighthouse'],
+    'Ease the Move': ['Locate and mark the first Rogue stash at the abandoned island village with an MS2000 Marker on Lighthouse', 'Locate and mark the second Rogue stash at the abandoned island village with an MS2000 Marker on Lighthouse', 'Locate and mark the Rogue stash at the grotto with an MS2000 Marker on Lighthouse'],
+    'Cut Down to the Root': ['Eliminate 15 Rogues on Lighthouse'],
+    'Preserve a Valuable Piece': ['Eliminate 7 PMC operatives on Lighthouse'],
+  };
+
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+  // Agrega las misiones a los datos cargados (TT.D). Se puede llamar varias veces sin duplicar.
+  function apply(D, mode) {
+    const mapIds = (key) => Object.values(D.maps).filter((m) => m.normalizedName === key || m.normalizedName === key + '-21').map((m) => m.id);
+    const traderId = (key) => (Object.values(D.traders).find((t) => t.normalizedName === key) || {}).id;
+    const byEn = {};
+    for (const t of Object.values(D.tasks)) if (t.nameEn) byEn[t.nameEn.toLowerCase()] = t.id;
+    const added = [];
+    for (const q of Q) {
+      if (!q.allModes && mode !== 'pvp-season') continue;
+      const id = 'kb-' + slug(q.en);
+      if (D.tasks[id]) { added.push(id); continue; }
+      if (byEn[q.en.toLowerCase()]) continue; // tarkov.dev ya la tiene
+      const trader = traderId(q.trader);
+      if (!trader) continue;
+      byEn[q.en.toLowerCase()] = id;
+      D.tasks[id] = {
+        id,
+        name: (q.allModes ? '' : '[KORD BREACH] ') + q.es,
+        nameEn: q.en,
+        trader,
+        map: q.map ? mapIds(q.map)[0] || null : null,
+        minLevel: q.level || 0,
+        kappa: false,
+        lightkeeper: false,
+        faction: 'Any',
+        wiki: WIKI + encodeURIComponent(q.en.replace(/ /g, '_')),
+        image: null,
+        exp: q.exp || 0,
+        prereqs: [],
+        traderReqs: Object.entries(q.ll || {}).map(([tr, value]) => ({ trader: traderId(tr), type: 'level', value })),
+        neededKeys: [],
+        objectives: q.obj.map((o, i) => {
+          const maps = [...new Set([...(o.maps || []), ...(o.at || []).map((a) => a[0])])];
+          const obj = { id: `${id}-${i + 1}`, type: o.t, desc: o.es, descEn: (EN[q.en] || [])[i] || '', optional: !!o.opt, count: 0, fir: false, maps: maps.flatMap(mapIds) };
+          // Como zonas (sin contorno) para que el ícono sea el del tipo de objetivo. Si el objetivo está en
+          // uno de varios lugares posibles (any), como lugares de aparición: el mapa los agrupa en un ícono.
+          if (o.at && o.any) {
+            const byMap = {};
+            for (const [key, p] of o.at) for (const map of mapIds(key)) (byMap[map] = byMap[map] || []).push(p);
+            obj.locs = Object.entries(byMap).map(([map, positions]) => ({ map, positions }));
+          } else if (o.at) obj.zones = o.at.flatMap(([key, p]) => mapIds(key).map((map) => ({ map, pos: p, outline: [] })));
+          return obj;
+        }),
+        extra: true,
+      };
+      D.tasks[id]._prev = q.prev || [];
+      D.tasks[id]._prevAny = q.prevAny || null;
+      added.push(id);
+    }
+    // Requisitos por nombre en inglés, ya con todas las misiones cargadas.
+    for (const id of added) {
+      const t = D.tasks[id];
+      if (!t._prev) continue;
+      // "Nombre@active": basta con haberla aceptado.
+      t.prereqs = t._prev.map((en) => {
+        const [name, st] = en.split('@');
+        const task = byEn[name.toLowerCase()];
+        return task && { task, status: [st === 'active' ? 'active' : 'complete'] };
+      }).filter(Boolean);
+      // Una de varias (p. ej. Recta Final o Consecuencias): se cumple con cualquiera terminada.
+      if (t._prevAny) {
+        const anyOf = t._prevAny.map((en) => byEn[en.toLowerCase()]).filter(Boolean).map((task) => ({ task, status: ['complete'] }));
+        if (anyOf.length) t.prereqs.push({ task: anyOf[0].task, status: ['any'], anyOf });
+      }
+      delete t._prev;
+      delete t._prevAny;
+    }
+    return added.length;
+  }
+
+  return { apply };
+})();
