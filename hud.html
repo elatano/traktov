@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista previa HUD</title>
+<style>
+  :root { --bg: #0c0e11; --text: #e6e9ec; --muted: #8b949e; --line: #2a3138; --good: #4cbb5a; --mid: #e5c100; --low: #8b949e; --fs: 13px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; user-select: none; font: var(--fs)/1.3 "Segoe UI", system-ui, sans-serif; color: var(--text); }
+  /* Cuadros detrás: para ver cómo queda la HUD sobre otras ventanas. */
+  body { background: repeating-conic-gradient(#3a4048 0% 25%, #5b6470 0% 50%) 0 0 / 20px 20px; padding: 6px; }
+  .hud { background: var(--bg); border: 1px solid var(--line); padding: 0.45em 0.6em; display: flex; flex-direction: column; gap: 0.3em; }
+  .hud.outline { text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 -1px 0 #000, 0 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000; }
+  .top { display: flex; align-items: center; gap: 0.6em; }
+  .ph { width: 2.6em; height: 2.6em; background: rgba(255,255,255,0.15); flex: none; }
+  .name { flex: 1; min-width: 0; }
+  .name b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.08em; }
+  .name span { display: block; color: var(--muted); font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row { display: flex; justify-content: space-between; gap: 0.6em; white-space: nowrap; }
+  .row span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .row b { font-variant-numeric: tabular-nums; }
+  b.good { color: var(--good); } b.mid { color: var(--mid); } b.low { color: var(--low); }
+</style>
+</head>
+<body>
+<div class="hud" id="hud"></div>
+<script>
+// Vista previa de la HUD (la ventana real la dibuja el programa): mismo estilo, ítem de ejemplo o el
+// último escaneado. Se actualiza al cambiar el estilo en la pestaña Looteo.
+const DEFAULT_STYLE = {
+  font: 13, width: 280, bg: '#0c0e11', text: '#e6e9ec', muted: '#8b949e', line: '#2a3138', good: '#4cbb5a', mid: '#e5c100', low: '#8b949e',
+  hi: 25000, lo: 8000, bgOpacity: 100, textOpacity: 100, outline: true,
+  show: { icon: true, short: true, full: true, trader: true, market: true, slot: true, size: false },
+};
+const TRADERS = {
+  '54cb50c76803fa8b248b4571': 'Prapor', '54cb57776803fa99248b456e': 'Therapist', '579dc571d53a0658a154fbec': 'Fence',
+  '58330581ace78e27b8b10cee': 'Skier', '5935c25fb3acc3127c3d8cd9': 'Peacekeeper', '5a7c2eca46aef81a7ca2145d': 'Mechanic',
+  '5ac3b934156ae10c4430e83c': 'Ragman', '5c0647fdd443bc2504c2d371': 'Jaeger', '6617beeaa9cfa777ca915b7c': 'Ref',
+  '638f541a29ffd1183d187f57': 'Lightkeeper',
+};
+const SAMPLE = { name: 'Batería recargable', shortName: 'Batería', icon: '', price: 88000, trader: '54cb57776803fa99248b456e', traderPrice: 61000, w: 1, h: 2 };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const rub = (n) => (n ? Math.round(n).toLocaleString('es-CL') + ' ₽' : '—');
+let style = DEFAULT_STYLE;
+let item = null;
+
+function setStyle(s) {
+  s = Object.assign({}, s || {});
+  if (s.bgOpacity == null && 'transparent' in s) s.bgOpacity = s.transparent ? 0 : (s.opacity || 100);
+  if (s.textOpacity == null && 'opacity' in s) s.textOpacity = s.opacity;
+  style = Object.assign({}, DEFAULT_STYLE, s, { show: Object.assign({}, DEFAULT_STYLE.show, s.show || {}) });
+  const root = document.documentElement.style;
+  for (const k of ['bg', 'text', 'muted', 'line', 'good', 'mid', 'low']) root.setProperty('--' + k, style[k]);
+  root.setProperty('--fs', (Number(style.font) || 13) + 'px');
+  render();
+}
+
+function render() {
+  const sh = style.show;
+  const it = item || SAMPLE;
+  const slots = (it.w || 1) * (it.h || 1);
+  const perSlot = (it.price || it.traderPrice || 0) / slots;
+  const cls = perSlot >= style.hi ? 'good' : perSlot >= style.lo ? 'mid' : 'low';
+  const names = [];
+  if (sh.short) names.push(`<b>${esc(it.shortName || it.name)}</b>`);
+  if (sh.full) names.push(sh.short ? `<span>${esc(it.name)}</span>` : `<b>${esc(it.name)}</b>`);
+  const icon = sh.icon ? (it.icon ? `<img src="${esc(it.icon)}" alt="" style="width:2.6em;height:2.6em;object-fit:contain">` : '<span class="ph"></span>') : '';
+  const rows = [];
+  if (sh.trader) rows.push(`<div class="row"><span>${esc(TRADERS[it.trader] || 'Comerciante')}</span><b>${rub(it.traderPrice)}</b></div>`);
+  if (sh.market) rows.push(`<div class="row"><span>Mercado (prom. 24 h)</span><b>${rub(it.price)}</b></div>`);
+  if (sh.slot) rows.push(`<div class="row"><span>Por casilla${it.price ? '' : ' (comerciante)'}</span><b class="${cls}">${rub(perSlot)}</b></div>`);
+  if (sh.size) rows.push(`<div class="row"><span>Tamaño</span><b>${it.w || 1}×${it.h || 1}</b></div>`);
+  const hud = $('#hud');
+  // Dos opacidades, como en la ventana real: el fondo y el texto/imagen por separado.
+  const bgOp = Math.max(0, Math.min(1, Number(style.bgOpacity) / 100));
+  const txOp = Math.max(0.1, Math.min(1, Number(style.textOpacity) / 100));
+  const hex = (style.bg || '#000000').replace('#', '');
+  const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
+  hud.className = 'hud' + (style.outline && bgOp < 0.6 ? ' outline' : '');
+  hud.style.width = Math.max(100, Number(style.width) || 280) + 'px';
+  hud.style.background = `rgba(${rgb},${bgOp})`;
+  hud.style.borderColor = bgOp > 0 ? style.line : 'transparent';
+  hud.innerHTML = `<div style="opacity:${txOp};display:flex;flex-direction:column;gap:0.3em">`
+    + (icon || names.length ? `<div class="top">${icon}<div class="name">${names.join('')}</div></div>` : '') + rows.join('') + '</div>';
+}
+
+function connect() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('loot', (ev) => { const d = JSON.parse(ev.data); if (d && d.id) { item = d; render(); } });
+  es.addEventListener('hudstyle', (ev) => setStyle(JSON.parse(ev.data)));
+  es.onerror = () => { es.close(); setTimeout(connect, 2000); };
+}
+fetch('/api/config').then((r) => r.json()).then((c) => setStyle(c.hudStyle)).catch(() => setStyle(null));
+connect();
+</script>
+</body>
+</html>

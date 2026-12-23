@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traktov</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==">
+  <link rel="stylesheet" href="css/app.css?v=138">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">TRAKTOV</div><span id="marca-donante" class="marca-donante hidden" title="Apoya el proyecto"></span>
+    <nav class="tabs" id="tabs">
+      <button data-view="pmc">Mi PMC</button>
+      <button data-view="quests" class="active">Misiones</button>
+      <button data-view="map">Mapa</button>
+      <button data-view="hideout">Hideout</button>
+      <button data-view="items">Ítems</button>
+      <button data-view="loot">Looteo</button>
+      <button data-view="sync">Sincronizar <span id="sync-dot" class="dot"></span></button>
+    </nav>
+    <div class="profile">
+      <label>Nivel <input id="p-level" type="number" min="1" max="79" value="1"></label>
+      <label>Facción
+        <select id="p-faction"><option>USEC</option><option>BEAR</option></select>
+      </label>
+      <label>Modo
+        <select id="p-mode"><option value="regular">PvP</option><option value="pvp-season">PvP Temporada</option><option value="pve">PvE</option></select>
+      </label>
+    </div>
+  </header>
+
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    <div id="loading-text">Cargando…</div>
+  </div>
+
+  <main id="views">
+    <!-- MI PMC -->
+    <section id="view-pmc" class="view scroll">
+      <div class="sync-wrap">
+        <div class="card">
+          <h2>Mi PMC</h2>
+          <div class="pmc-form">
+            <label>Nombre <input id="pmc-name" type="text" placeholder="Tu nick en el juego"></label>
+            <label>Nivel <input id="pmc-level" type="number" min="1" max="79"></label>
+            <label>Facción <select id="pmc-faction"><option>USEC</option><option>BEAR</option></select></label>
+          </div>
+          <div id="pmc-summary" class="status"></div>
+        </div>
+        <div class="card">
+          <h3>Nivel de lealtad con cada comerciante</h3>
+          <p class="muted">Algunas misiones piden un nivel de lealtad (LL) mínimo. Con esto se desbloquean correctamente.</p>
+          <div id="pmc-traders" class="trader-levels"></div>
+        </div>
+        <div class="card">
+          <h3>Detectar tus misiones activas desde una captura</h3>
+          <ol class="steps">
+            <li>En Tarkov abre <b>Personaje → Tareas</b> (o la pestaña Tareas de un comerciante).</li>
+            <li>Haz una captura: <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> y luego <kbd>Ctrl</kbd>+<kbd>V</kbd> aquí, o arrastra la imagen, o elígela. Si la lista es larga, haz varias capturas desplazándote.</li>
+            <li>Revisa lo que se detectó y pulsa <b>Aplicar</b>. Las misiones que se marcan activas dejan sus misiones previas como completadas.</li>
+          </ol>
+          <div id="scan-drop" class="drop" tabindex="0">Pega (Ctrl+V) o arrastra aquí las capturas · <label class="btn small">Elegir imágenes<input id="scan-files" type="file" accept="image/*" multiple hidden></label></div>
+          <label class="chk"><input id="scan-auto" type="checkbox"> Escanear también las capturas del menú que hagas con la tecla del juego (carpeta Screenshots conectada)</label>
+          <div id="scan-status" class="status"></div>
+          <div id="scan-results"></div>
+          <p class="muted small">El texto se lee en tu PC con el lector de Windows. La imagen no se sube a ningún lado y el juego no se toca.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MISIONES -->
+    <section id="view-quests" class="view active">
+      <aside class="traders" id="trader-list"></aside>
+      <div class="quest-main">
+        <div class="filters">
+          <div id="f-kind" class="seg"><button data-qkind="story">📖 Historia</button><button data-qkind="side">Secundarias y operativas</button></div>
+          <select id="f-status">
+            <option value="available">Disponibles + activas</option>
+            <option value="active">Solo activas</option>
+            <option value="pending">Sin activar</option>
+            <option value="locked">Bloqueadas</option>
+            <option value="completed">Completadas</option>
+            <option value="all">Todas</option>
+          </select>
+          <select id="f-ll" title="Nivel de lealtad con el comerciante">
+            <option value="all">Toda lealtad</option>
+            <option value="1">Lealtad 1</option>
+            <option value="2">Lealtad 2</option>
+            <option value="3">Lealtad 3</option>
+            <option value="4">Lealtad 4</option>
+            <option value="0">Salen de otra misión</option>
+          </select>
+          <select id="f-map"></select>
+          <input id="f-search" type="search" placeholder="Buscar misión u objetivo…">
+          <button id="qa-toggle" class="btn small" title="Busca las misiones que tienes en el juego y márcalas como activas">＋ Marcar activas</button>
+          <button id="goal-toggle" class="btn small" title="Elige qué quieres conseguir (un final, Kappa, un ítem, un comerciante…) y te marco las misiones que te llevan ahí">🎯 Objetivo</button>
+          <label class="chk"><input id="f-kappa" type="checkbox"> Solo Kappa</label>
+          <label class="chk" title="Solo las misiones que piden tus objetivos"><input id="f-goal" type="checkbox"> Solo objetivo 🎯</label>
+          <span id="quest-count" class="muted"></span>
+          <span id="season-chip" class="season-chip hidden">Temporada · progreso separado</span>
+          <div id="f-view" class="seg view-toggle">
+            <button data-qview="cards" title="Tarjetas">▦ Tarjetas</button>
+            <button data-qview="list" title="Listado">☰ Listado</button>
+            <button data-qview="tree" title="Árbol de misiones">⑂ Árbol</button>
+          </div>
+        </div>
+        <div id="qa-panel" class="qa-panel hidden">
+          <div class="qa-head">
+            <input id="qa-input" type="search" placeholder="Escribe una misión que tengas activa en el juego…" autocomplete="off">
+            <span class="muted small">Enter marca la primera. Las misiones previas se completan solas.</span>
+            <button id="qa-close" class="btn small" title="Cerrar">✕</button>
+          </div>
+          <div id="qa-results" class="qa-results"></div>
+          <div id="qa-active" class="qa-active"></div>
+        </div>
+        <div id="goal-panel" class="goal-panel hidden">
+          <div class="qa-head">
+            <input id="goal-input" type="search" placeholder="¿Qué quieres conseguir? Un final, Kappa, un ítem para comprar o fabricar, un comerciante, el Hideout o una misión…" autocomplete="off">
+            <button id="goal-close" class="btn small" title="Cerrar">✕</button>
+          </div>
+          <div id="goal-results" class="qa-results"></div>
+          <div id="goal-list" class="goal-list"></div>
+        </div>
+        <div id="goal-bar" class="goal-bar hidden"></div>
+        <div id="quest-list" class="quest-list"></div>
+      </div>
+    </section>
+
+    <!-- MAPA -->
+    <section id="view-map" class="view">
+      <div class="map-top">
+        <div class="map-strip-wrap"><button class="strip-arrow" data-strip="-1" title="Ver mapas anteriores">‹</button><div id="map-buttons" class="map-strip"></div><button class="strip-arrow" data-strip="1" title="Ver más mapas">›</button></div>
+        <select id="m-select" class="m-select" title="Mapa"></select>
+        <div id="m-styles" class="seg"></div>
+        <label id="m-size" class="m-size" title="Tamaño de los íconos del mapa"><span class="m-size-a">◉</span><input type="range" min="50" max="130" step="5"><span class="m-size-b">◉</span></label>
+        <div id="m-modes" class="seg hidden"><button data-goview="map" class="active">🗺 Mapa</button><button data-goview="loot">💰 Looteo</button></div>
+        <button id="m-track" class="btn small" title="Seguimiento: muestra solo la zona donde estás y lo que tienes cerca"><span class="ic">🎯</span><span class="lbl">Seguimiento</span></button>
+        <button id="m-fitall" class="btn small hidden" title="Ver el mapa completo"><span class="ic">⤢</span><span class="lbl">Ver todo</span></button>
+        <button id="m-follow" class="btn small active hidden" title="El mapa sigue lo que hace el PC"><span class="ic">📡</span><span class="lbl">Siguiendo al PC</span></button>
+        <button id="m-phone" class="btn small hidden" title="Ver este mapa en el celular">📱 Celular</button>
+        <button id="m-ui-hide" class="btn small" title="Ocultar paneles (tecla H)"><span class="ic">👁</span><span class="lbl">Ocultar interfaz</span></button>
+      </div>
+      <div class="map-wrap">
+        <div id="map" class="map"></div>
+        <div id="m-pick-note" class="pick-note hidden"></div>
+        <button id="m-ui-show" class="map-fab ui-show" title="Mostrar interfaz (tecla H)">☰ Mostrar interfaz</button>
+        <div id="map-player" class="map-player hidden"></div>
+        <div id="m-dock" class="dock">
+          <div class="panel" data-panel="floors">
+            <button class="panel-head" data-panel-toggle="floors"><span class="chev"></span>Pisos <span class="panel-hint">Alt + rueda</span></button>
+            <div class="panel-body"><div id="m-floors" class="floor-list"></div>
+              <div id="m-vista3d" class="seg seg-wide v3-btns hidden"><button data-v3="caminar" title="Recorrer el mapa a pie, desde donde estás o desde el centro de la vista">Caminar</button><button data-v3="arriba">Desde arriba</button><button data-v3="liviano" title="Sin sombras y con menos detalle, para tenerlo abierto mientras juegas">Liviano</button></div>
+              <label id="m-only-floor-wrap" class="chk small floor-only" title="Oculta los íconos de los demás pisos (si no, se ven más tenues y con una flecha ▲▼)"><input id="m-only-floor" type="checkbox"> Mostrar solo los de este piso</label></div>
+          </div>
+          <div id="m-ruta-panel" class="panel panel-ruta hidden" data-panel="ruta">
+            <button class="panel-head" data-panel-toggle="ruta"><span class="chev"></span>Ruta <span id="m-ruta-n" class="ms-count"></span></button>
+            <div class="panel-body"><div id="m-ruta"></div></div>
+          </div>
+          <div class="panel panel-pack" data-panel="pack">
+            <button class="panel-head" data-panel-toggle="pack"><span class="chev"></span>Qué llevar <span id="m-pack-count" class="ms-count"></span></button>
+            <div class="panel-body">
+              <div class="muted small pk-hint">Suma las misiones de la lista de abajo. Oculta con 👁 las que no vas a hacer. <button id="m-pack-reset" class="pk-reset hidden" title="Quitar las marcas para armar el inventario de nuevo">Desmarcar todo</button></div>
+              <input id="m-pack-q" class="pk-q" type="search" placeholder="Buscar objeto o misión…" aria-label="Buscar en Qué llevar">
+              <div id="m-pack" class="pk-list"></div>
+            </div>
+          </div>
+          <div class="panel panel-grow" data-panel="quests">
+            <button class="panel-head" data-panel-toggle="quests"><span class="chev"></span>Misiones <span id="m-task-count" class="ms-count"></span></button>
+            <div class="panel-body">
+              <div id="m-scope" class="seg seg-wide">
+                <button data-scope="active">Activas</button>
+                <button data-scope="all">Activas + disponibles</button>
+              </div>
+              <div id="m-scope-note" class="muted small hidden"></div>
+              <div class="ms-tools">
+                <select id="m-trader" title="Filtrar por vendedor"></select>
+                <input id="m-search" type="search" placeholder="Filtrar…">
+                <label class="chk small"><input id="m-show-done" type="checkbox"> Ver hechos</label>
+                <button id="m-fold-all" class="btn small" title="Plegar todas las misiones">⊟</button>
+                <button id="m-hide-all" class="btn small" title="Ocultar todas del mapa (después muestras solo las que quieras con el ojo)">👁</button>
+              </div>
+              <div id="map-tasks" class="map-tasks"></div>
+            </div>
+          </div>
+        </div>
+        <div id="m-legend" class="legend"></div>
+      </div>
+    </section>
+
+    <!-- HIDEOUT -->
+    <section id="view-hideout" class="view scroll">
+      <div class="filters">
+        <span class="muted">Marca el nivel de cada módulo. Los ítems de todos los niveles que faltan están en la pestaña <b>Ítems</b>.</span>
+        <div id="h-view" class="seg view-toggle">
+          <button data-hview="map">⑂ Mapa de módulos</button>
+          <button data-hview="cards">▦ Tarjetas</button>
+        </div>
+      </div>
+      <div id="hideout-map" class="hideout-map">
+        <div class="hm-scroll"><div id="hideout-canvas" class="tree-canvas"></div></div>
+        <aside id="hideout-detail" class="hideout-detail"></aside>
+      </div>
+      <div id="hideout-grid" class="hideout-grid hidden"></div>
+    </section>
+
+    <!-- ITEMS -->
+    <section id="view-items" class="view scroll">
+      <div class="filters">
+        <select id="i-source">
+          <option value="all">Misiones + hideout</option>
+          <option value="quest">Solo misiones</option>
+          <option value="hideout">Solo hideout</option>
+        </select>
+        <input id="i-search" type="search" placeholder="Buscar ítem…">
+        <label class="chk"><input id="i-fir" type="checkbox"> Solo FIR</label>
+        <label class="chk"><input id="i-hide-done" type="checkbox"> Ocultar los que ya tengo</label>
+        <span id="item-count" class="muted"></span>
+      </div>
+      <div id="item-grid" class="item-grid"></div>
+    </section>
+
+    <!-- LOOTEO -->
+    <section id="view-loot" class="view scroll">
+      <div class="loot-wrap">
+        <div class="loot-top">
+          <div id="l-modes" class="seg hidden"><button data-goview="map">🗺 Mapa</button><button data-goview="loot" class="active">💰 Looteo</button></div>
+          <div id="loot-status" class="loot-status">Escáner apagado</div>
+          <button id="loot-toggle" class="btn primary">Activar escáner</button>
+          <button id="loot-hud" class="btn hidden" title="Ventana chica fijada encima de las demás con el ítem escaneado">🗔 Abrir HUD</button>
+          <button id="loot-hud-lock" class="btn hidden" title="Fijada: queda quieta y los clics la atraviesan. Sin fijar: se puede arrastrar para ubicarla">📌 Fijar HUD</button>
+        </div>
+        <div id="loot-card" class="loot-card empty">Pasa el mouse sobre un ítem en Tarkov y aquí verás su valor y si lo necesitas.</div>
+        <div id="loot-history" class="loot-history"></div>
+        <details id="hud-cfg" class="loot-help card hidden">
+          <summary>Personalizar HUD</summary>
+          <div class="hud-cfg">
+            <div class="hud-form">
+              <label class="hud-wide">Dónde se muestra
+                <select data-k="mode"><option value="fixed">Fija (donde la ubiques)</option><option value="cursor">Junto al mouse (solo sobre un ítem reconocido)</option></select></label>
+              <div class="hud-wide hud-cursor-only muted small">Junto al mouse aparece encima de la pantalla del juego mientras tienes el mouse sobre un ítem (es un overlay). No toca el juego, pero no se puede garantizar que el anticheat lo ignore. Necesita el juego en ventana sin bordes.</div>
+              <label class="hud-cursor-only">Lado del mouse
+                <select data-k="corner"><option value="tr">Arriba a la derecha</option><option value="br">Abajo a la derecha</option><option value="tl">Arriba a la izquierda</option><option value="bl">Abajo a la izquierda</option></select></label>
+              <label class="hud-cursor-only">Distancia <input type="range" min="4" max="80" step="2" data-k="gap"><output data-out="gap"></output></label>
+              <label class="hud-wide">Tamaño de letra <input type="range" min="7" max="32" step="1" data-k="font"><input type="number" class="hud-px" min="7" max="32" step="1" data-k="font"> px</label>
+              <label class="hud-wide">Ancho <input type="range" min="100" max="600" step="5" data-k="width"><input type="number" class="hud-px" min="100" max="600" step="5" data-k="width"> px</label>
+              <label class="hud-wide">Opacidad del fondo <input type="range" min="0" max="100" step="5" data-k="bgOpacity"><output data-out="bgOpacity"></output></label>
+              <label class="hud-wide">Opacidad del texto e imagen <input type="range" min="10" max="100" step="5" data-k="textOpacity"><output data-out="textOpacity"></output></label>
+              <div class="hud-wide muted small">Fondo en 0 % = solo se ve el texto y la imagen (al fijarla; sin fijar se ve un poco para poder moverla).</div>
+              <label class="hud-wide"><input type="checkbox" data-k="outline"> Contorno oscuro en el texto cuando el fondo es transparente (para leerlo sobre cualquier fondo)</label>
+              <label><input type="color" data-k="bg"> Fondo</label>
+              <label><input type="color" data-k="text"> Texto</label>
+              <label><input type="color" data-k="muted"> Texto secundario</label>
+              <label><input type="color" data-k="line"> Borde</label>
+              <label><input type="color" data-k="good"> Valor alto</label>
+              <label><input type="color" data-k="mid"> Valor medio</label>
+              <label><input type="color" data-k="low"> Valor bajo</label>
+              <label class="hud-wide">Valor alto desde <input type="number" min="0" step="1000" data-k="hi"> ₽ por casilla</label>
+              <label class="hud-wide">Valor medio desde <input type="number" min="0" step="1000" data-k="lo"> ₽ por casilla</label>
+              <div class="hud-wide muted small">Mostrar</div>
+              <label><input type="checkbox" data-show="icon"> Ícono</label>
+              <label><input type="checkbox" data-show="short"> Nombre corto</label>
+              <label><input type="checkbox" data-show="full"> Nombre completo</label>
+              <label><input type="checkbox" data-show="trader"> Mejor comerciante</label>
+              <label><input type="checkbox" data-show="market"> Mercado (prom. 24 h)</label>
+              <label><input type="checkbox" data-show="slot"> Valor por casilla</label>
+              <label><input type="checkbox" data-show="size"> Tamaño (casillas)</label>
+              <div class="hud-wide"><button class="btn small" id="hud-reset">Restablecer</button></div>
+            </div>
+            <div class="hud-prev"><div class="muted small">Vista previa (ítem de ejemplo)</div><iframe id="hud-preview" title="Vista previa de la HUD"></iframe></div>
+          </div>
+        </details>
+        <details class="loot-help card">
+          <summary>Cómo funciona y requisitos</summary>
+          <ul>
+            <li>Juega en <b>ventana sin bordes</b> (no en pantalla completa exclusiva).</li>
+            <li>El escáner mira solo un recuadro alrededor del mouse, unas 4 veces por segundo, y solo cuando Tarkov está al frente. No dibuja nada sobre el juego, no simula teclas y no guarda archivos.</li>
+            <li>Reconoce el ítem por su imagen (al instante) y, si hay dudas, por el nombre corto que el juego muestra arriba a la derecha.</li>
+            <li>"Tienes" es el contador de la pestaña Ítems: súmale o réstale con + / − al recoger o vender.</li>
+            <li>Riesgo: bajo, pero no cero. No es un programa aprobado por Battlestate.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <!-- SINCRONIZAR -->
+    <section id="view-sync" class="view scroll">
+      <div class="sync-wrap">
+        <div class="card safe">
+          <h2>Conexión con tu personaje</h2>
+          <p>Tu avance y tu posición salen de los registros de texto y las capturas que Tarkov guarda en tu disco: la app solo los lee. No lee la memoria del juego, no intercepta su red, no modifica sus archivos ni simula teclas.</p>
+          <p>El escáner del modo Looteo es opcional y parte apagado. Si lo activas, mira una imagen de tu pantalla, y su HUD es una ventana que puede quedar encima del juego. Ningún programa externo puede garantizar que el anticheat lo ignore.</p>
+          <p class="muted browser-only">Funciona en Chrome o Edge. El navegador te pedirá permiso para leer cada carpeta (solo lectura).</p>
+          <p class="muted backend-only">El programa encuentra solo la carpeta de Tarkov y la de capturas. Si no, elígelas abajo con "Examinar".</p>
+        </div>
+        <div id="sync-unsupported" class="card warn hidden browser-only">Tu navegador no permite leer carpetas locales. Abre la app en <b>Chrome</b> o <b>Edge</b>.</div>
+        <div class="card browser-only">
+          <h3>1. Logs del juego → progreso de misiones automático</h3>
+          <p>Cada vez que aceptas, completas o fallas una misión, el juego lo anota en sus logs. La app los lee cada 3 segundos y actualiza tu progreso. También detecta en qué mapa entras.</p>
+          <p class="muted">Carpeta: <code>&lt;carpeta de instalación&gt;\Logs</code> — por ejemplo <code>C:\Battlestate Games\Escape from Tarkov\Logs</code> (en Steam: <code>…\steamapps\common\Escape from Tarkov\build\Logs</code>).</p>
+          <div class="row">
+            <button id="s-logs" class="btn primary">Elegir carpeta Logs</button>
+            <button id="s-logs-forget" class="btn">Desconectar</button>
+            <button id="s-reread" class="btn">Releer todos los logs</button>
+          </div>
+          <div id="s-logs-status" class="status"></div>
+        </div>
+        <div class="card browser-only">
+          <h3>2. Capturas de pantalla → tu posición en el mapa</h3>
+          <p>Tarkov pone tus coordenadas en el nombre de cada captura. Durante la partida pulsa la tecla de captura (<kbd>Impr Pant</kbd> por defecto) y tu posición y orientación aparecen en la pestaña Mapa.</p>
+          <p class="muted">Carpeta: <code>Documentos\Escape From Tarkov\Screenshots</code></p>
+          <div class="row">
+            <button id="s-shots" class="btn primary">Elegir carpeta Screenshots</button>
+            <button id="s-shots-forget" class="btn">Desconectar</button>
+          </div>
+          <div id="s-shots-status" class="status"></div>
+          <label class="chk"><input id="s-auto-map" type="checkbox"> Cambiar al mapa de la partida automáticamente</label>
+        </div>
+        <div id="s-app-card" class="card hidden">
+          <h3>Carpetas del juego</h3>
+          <div id="s-app-status" class="status"></div>
+          <div class="path-row"><label class="grow">Carpeta Logs de Tarkov (misiones automáticas)<input id="s-logs-dir" type="text" class="w100"></label><button class="btn" data-browse="s-logs-dir">Examinar…</button></div>
+          <div class="path-row"><label class="grow">Carpeta de capturas (tu posición)<input id="s-shots-dir" type="text" class="w100" placeholder="Documentos\Escape From Tarkov\Screenshots"></label><button class="btn" data-browse="s-shots-dir">Examinar…</button></div>
+          <div class="row">
+            <label>Tamaño de casilla del escáner (px) <input id="s-cell" type="number" min="30" max="160" placeholder="auto"></label>
+            <button id="s-app-save" class="btn primary">Guardar</button>
+          </div>
+          <div class="row">
+            <a class="btn" href="/api/loot/debug" target="_blank" rel="noopener">Ver lo que ve el escáner</a>
+            <button id="s-quit" class="btn danger">Cerrar Traktov</button>
+          </div>
+        </div>
+        <div id="s-reconnect-card" class="card hidden">
+          <p>El navegador necesita que vuelvas a confirmar el permiso de lectura después de reiniciarlo.</p>
+          <button id="s-reconnect" class="btn primary">Reconectar carpetas</button>
+        </div>
+        <div class="card">
+          <h3>Actividad reciente</h3>
+          <ul id="s-events" class="events"></ul>
+        </div>
+        <div class="card">
+          <h3>Tu progreso</h3>
+          <p class="muted browser-only">Se guarda en este navegador. Exporta una copia de vez en cuando.</p>
+          <p class="muted backend-only">Se guarda en el programa (%LOCALAPPDATA%\Traktov), separado por modo. Exporta una copia de vez en cuando.</p>
+          <div class="row">
+            <button id="s-export" class="btn">Exportar progreso</button>
+            <label class="btn">Importar progreso<input id="s-import" type="file" accept=".json" hidden></label>
+            <button id="s-refresh" class="btn">Actualizar datos de tarkov.dev</button>
+            <button id="s-reset" class="btn danger">Borrar progreso</button>
+          </div>
+          <div id="s-data-info" class="status"></div>
+        </div>
+        <div id="s-apoyo" class="card hidden">
+          <h3>Apoyar el proyecto</h3>
+          <p>Traktov es gratis, con todas sus funciones. Si te sirve, puedes donar. Como agradecimiento recibes un código que cambia los colores y muestra tu nombre junto al título.</p>
+          <div id="s-temas" class="seg temas"></div>
+          <div class="row"><a id="s-donar" class="btn primary hidden" target="_blank" rel="noopener">Donar</a><span id="s-codigo-fila" class="row"><input id="s-codigo" type="text" placeholder="Código de donante" autocomplete="off" spellcheck="false"><button id="s-codigo-ok" class="btn">Usar código</button></span></div>
+          <div id="s-codigo-res" class="status" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h3>Acerca de Traktov</h3>
+          <p>Proyecto hecho por fans, sin relación con Battlestate Games ni respaldo de ellos. Escape from Tarkov y su contenido pertenecen a Battlestate Games Limited.</p>
+          <p>El programa no toca el juego: solo lee sus registros y tus capturas de pantalla. Tu progreso se queda en tu PC.</p>
+          <p class="muted small">Datos, íconos y nombres de lugares: <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> (sus mapas, que se usan solo si falta el propio, son <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>). Historia y fotos de referencia: <a href="https://escapefromtarkov.fandom.com" target="_blank" rel="noopener">wiki de Escape from Tarkov</a> (<a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>). Documentos de temporada: <a href="https://tarkovdocsmap.com" target="_blank" rel="noopener">tarkovdocsmap.com</a>. Programas incluidos: Leaflet, three.js y QRCode.js.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <div id="modal" class="modal hidden"><div class="modal-box"><button class="modal-close" aria-label="Cerrar">×</button><div id="modal-body"></div></div></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="></script>
+  <script src="js/store.js?v=138"></script>
+  <script src="js/apoyo.js?v=138"></script>
+  <script src="js/data.js?v=138"></script>
+  <script src="js/extraquests.js?v=138"></script>
+  <script src="js/lealtad.js?v=138"></script>
+  <script src="js/questfix.js?v=138"></script>
+  <script src="js/spotphotos.js?v=138"></script>
+  <script src="js/logic.js?v=138"></script>
+  <script src="js/graph.js?v=138"></script>
+  <script src="js/icons.js?v=138"></script>
+  <script src="js/plano.js?v=138"></script>
+  <script src="js/mapview.js?v=138"></script>
+  <script src="js/mapas3d.js?v=138"></script>
+  <script src="js/mapswitch.js?v=138"></script>
+  <script src="js/gamesync.js?v=138"></script>
+  <script src="js/remote.js?v=138"></script>
+  <script src="js/docsmap.js?v=138"></script>
+  <script src="js/story.js?v=138"></script>
+  <script src="js/scanner.js?v=138"></script>
+  <script src="js/goals.js?v=138"></script>
+  <script src="js/wiki.js?v=138"></script>
+  <script src="js/salidas.js?v=138"></script>
+  <script src="js/palancas.js?v=138"></script>
+  <script src="js/ruta.js?v=138"></script>
+  <script src="js/paneles.js?v=138"></script>
+  <script src="js/llevar.js?v=138"></script>
+  <script src="js/storyspots.js?v=138"></script>
+  <script src="js/storyes.js?v=138"></script>
+  <script src="js/app.js?v=138"></script>
+  <script type="importmap">{"imports":{"three":"./js/vendor/three/three.module.min.js"}}</script>
+  <script type="module" src="js/mapview3d.js?v=138"></script>
+</body>
+</html>
