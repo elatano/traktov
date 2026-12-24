@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -34,8 +35,8 @@ def _open(url, timeout=20):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Traktov"}), timeout=timeout)
 
 
-def _check():
-    if time.time() - _found["time"] < EVERY and _found["time"]:
+def _check(every=EVERY):
+    if time.time() - _found["time"] < every and _found["time"]:
         return
     _found["time"] = time.time()
     try:
@@ -65,7 +66,15 @@ def start(current, quit_app):
         if _job["phase"] or not getattr(sys, "frozen", False) or not _found["asset"] or _found["latest"] <= current:
             return
         _job.update(phase="bajando", pct=0, error="")
-    threading.Thread(target=_run, args=(dict(_found["asset"]), quit_app), daemon=True, name="update").start()
+    threading.Thread(target=_go, args=(current, quit_app), daemon=True, name="update").start()
+
+
+def _go(current, quit_app):
+    # Lo que se sabía puede tener horas: si entretanto salió otra versión, el archivo anterior ya no está.
+    with _lock:
+        _check(every=30)
+        asset = dict(_found["asset"])
+    _run(asset, quit_app)
 
 
 def _run(asset, quit_app):
@@ -105,6 +114,10 @@ def _run(asset, quit_app):
         _job["phase"] = "listo"
         time.sleep(1.5)   # la página alcanza a mostrar que se va a reabrir
         quit_app()
+    except urllib.error.HTTPError:   # justo se está publicando otra versión: GitHub tarda un minuto en mostrarla
+        _found["time"] = 0.0
+        _fail(config.tr("GitHub todavía está publicando la versión nueva. Prueba de nuevo en un minuto.",
+                        "GitHub is still publishing the new version. Try again in a minute."))
     except PermissionError:
         _fail(config.tr("Windows no deja escribir en la carpeta de Traktov. Muévelo a otra carpeta o baja la versión nueva a mano.",
                         "Windows doesn't allow writing to Traktov's folder. Move it to another folder or download the new version yourself."))
