@@ -3357,7 +3357,8 @@ window.TT = window.TT || {};
   // Eventos en vivo del programa de escritorio (PC y celular).
   // Versión de la página: el programa rechaza el progreso de páginas más viejas (por ejemplo una
   // pestaña olvidada en el navegador) y las páginas se recargan solas cuando hay una versión nueva.
-  const WEB_VERSION = 141;
+  const WEB_VERSION = 142;
+  TT.version = WEB_VERSION;
   const progressUrl = (mode) => `/api/progress?mode=${encodeURIComponent(mode)}&v=${WEB_VERSION}`;
 
   function liveHandlers(extra) {
@@ -3610,6 +3611,7 @@ window.TT = window.TT || {};
         else if (game && cfg.mode !== game) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { mode: game }).catch(() => {});
         else { await syncProgressWithApp(); await applyLogSnapshot(); }
         bindAppSettings();
+        TT.actualizar.iniciar();
         TT.remote.events(liveHandlers({
           position: (shot) => {
             const s = Object.assign({}, shot, { time: new Date(shot.time) });

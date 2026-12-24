@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Traktov</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==">
-  <link rel="stylesheet" href="css/app.css?v=141">
+  <link rel="stylesheet" href="css/app.css?v=142">
 </head>
 <body>
   <header class="topbar">
@@ -20,7 +20,9 @@
       <button data-view="sync">Sincronizar <span id="sync-dot" class="dot"></span></button>
     </nav>
     <div class="profile">
-      <label>Nivel <input id="p-level" type="number" min="1" max="79" value="1"></label>
+      <button id="b-actualizar" class="btn primary hidden" title="Hay una versión nueva: haz clic para actualizar"></button>
+      <button id="b-sugerencias" class="btn" title="Enviar una sugerencia o avisar de un error" aria-label="Sugerencias">💬 <span>Sugerencias</span></button>
+      <label class="corto" title="Nivel">Nivel <input id="p-level" type="number" min="1" max="79" value="1"></label>
       <label class="corto" title="Facción">Facción
         <select id="p-faction"><option>USEC</option><option>BEAR</option></select>
       </label>
@@ -375,38 +377,40 @@
   <div id="modal" class="modal hidden"><div class="modal-box"><button class="modal-close" aria-label="Cerrar">×</button><div id="modal-body"></div></div></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="></script>
-  <script src="js/en.js?v=141"></script>
-  <script src="js/idioma.js?v=141"></script>
-  <script src="js/store.js?v=141"></script>
-  <script src="js/apoyo.js?v=141"></script>
-  <script src="js/data.js?v=141"></script>
-  <script src="js/extraquests.js?v=141"></script>
-  <script src="js/aldia.js?v=141"></script>
-  <script src="js/lealtad.js?v=141"></script>
-  <script src="js/questfix.js?v=141"></script>
-  <script src="js/spotphotos.js?v=141"></script>
-  <script src="js/logic.js?v=141"></script>
-  <script src="js/graph.js?v=141"></script>
-  <script src="js/icons.js?v=141"></script>
-  <script src="js/plano.js?v=141"></script>
-  <script src="js/mapview.js?v=141"></script>
-  <script src="js/mapas3d.js?v=141"></script>
-  <script src="js/mapswitch.js?v=141"></script>
-  <script src="js/gamesync.js?v=141"></script>
-  <script src="js/remote.js?v=141"></script>
-  <script src="js/story.js?v=141"></script>
-  <script src="js/scanner.js?v=141"></script>
-  <script src="js/goals.js?v=141"></script>
-  <script src="js/wiki.js?v=141"></script>
-  <script src="js/salidas.js?v=141"></script>
-  <script src="js/palancas.js?v=141"></script>
-  <script src="js/ruta.js?v=141"></script>
-  <script src="js/paneles.js?v=141"></script>
-  <script src="js/llevar.js?v=141"></script>
-  <script src="js/storyspots.js?v=141"></script>
-  <script src="js/storyes.js?v=141"></script>
-  <script src="js/app.js?v=141"></script>
+  <script src="js/en.js?v=142"></script>
+  <script src="js/idioma.js?v=142"></script>
+  <script src="js/store.js?v=142"></script>
+  <script src="js/apoyo.js?v=142"></script>
+  <script src="js/sugerencias.js?v=142"></script>
+  <script src="js/data.js?v=142"></script>
+  <script src="js/extraquests.js?v=142"></script>
+  <script src="js/aldia.js?v=142"></script>
+  <script src="js/lealtad.js?v=142"></script>
+  <script src="js/questfix.js?v=142"></script>
+  <script src="js/spotphotos.js?v=142"></script>
+  <script src="js/logic.js?v=142"></script>
+  <script src="js/graph.js?v=142"></script>
+  <script src="js/icons.js?v=142"></script>
+  <script src="js/plano.js?v=142"></script>
+  <script src="js/mapview.js?v=142"></script>
+  <script src="js/mapas3d.js?v=142"></script>
+  <script src="js/mapswitch.js?v=142"></script>
+  <script src="js/gamesync.js?v=142"></script>
+  <script src="js/remote.js?v=142"></script>
+  <script src="js/actualizar.js?v=142"></script>
+  <script src="js/story.js?v=142"></script>
+  <script src="js/scanner.js?v=142"></script>
+  <script src="js/goals.js?v=142"></script>
+  <script src="js/wiki.js?v=142"></script>
+  <script src="js/salidas.js?v=142"></script>
+  <script src="js/palancas.js?v=142"></script>
+  <script src="js/ruta.js?v=142"></script>
+  <script src="js/paneles.js?v=142"></script>
+  <script src="js/llevar.js?v=142"></script>
+  <script src="js/storyspots.js?v=142"></script>
+  <script src="js/storyes.js?v=142"></script>
+  <script src="js/app.js?v=142"></script>
   <script type="importmap">{"imports":{"three":"./js/vendor/three/three.module.min.js"}}</script>
-  <script type="module" src="js/mapview3d.js?v=141"></script>
+  <script type="module" src="js/mapview3d.js?v=142"></script>
 </body>
 </html>

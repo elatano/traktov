@@ -121,12 +121,20 @@ El celular usa el mapa por pisos; el 3D es solo para el PC.
 - **Mapa automático:** abre el mapa de la partida cuando entras.
 - **Exportar e Importar progreso:** guardas una copia y la recuperas cuando quieras.
 
+### Actualizar
+
+Cuando hay una versión nueva aparece un botón arriba, por ejemplo **⬆ v143**. Con **Actualizar ahora**, Traktov baja la versión nueva de esta página, comprueba su huella, se cierra y se vuelve a abrir. Nunca se actualiza sin que lo pidas y tu progreso no se pierde. La versión que tenías queda al lado como `Traktov_anterior.exe`, por si quieres volver.
+
+### Sugerencias
+
+El botón **Sugerencias**, arriba a la derecha, es para avisar de un error o proponer una idea. Escribes el mensaje y se abre GitHub con todo listo para confirmarlo. Hace falta una cuenta de GitHub, que es gratis, y el mensaje queda público.
+
 ## ¿Es seguro?
 
 - **Lo que lee:** los registros de texto y las capturas de pantalla que el juego guarda en tu disco.
 - **Lo que no hace:** no lee la memoria del juego, no intercepta su red, no modifica sus archivos y no simula teclas ni clics.
 - **Lo que es opcional:** el lector de precios parte apagado. Si lo activas, mira una imagen de tu pantalla, y su ventana de precios puede quedar encima del juego.
-- **Tus datos:** el progreso se guarda en tu PC, en `%LOCALAPPDATA%\Traktov`. No hay cuentas ni se envía a ningún servidor. La app se conecta a internet para bajar datos del juego de los sitios que aparecen en los créditos.
+- **Tus datos:** el progreso se guarda en tu PC, en `%LOCALAPPDATA%\Traktov`. No hay cuentas ni se envía a ningún servidor. La app se conecta a internet para bajar datos del juego de los sitios que aparecen en los créditos y para ver en GitHub si hay una versión nueva.
 
 Battlestate Games no revisa ni aprueba este programa. Ningún programa externo puede garantizar que no habrá consecuencias en tu cuenta: úsalo bajo tu criterio.
 
@@ -156,7 +164,7 @@ Necesitas Windows 10 u 11 de 64 bits.
 
 **¿Sirve para PvE?** Sí. Arriba a la derecha eliges el modo.
 
-**¿Cómo actualizo?** Cierra Traktov y reemplaza `Traktov.exe` por el nuevo. Tu progreso no se pierde.
+**¿Cómo actualizo?** Desde la v142, con el botón que aparece arriba cuando hay una versión nueva. Si tienes la v141 o una anterior, cierra Traktov y reemplaza `Traktov.exe` por el nuevo. Tu progreso no se pierde.
 
 ## Armarlo desde el código
 
@@ -207,6 +215,10 @@ Proyecto hecho por fans, sin relación con Battlestate Games ni respaldo de ello
 **Phone.** Scan a QR code to see the live map and prices on your phone, over your own Wi-Fi.
 
 **Sync.** Reads the game logs to mark the quests you accept, complete or fail, and opens the map of your raid.
+
+**Updates.** From v142 on, a button appears at the top when there is a new version. One click downloads it from this page, checks its hash, and reopens Traktov with your progress intact. It never updates unless you ask. Your previous version stays next to it as `Traktov_anterior.exe`.
+
+**Feedback.** The button at the top right lets you report a bug or suggest an idea. It opens GitHub with your message ready; you need a free account, and the message is public.
 
 ### Install
 

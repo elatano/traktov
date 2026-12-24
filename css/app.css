@@ -34,17 +34,19 @@ code, kbd { background: var(--panel2); border: 1px solid var(--line); border-rad
 .profile { margin-left: auto; display: flex; gap: 12px; }
 .profile label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .tabs button { white-space: nowrap; }
-@media (max-width: 1280px) {
+@media (max-width: 1490px) {
   .topbar { gap: 12px; padding: 0 10px; }
   .tabs button { padding: 8px 9px; }
   .profile { gap: 8px; }
   .profile .corto { font-size: 0; gap: 0; }
-  .profile .corto select { font-size: 14px; }
+  .profile .corto select, .profile .corto input { font-size: 14px; }
   .profile select { padding: 4px 2px; }
   .profile #p-mode { max-width: 96px; }
   .profile input[type=number] { width: 52px; }
 }
-@media (max-width: 1000px) { .topbar .brand { display: none; } .tabs button { padding: 8px 6px; } }
+@media (max-width: 1280px) { #b-sugerencias span { display: none; } }
+@media (max-width: 1140px) { .topbar .brand { display: none; } .profile #p-lang { max-width: 64px; } }
+@media (max-width: 1000px) { .topbar { gap: 8px; } .tabs button { padding: 8px 5px; } .profile { gap: 5px; } .profile #p-mode { max-width: 70px; } .profile input[type=number] { width: 44px; } #b-sugerencias, #b-actualizar { padding: 4px 6px; } }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--line); margin-left: 4px; }
 .dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
 
@@ -1212,3 +1214,13 @@ body.estirando-o, body.estirando-e { cursor: ew-resize !important; } body.estira
 .dock .pz-o, .dock .pz-so { left: 0; } .dock .pz-s, .dock .pz-so { bottom: 0; }
 .rt-it input { align-self: flex-start; margin-top: 3px; } .rt-it.rt-sub small { -webkit-line-clamp: 4; } .rt-ab { font-size: 15px; }
 @media (max-width: 700px) { .pz { display: none !important; } }
+
+/* Sugerencias y errores; versión nueva */
+#b-actualizar { white-space: nowrap; }
+#act-barra { display: block; width: 100%; height: 10px; accent-color: var(--accent); }
+#act-barra.hidden { display: none; }
+#act-estado.mal { color: var(--red); }
+#b-sugerencias { white-space: nowrap; }
+.sug { max-width: 640px; margin: 0 auto; }
+.sug textarea { display: block; width: 100%; margin: 12px 0 8px; padding: 8px 10px; resize: vertical; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+.sug .btn.off { opacity: 0.45; pointer-events: none; }

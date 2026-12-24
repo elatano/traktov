@@ -18,7 +18,7 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import config
+from . import config, update
 from .events import bus
 from .items import db
 from .logs import watcher as log_watcher
@@ -38,6 +38,14 @@ pick_folder = None
 on_quit = None
 # Ventana HUD (backend/hud.py; la pone main.py).
 hud = None
+
+
+def quit_app():
+    """Cierra Traktov: la ventana propia, la HUD y el servidor."""
+    global quit_requested
+    quit_requested = True
+    if on_quit:
+        on_quit()
 
 
 def lan_ips():
@@ -246,6 +254,8 @@ def make_handler(root, port):
                 cfg["shotsDirDefault"] = config.default_shots_dir()
                 cfg["logsDirDefault"] = detect_logs_dir() or ""
                 return self._json(cfg)
+            if path == "/api/update" and self._is_local():   # ¿hay una versión nueva publicada?
+                return self._json(update.state(web_version))
             if path == "/api/logs":
                 return self._json(log_watcher.snapshot())
             if path == "/api/progress" and self._is_local():
@@ -309,7 +319,6 @@ def make_handler(root, port):
 
         # ------------------------------------------------------------ POST
         def do_POST(self):
-            global quit_requested
             path = urlparse(self.path).path
             body = self._body()
             if self._refuse():
@@ -361,11 +370,12 @@ def make_handler(root, port):
                     hud.open() if req["open"] else hud.close()
                 return self._json(dict(hud.state(), open=bool(req.get("open", hud.is_open))))
             if path == "/api/quit":
-                quit_requested = True
                 self._json({"ok": True})
-                if on_quit:
-                    threading.Timer(0.3, on_quit).start()
+                threading.Timer(0.3, quit_app).start()
                 return
+            if path == "/api/update":   # el usuario pidió actualizar
+                update.start(web_version, quit_app)
+                return self._json(update.state(web_version))
             if body is None:
                 return self._json({"error": "Tamaño inválido"}, 400)
             if path == "/api/state":

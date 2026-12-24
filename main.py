@@ -17,7 +17,7 @@ import time
 import urllib.request
 import webbrowser
 
-from backend import config, server
+from backend import config, server, update
 from backend.hud import hud
 from backend.items import db
 from backend.logs import watcher as log_watcher
@@ -108,6 +108,14 @@ def open_window(url):
                              "--no-default-browser-check", "--window-size=1500,900"])
 
 
+def finish(httpd):
+    """Apaga el servidor y, si se acaba de actualizar, abre la versión nueva."""
+    httpd.shutdown()
+    httpd.server_close()
+    update.relaunch()
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Traktov")
     ap.add_argument("--puerto", type=int, default=int(os.environ.get("TT_PORT", "5517")))
@@ -163,8 +171,7 @@ def main():
         print(f"  Celular (mismo Wi-Fi): http://{ip}:{args.puerto}/?remoto=1")
 
     if not args.sin_ventana and native_window(url):
-        httpd.shutdown()
-        return 0
+        return finish(httpd)
     # Sin ventana propia: Edge/Chrome en modo aplicación o el navegador predeterminado.
     server.pick_folder = tk_pick_folder
     if not args.sin_ventana:
@@ -183,8 +190,7 @@ def main():
             time.sleep(0.5)
     except KeyboardInterrupt:
         pass
-    httpd.shutdown()
-    return 0
+    return finish(httpd)
 
 
 if __name__ == "__main__":
