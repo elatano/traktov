@@ -14,7 +14,7 @@ Compañero para Escape from Tarkov, para Windows, en español y en inglés. Es g
 |---|---|
 | **[Mapa](#mapa)** | Dónde estás, qué hay cerca y qué llave abre cada puerta |
 | **[Mapa 3D](#mapa-3d)** | Cómo es cada edificio por dentro, desde el ángulo que quieras |
-| **[Ruta](#ruta)** | Por dónde ir para hacer tus misiones y salir |
+| **[Ruta](#ruta)** | Por dónde ir para hacer tus misiones y salir, y en qué tramos quedas expuesto |
 | **[Misiones e Historia](#misiones-e-historia)** | Qué te falta y qué hacer primero |
 | **[Precios](#precios)** | Cuánto vale lo que encuentras y si te conviene guardarlo |
 | **[Hideout e ítems](#hideout-e-ítems)** | Qué juntar y para qué |
@@ -63,9 +63,13 @@ Los mismos 13 mapas con sus edificios, muebles y túneles.
 ![Arriba, una captura de la partida en Customs; abajo, el mapa con esa misma posición y la ruta por las misiones](imagenes/ubicacion-y-ruta.jpg)
 
 - **Ruta por tus misiones:** eliges hasta 12 objetivos y una salida, y los une en el mejor orden.
-- **Con cobertura o Más corta:** la primera evita los lugares que se ven de lejos. El color va del verde al rojo según qué tan expuesto quedas.
+- **Tramos seguros y expuestos:** el color de la línea dice qué tan a la vista quedas en cada parte del camino. **Verde** es cubierto, **amarillo** es a medias y **rojo** es expuesto: ahí te pueden ver desde lejos.
+- **Cuánto te expones:** antes de partir ves los metros y qué porcentaje del camino vas a la vista.
+- **Con cobertura o Más corta:** la primera da un rodeo para evitar los lugares expuestos; la segunda va directo. Comparas las dos y eliges.
 - **Se actualiza sola:** cada captura que sacas la vuelve a trazar desde donde estás.
 - **Paradas en orden:** qué hacer en cada una y cuánto falta.
+
+![La misma ruta en Customs de dos formas: la más corta, con tramos en naranja y rojo; la que va con cobertura, en verde y amarillo](imagenes/ruta-segura.jpg)
 
 Las rutas se dibujan en el mapa 3D.
 
@@ -202,7 +206,7 @@ Proyecto hecho por fans, sin relación con Battlestate Games ni respaldo de ello
 - **Walk:** explore the map on foot with W A S D.
 - **Light:** fewer details, to keep it open while you play.
 
-**Route.** Pick up to 12 objectives and an extract, and it joins them in the best order. **With cover** avoids the spots that can be seen from far away; **Shortest** is the quickest. Routes are drawn on the 3D map.
+**Route.** Pick up to 12 objectives and an extract, and it joins them in the best order. The line is colored by how exposed you are: **green** is covered, **yellow** is partly covered and **red** is exposed, where you can be seen from far away. It also shows the total distance and how much of the way you are exposed. **With cover** goes around the exposed spots; **Shortest** goes straight. Routes are drawn on the 3D map.
 
 **Quests and Story.** Every quest by trader, as **Cards**, **List** or **Tree**, plus the story chapters step by step.
 - **Goals:** choose Kappa, a trader, an item, a hideout module or an ending, and it tells you which quests to do first.
