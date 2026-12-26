@@ -4,7 +4,7 @@
 
 Compañero para Escape from Tarkov, para Windows, en español y en inglés. Es gratis, con todas sus funciones.
 
-**[⬇ Descargar la última versión](../../releases/latest)** · [Funciones](#funciones) · [¿Es seguro?](#es-seguro) · [Instalación](#instalación) · [Preguntas](#preguntas-frecuentes) · [English](#english)
+**[⬇ Descargar la última versión](../../releases/latest)** · [Funciones](#funciones) · [¿Es seguro?](#es-seguro) · [Instalación](#instalación) · [Conectar con tu juego](CONECTAR.md) · [Preguntas](#preguntas-frecuentes) · [English](#english)
 
 ![Recorrido por el mapa 3D del Resort de Shoreline: la cámara gira, se acerca y abre el edificio piso por piso](imagenes/mapa-3d-en-movimiento.webp)
 
@@ -125,6 +125,10 @@ El celular usa el mapa por pisos; el 3D es solo para el PC.
 - **Mapa automático:** abre el mapa de la partida cuando entras.
 - **Exportar e Importar progreso:** guardas una copia y la recuperas cuando quieras.
 
+**[Guía paso a paso para conectarlo con tu juego](CONECTAR.md)**, también si moviste las carpetas a otro disco.
+
+![Recorrido: elegir la carpeta Logs, elegir la carpeta Screenshots y ver la posición en el mapa](imagenes/conectar-carpetas.webp)
+
 ### Actualizar
 
 Cuando hay una versión nueva aparece un botón arriba, por ejemplo **⬆ v143**. Con **Actualizar ahora**, Traktov baja la versión nueva de esta página, comprueba su huella, se cierra y se vuelve a abrir. Nunca se actualiza sin que lo pidas y tu progreso no se pierde. La versión que tenías queda al lado como `Traktov_anterior.exe`, por si quieres volver.
@@ -148,7 +152,7 @@ Necesitas Windows 10 u 11 de 64 bits.
 
 1. Baja `Traktov.zip` desde [Descargas](../../releases/latest) y descomprímelo donde quieras.
 2. Abre `Traktov.exe`.
-3. En **Sincronizar**, revisa que haya encontrado las carpetas del juego. Si no, elígelas con **Examinar**.
+3. En **Sincronizar**, revisa que haya encontrado las carpetas del juego. Si no, elígelas con **Examinar**: [guía paso a paso](CONECTAR.md).
 
 **Mapas 3D (opcional, cerca de 870 MB):** sin ellos la app funciona igual, con el mapa por pisos y sin 3D ni rutas. Para tenerlos, baja `mapas-3d.zip` y descomprímelo en la misma carpeta de `Traktov.exe`. Tiene que quedar `mapa3d\datos` al lado del programa. Cada mapa es una carpeta: puedes borrar los que no uses y todo lo demás sigue igual.
 
@@ -162,7 +166,7 @@ Necesitas Windows 10 u 11 de 64 bits.
 
 **¿Cómo saco la captura?** Con la tecla de captura del propio juego. El archivo que guarda trae tu posición, y de ahí la lee el mapa.
 
-**No aparece mi posición.** Revisa en **Sincronizar** que la carpeta de capturas sea la que usa el juego.
+**No aparece mi posición.** Revisa en **Sincronizar** que la carpeta de capturas sea la que usa el juego. Está explicado en la [guía para conectar las carpetas](CONECTAR.md#si-algo-no-funciona).
 
 **¿Cómo cambio el idioma?** Arriba a la derecha, en el menú 🌐: Español o English. Cambia toda la app, los nombres de misiones e ítems, la HUD y el celular. La primera vez que la abres usa el idioma de Windows.
 
@@ -189,7 +193,7 @@ Proyecto hecho por fans, sin relación con Battlestate Games ni respaldo de ello
 
 **Traktov** is a free, fan-made companion for Escape from Tarkov on Windows. The whole app is available in English and Spanish: pick the language in the 🌐 menu at the top right. On first run it follows your Windows language. The pictures on this page show the Spanish version.
 
-**[⬇ Download the latest version](../../releases/latest)**
+**[⬇ Download the latest version](../../releases/latest)** · [Connect it to your game](CONNECT.md)
 
 ### Features
 
@@ -218,7 +222,7 @@ Proyecto hecho por fans, sin relación con Battlestate Games ni respaldo de ello
 
 **Phone.** Scan a QR code to see the live map and prices on your phone, over your own Wi-Fi.
 
-**Sync.** Reads the game logs to mark the quests you accept, complete or fail, and opens the map of your raid.
+**Sync.** Reads the game logs to mark the quests you accept, complete or fail, and opens the map of your raid. **[Step-by-step guide to connect it to your game](CONNECT.md)**, also if you moved the folders to another drive.
 
 **Updates.** From v142 on, a button appears at the top when there is a new version. One click downloads it from this page, checks its hash, and reopens Traktov with your progress intact. It never updates unless you ask. Your previous version stays next to it as `Traktov_anterior.exe`.
 
@@ -230,7 +234,7 @@ You need 64-bit Windows 10 or 11.
 
 1. Download `Traktov.zip` from [Releases](../../releases/latest) and unzip it.
 2. Open `Traktov.exe`. Windows may warn you because the program has no paid digital signature: choose **More info**, then **Run anyway**. Each release lists its SHA-256 so you can check the file.
-3. In **Sync**, check that it found the game folders.
+3. In **Sync**, check that it found the game folders. If not, follow the [step-by-step guide](CONNECT.md).
 
 **3D maps and routes (optional, about 870 MB):** download `mapas-3d.zip` and unzip it into the same folder as `Traktov.exe`.
 
