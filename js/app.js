@@ -106,13 +106,21 @@ window.TT = window.TT || {};
   }
 
   // ---------- Misiones ----------
+  const objTouchesMap = (o, ids) =>
+    (o.maps || []).some((m) => ids.includes(m)) ||
+    (o.zones || []).some((z) => ids.includes(z.map)) ||
+    (o.locs || []).some((l) => ids.includes(l.map)) ||
+    userPoints(o.id).some((u) => ids.includes(u.map));
   function taskTouchesMap(task, ids) {
     if (task.map && ids.includes(task.map)) return true;
-    return task.objectives.some((o) =>
-      (o.maps || []).some((m) => ids.includes(m)) ||
-      (o.zones || []).some((z) => ids.includes(z.map)) ||
-      (o.locs || []).some((l) => ids.includes(l.map)) ||
-      userPoints(o.id).some((u) => ids.includes(u.map)));
+    return task.objectives.some((o) => objTouchesMap(o, ids));
+  }
+  // Misión de varios mapas: cuando todo lo de este ya está hecho, lo que falta es en otro y deja de salir aquí.
+  function leftOnMap(task, ids) {
+    if (!taskTouchesMap(task, ids)) return false;
+    const here = task.objectives.filter((o) => objTouchesMap(o, ids));
+    if (!here.length || here.some((o) => !L.objectiveDone(o.id))) return true;
+    return !task.objectives.some((o) => !L.objectiveDone(o.id) && (o.maps || []).concat((o.zones || []).map((z) => z.map), (o.locs || []).map((l) => l.map)).length);
   }
 
   // Puntos que el jugador marcó a mano en el mapa para un objetivo (se guardan con el progreso).
@@ -1114,7 +1122,7 @@ window.TT = window.TT || {};
       const working = L.isWorkingTask(t, onlyActive);
       const peek = t.id === mapPeek;
       if (!working && !peek) continue;
-      if (!taskTouchesMap(t, ids)) continue;
+      if (!(peek || s.mapShowDone ? taskTouchesMap : leftOnMap)(t, ids)) continue;
       if (!peek && s.mapTrader && s.mapTrader !== 'all' && t.trader !== s.mapTrader) continue;
       const showDone = s.mapShowDone || peek;
       const tr = traderOf(t);
@@ -2014,7 +2022,7 @@ window.TT = window.TT || {};
     const onlyActive = effectiveOnlyActive();
     let n = 0;
     for (const t of Object.values(TT.D.tasks)) {
-      if (!L.isWorkingTask(t, onlyActive) || !taskTouchesMap(t, ids)) continue;
+      if (!L.isWorkingTask(t, onlyActive) || !leftOnMap(t, ids)) continue;
       n += t.objectives.filter((o) => !L.objectiveDone(o.id)).length ? 1 : 0;
     }
     return n;
@@ -2332,7 +2340,7 @@ window.TT = window.TT || {};
     const onlyActive = effectiveOnlyActive();
     const counts = {};
     for (const t of Object.values(TT.D.tasks)) {
-      if (L.isWorkingTask(t, onlyActive) && taskTouchesMap(t, ids)) counts[t.trader] = (counts[t.trader] || 0) + 1;
+      if (L.isWorkingTask(t, onlyActive) && (TT.settings.mapShowDone ? taskTouchesMap : leftOnMap)(t, ids)) counts[t.trader] = (counts[t.trader] || 0) + 1;
     }
     const cur = TT.settings.mapTrader || 'all';
     const traders = Object.values(TT.D.traders).filter((t) => counts[t.id] || t.id === cur).sort((a, b) => a.order - b.order);
