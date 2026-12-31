@@ -9,6 +9,28 @@ TT.extraquests = (() => {
   const WIKI = 'https://escapefromtarkov.fandom.com/wiki/';
   // t: tipo de objetivo (define el ícono) · at: [[mapa, [x, y, z]], …] (y null = planta principal)
   const Q = [
+    // Misiones de diciembre de 2026 que tarkov.dev no trae, con el ID del juego.
+    {
+      en: 'No One Walks Away from This Business', es: 'Nadie Abandona Este Negocio', trader: 'ragman', allModes: true, juego: '6afff81825e7cd0e1237ed7f', ll: { ragman: 2 }, exp: 10000,
+      obj: [
+        { t: 'mark', es: 'Marca la salida Trailer Park con una baliza MS2000, en Customs', at: [['customs', [-316.05, -1.72, -233.13]]] },
+        { t: 'mark', es: 'Marca la salida Road to Customs con una baliza MS2000, en Shoreline', at: [['shoreline', [-859.05, -42.07, 0.49]]] },
+        { t: 'findQuestItem', es: 'Encuentra el maletín de Ragman en la cabaña este cerrada de Shoreline, en el suelo del salón (hace falta la llave Cottage back door key)', at: [['shoreline', [102.53, -47.26, 102.73]]] },
+        { t: 'giveQuestItem', es: 'Entrega el maletín' },
+        { t: 'shoot', es: 'Elimina a 10 Scavs en Shoreline', n: 10, maps: ['shoreline'] },
+      ],
+    },
+    {
+      en: 'Christmas Dinner', es: 'Cena de Navidad', pagina: 'Christmas Dinner (2026)', trader: 'prapor', allModes: true, juego: '6b23950e626dbe7e720e00a7', exp: 10000,
+      obj: [
+        { t: 'giveItem', es: "Entrega encontrado en incursión: Salchicha de res Salty Dog", item: '635a758bfefc88a93f021b8a', n: 5, fir: true },
+        { t: 'giveItem', es: "Entrega encontrado en incursión: Lata de guisantes verdes", item: '57347d692459774491567cf1', n: 5, fir: true },
+        { t: 'giveItem', es: "Entrega encontrado en incursión: Tarro de mayonesa DevilDog", item: '5bc9b156d4351e00367fbce9', n: 5, fir: true },
+        { t: 'giveItem', es: "Entrega encontrado en incursión: Botella de vodka Tarkovskaya", item: '5d40407c86f774318526545a', n: 1, fir: true },
+        { t: 'giveItem', es: "Entrega encontrado en incursión: Botella de whisky Dan Jackiel", item: '5d403f9186f7743cac3f229b', n: 1, fir: true },
+        { t: 'giveItem', es: "Entrega encontrado en incursión: Frasco de pepinillos", item: '67586af7036d7f3da60c3612', n: 3, fir: true },
+      ],
+    },
     // Temporada 2: UNTAR Control. Nombres en español de traducción propia; los puntos salen de las escenas del juego.
     {
       en: 'Peace Begins with Me', es: 'La Paz Empieza Conmigo', trader: 'peacekeeper', temporada: 2, exp: 8000,
@@ -60,7 +82,7 @@ TT.extraquests = (() => {
     },
     // Búnker End of the Line (parche 1.4.0.0), en todos los modos. Nombres en español de traducción propia.
     {
-      en: 'The Guiding Hand - Failed Retreat', es: 'La Mano que Guía - Retirada Fallida', trader: 'jaeger', map: 'reserve', allModes: true, ll: { jaeger: 2 }, exp: 28000,
+      en: 'The Guiding Hand - Failed Retreat', es: 'La Mano que Guía - Retirada Fallida', trader: 'jaeger', map: 'reserve', allModes: true, juego: '6afff81825e7cd0e1237ebb5', ll: { jaeger: 2 }, exp: 28000,
       obj: [
         { t: 'visit', es: 'Investiga la zona del tránsito a Woods en Reserve', at: [['reserve', [214.5, -5.6, -202.5]]] },
         { t: 'visit', es: 'Investiga el primer barracón de guardia en Reserve', at: [['reserve', [158.05, -5.46, -235.64]]] },
@@ -68,7 +90,7 @@ TT.extraquests = (() => {
       ],
     },
     {
-      en: 'The Guiding Hand - Trails', es: 'La Mano que Guía - Rastros', trader: 'jaeger', allModes: true, prev: ['The Guiding Hand - Failed Retreat'], exp: 28000,
+      en: 'The Guiding Hand - Trails', es: 'La Mano que Guía - Rastros', trader: 'jaeger', allModes: true, juego: '6afff81825e7cd0e1237ebbb', prev: ['The Guiding Hand - Failed Retreat'], exp: 28000,
       obj: [
         { t: 'findQuestItem', es: 'Encuentra la nota en el tránsito a Shoreline, en Lighthouse (sobre un cuerpo)', at: [['lighthouse', [-338.35, 17.54, -165.53]]] },
         { t: 'findQuestItem', es: 'Encuentra la nota en el tránsito a Lighthouse, en Woods (sobre un cuerpo)', at: [['woods', [496.04, -16.73, 348.29]]] },
@@ -500,6 +522,8 @@ TT.extraquests = (() => {
   // Texto en inglés de cada objetivo (de la wiki, en el mismo orden): sirve para elegir su foto de la guía.
   // Después de « || » va la pista del lugar: se muestra, pero no cuenta al comparar con el texto de tarkov.dev.
   const EN = {
+    'No One Walks Away from This Business': ['Mark the Trailer Park extract with an MS2000 Marker on Customs', 'Mark the Road to Customs extract with an MS2000 Marker on Shoreline', "Locate and obtain Ragman's case in the locked eastern cottage on Shoreline, on the living room floor (needs the Cottage back door key)", 'Hand over the case', 'Eliminate 10 Scavs on Shoreline'],
+    'Christmas Dinner': ['Hand over the found in raid item: Salty Dog beef sausage', 'Hand over the found in raid item: Can of green peas', 'Hand over the found in raid item: Jar of DevilDog mayo', 'Hand over the found in raid item: Bottle of Tarkovskaya vodka', 'Hand over the found in raid item: Bottle of Dan Jackiel whiskey', 'Hand over the found in raid item: Jar of pickles'],
     'The Guiding Hand - Failed Retreat': ['Investigate the Woods transit area on Reserve', 'Investigate the first guard barracks on Reserve', 'Investigate the second guard barracks on Reserve'],
     'The Guiding Hand - Trails': ['Find the note at the transit to Shoreline on Lighthouse (on a body)', 'Find the note at the transit to Lighthouse on Woods (on a body)', 'Find the note at the transit to Reserve on Customs (on a body)'],
     "The Guiding Hand - In Beast's Skin": ['Complete all three trials: The Mark, Blind Ones and Master of The Dark'],
@@ -574,6 +598,7 @@ TT.extraquests = (() => {
     for (const t of Object.values(D.tasks)) if (t.nameEn) byEn[t.nameEn.toLowerCase()] = t.id;
     const added = [];
     D.relevos = [];
+    D.porJuego = {}; // ID del juego -> misión agregada aquí: así los registros del juego también la marcan
     const lugares = (o) => {
       // Como zonas (sin contorno) para que el ícono sea el del tipo de objetivo. Si el objetivo está en
       // uno de varios lugares posibles (any), como lugares de aparición: el mapa los agrupa en un ícono.
@@ -599,9 +624,10 @@ TT.extraquests = (() => {
     for (const q of Q) {
       if (!q.allModes && (mode !== 'pvp-season' || (q.temporada || 1) !== TT.temporada.n)) continue;
       const id = 'kb-' + slug(q.en);
+      if (q.juego) D.porJuego[q.juego] = id;
       if (D.tasks[id]) { added.push(id); continue; }
       const suya = D.tasks[byEn[q.en.toLowerCase()]];
-      if (suya) { completar(suya, q, id); continue; } // tarkov.dev ya la tiene: solo se le agrega lo que le falte
+      if (suya) { if (q.juego) D.porJuego[q.juego] = suya.id; completar(suya, q, id); continue; } // tarkov.dev ya la tiene: solo se le agrega lo que le falte
       const trader = traderId(q.trader);
       if (!trader) continue;
       byEn[q.en.toLowerCase()] = id;

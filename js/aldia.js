@@ -14,6 +14,43 @@ TT.aldia = (() => {
     'interchange': ['Hole Exfill'],
     'shoreline': ['Rock Passage', 'Svetliy Dead End', 'CCP Temporary', 'Ruined House Fence', 'Alpinist'],
   };
+  // Misiones que el juego ya no tiene (la wiki las marca «Historical content») y que tarkov.dev sigue trayendo. Revisado el 31-12-2026.
+  const QUITADAS = [
+    '5bc4826c86f774106d22d88b', // The Tarkov Shooter - Part 5 (la vieja: Scavs de noche en Customs)
+    '596a204686f774576d4c95de', // Sanitary Standards - Part 2
+    '5a27d2af86f7744e1115b323', // Friend From the West - Part 2
+    '59c93e8e86f7742a406989c4', // Loyalty Buyout
+    '5a27ba9586f7741b543d8e85', // Spa Tour - Part 6
+    '5ac3460c86f7742880308185', // Farming - Part 2
+    '5ac3479086f7742880308199', // Insider
+    '5a03173786f77451cb427172', // Spa Tour - Part 2
+    '5ae448a386f7744d3730fff0', // Only Business
+    '63ab180c87413d64ae0ac20a', // Dangerous Road
+    '5ac346cf86f7741d63233a02', // Signal - Part 3
+    '5ac346e886f7741d6118b99b', // Signal - Part 4
+    '639135b04ed9512be67647d7', // Glory to CPSU - Part 1
+    '5d25e2a986f77409dd5cdf2a', // The Survivalist Path - Combat Medic
+    '5d6fb2c086f77449da599c24', // An Apple a Day Keeps the Doctor Away
+    '5a27bb5986f7741dfb660900', // Cargo X - Part 3
+    '5d25e48d86f77408251c4bfb', // Shady Business
+    '5ede567cfa6dc072ce15d6e3', // The Bunker - Part 2
+    '6179acbdc760af5ad2053585', // Easy Job - Part 2
+    '5b47876e86f7744d1c353205', // The Blood of War - Part 2
+    '5c0d0d5086f774363760aef2', // Athlete
+    '639135cd8ba6894d155e77cb', // House Arrest - Part 2
+    '5c12452c86f7744b83469073', // Perfect Mediator
+    '5c0bdb5286f774166e38eed4', // Flint
+    '5c0be5fc86f774467a116593', // Private Clinic
+    '64e7b99017ab941a6f7bf9d7', // Gendarmerie - Mall Cop
+    '64e7b9a4aac4cd0a726562cb', // Gendarmerie - Tickets, Please
+    '5d6fbc2886f77449d825f9d3', // Mentor
+    '596a101f86f7741ddb481582', // Kind of Sabotage
+    '5ae4499a86f77449783815db', // Charisma Brings Success
+    '5ae449a586f7744bde357696', // No Fuss Needed
+    '6573387d0b26ed4fde798de3', // Pets Won't Need It - Part 2
+    '675c04f4db8807b75d0f38e8', // Closer to the People
+    '675c1ec7a46173572a0bf20a', // Rite of Passage
+  ];
   // Salidas que tarkov.dev no trae. Posición aproximada, sacada del mapa de la wiki.
   const NUEVAS = {
     'lighthouse': [{ key: 'lh_vex_base_militar', name: TX('Carretera a la Base Militar (V-Ex)'), faction: 'pmc', pos: [-328.95, 16.73, -784.36] }],
@@ -107,6 +144,7 @@ TT.aldia = (() => {
   const ANTES = { '63966faeea19ac7ed845db2c': LUZ, 'kb-make-amends-buyout': LUZ, 'kb-make-amends-security': LUZ, 'kb-make-amends-software': LUZ, 'kb-make-amends': LUZ };
 
   function apply(D) {
+    for (const id of QUITADAS) delete D.tasks[id];
     const mapa = (key) => Object.values(D.maps).filter((m) => m.normalizedName === key);
     for (const m of mapa('end-of-the-line')) { if (/ Name$/.test(m.name)) m.name = 'End of the Line'; }
     const quitadas = [];
@@ -159,6 +197,7 @@ TT.aldia = (() => {
   // Misiones que antes agregábamos a mano y ahora trae tarkov.dev: lo que ya estaba marcado pasa a la oficial.
   function relevar(D, progreso) {
     let n = 0;
+    for (const id of QUITADAS) if (progreso.tasks[id]) { delete progreso.tasks[id]; n++; }
     for (const r of D.relevos || []) {
       const st = progreso.tasks[r.de];
       if (st && !progreso.tasks[r.a]) { progreso.tasks[r.a] = st; n++; }

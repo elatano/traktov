@@ -86,7 +86,8 @@ TT.sync = (() => {
   }
 
   function applyTaskEvent(msg, when) {
-    const taskId = String(msg.templateId || '').split(' ')[0];
+    const delJuego = String(msg.templateId || '').split(' ')[0];
+    const taskId = TT.D.tasks[delJuego] ? delJuego : ((TT.D.porJuego || {})[delJuego] || delJuego);
     const task = TT.D.tasks[taskId];
     if (!task) return false;
     if (msg.dt && msg.dt < TT.desde()) return false; // de una temporada anterior o de antes de empezar de cero
