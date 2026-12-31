@@ -2418,7 +2418,11 @@ window.TT = window.TT || {};
       .sort((a, b) => a.d - b.d);
     // Zona: el nombre de lugar más cercano del mapa (Water Treatment, Dorms…).
     let zone = '', zd = Infinity;
+    const piso = TT.mapview.floorFor(shot.pos);
     for (const lb of cfg.labels || []) {
+      // En un mapa de varias plantas, el nombre de otra planta no es donde estás.
+      const pisos = TT.planos.pisosDeNombre(lb, TT.mapview.floorFor), y = shot.pos[1];
+      if (pisos && !pisos.has(piso) && (y < lb.bottom - 2 || y > lb.top + 2)) continue;
       const d = Math.hypot(lb.position[0] - shot.pos[0], lb.position[1] - shot.pos[2]);
       if (d < zd) { zd = d; zone = lb.text; }
     }
@@ -2596,6 +2600,11 @@ window.TT = window.TT || {};
       TT.settings.mapOnlyFloor = e.target.checked;
       TT.saveSettings();
       renderFloorButtons(renderMap.floors || []);
+    });
+    // Esc cancela marcar una zona: el botón vuelve a su texto.
+    document.addEventListener('keydown', (e) => {
+      const b = e.key === 'Escape' && $('#m-legend [data-pvp-mas].active');
+      if (b) { b.textContent = TX('＋ Agregar zona…'); b.classList.remove('active'); }
     });
     $('#m-legend').addEventListener('input', (e) => {
       if (!e.target.matches('[data-nombres-talla]')) return;

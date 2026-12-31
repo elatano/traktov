@@ -16,7 +16,7 @@ TT.aldia = (() => {
   };
   // Salidas que tarkov.dev no trae. Posición aproximada, sacada del mapa de la wiki.
   const NUEVAS = {
-    'lighthouse': [{ key: 'lh_vex_base_militar', name: TX('Carretera a la Base Militar (V-Ex)'), faction: 'pmc', pos: [-314, 16, -787] }],
+    'lighthouse': [{ key: 'lh_vex_base_militar', name: TX('Carretera a la Base Militar (V-Ex)'), faction: 'pmc', pos: [-328.95, 16.73, -784.36] }],
   };
 
   // Salidas que el parche 1.4.0.0 agregó solo para la temporada 2 (notas del parche, 26-12-2026). tarkov.dev las trae en
@@ -32,7 +32,7 @@ TT.aldia = (() => {
     'streets-of-tarkov': { E7_car_UN: { de: 'E7_car', euros: 200 }, E2_vent: { de: 'E2' } },
   };
   // Tránsitos nuevos que llegan sin nombre.
-  const TRANSITOS = { tr_woods_eol_01_DESC: 'Transitar a End of the Line', tr_woods_eol_02_DESC: 'Transitar a End of the Line', tr_eol_woods_DESC: 'Transitar a Woods' };
+  const TRANSITOS = { tr_woods_eol_01_DESC: 'Transitar a End of the Line (1)', tr_woods_eol_02_DESC: 'Transitar a End of the Line (2)', tr_eol_woods_DESC: 'Transitar a Woods' };
 
   // Qué pide cada salida en la temporada 2 (guía de outputlag.com del 26-12-2026, hecha con las listas de salidas del juego;
   // las «vent» son todas sin mochila). «?» = la guía no está segura. La que no está aquí no tiene condición conocida.
@@ -73,7 +73,8 @@ TT.aldia = (() => {
         if (r.euros) costo.set(base || e, r.euros === true ? TX('se paga en euros') : TX`${r.euros} euros por persona`);
       }
       for (const e of m.extracts) {
-        const q = [...(pide[e.key] || []).map((k) => (k.endsWith('?') ? TX`${PIDE[k.slice(0, -1)]} (por confirmar)` : PIDE[k])), costo.get(e)].filter(Boolean);
+        // Las condiciones son de las salidas de PMC: la de Scav que comparte el nombre (Outskirts, UN Roadblock) no las lleva.
+        const q = [...(e.faction === 'scav' && !reglas[e.key] ? [] : pide[e.key] || []).map((k) => (k.endsWith('?') ? TX`${PIDE[k.slice(0, -1)]} (por confirmar)` : PIDE[k])), costo.get(e)].filter(Boolean);
         if (q.length) e.nota = TX`Temporada 2: ${q.join(' · ')}. Confírmalo en la lista de salidas del juego.`;
       }
       m.cerradas = CERRADAS[m.normalizedName] || (m.normalizedName === 'ground-zero-21' ? CERRADAS['ground-zero'] : []);

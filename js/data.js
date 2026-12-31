@@ -183,11 +183,11 @@ TT.data = (() => {
       return 'loot';
     };
     // Soldados y jefe del parche 1.4.0.0: tarkov.dev todavía no trae su nombre.
-    const MOBS = { untarPatrolman: TX('Patrulla de la UNTAR'), untarSecurity: TX('Guardia de la UNTAR'), untarSniper: TX('Francotirador de la UNTAR'), untarQRF: TX('Reacción rápida de la UNTAR'), bossPovadyr: 'Povodyr' };
-    const mobName = (mob) => { const n = mapsRaw.t((mapsRaw.data.mobs[mob] || {}).name || mob); return n === mob && MOBS[mob] ? MOBS[mob] : n; };
+    const MOBS = { untarPatrolman: TX('Patrulla de la UNTAR'), untarSecurity: TX('Guardia de la UNTAR'), untarSniper: TX('Francotirador de la UNTAR'), untarQRF: TX('Reacción rápida de la UNTAR'), bossPovadyr: 'Povodyr', followerPovadyr: TX('Seguidor de Povodyr') };
+    const mobName = (mob) => { const n = mapsRaw.t((mapsRaw.data.mobs[mob] || {}).name || mob); return (n === mob || /bossPovadyr/.test(n)) && MOBS[mob] ? MOBS[mob] : n; };
     // Tipo de enemigo según el "mob" del juego.
     const npcCat = (mob) => {
-      if (/sectant/i.test(mob)) return 'cultist';
+      if (/sectant|^followerPovadyr/i.test(mob)) return 'cultist';   // la wiki pone a Povodyr y los suyos entre los sectarios
       if (/blackdiv/i.test(mob)) return 'blackdiv';
       if (/^untar/i.test(mob)) return 'untar';
       if (/exusec/i.test(mob)) return 'rogue';
@@ -198,6 +198,8 @@ TT.data = (() => {
     const containerTypes = mapsRaw.data.lootContainers || {};
     const stationaryTypes = mapsRaw.data.stationaryWeapons || {};
     const itemName = (id) => itemsRaw.t((itemsRaw.data.items[id] || {}).name) || id;
+    // El nombre de un arma fija viene con los mapas, no con los ítems; sin traducción, t devuelve la misma clave.
+    const armaFija = (k) => [mapsRaw.t(k), itemsRaw.t(k)].find((n) => n && n !== k) || TX('Arma fija');
     const maps = {};
     for (const m of Object.values(mapsRaw.data.maps)) {
       const t = mapsRaw.t;
@@ -241,7 +243,7 @@ TT.data = (() => {
           type: h.hazardType, name: t(h.name), pos: p3(h.position), outline: (h.outline || []).map((o) => [round(o.x), round(o.z)]),
         })),
         stationary: (m.stationaryWeapons || []).filter((w) => w.position).map((w) => ({
-          name: itemsRaw.t((stationaryTypes[w.stationaryWeapon] || {}).name) || t((stationaryTypes[w.stationaryWeapon] || {}).name) || TX('Arma fija'), pos: p3(w.position),
+          name: armaFija((stationaryTypes[w.stationaryWeapon] || {}).name), pos: p3(w.position),
         })),
         btr: (m.btrStops || []).filter((x) => typeof x.x === 'number').map((x) => ({ name: t(x.name), pos: [round(x.x), round(x.y), round(x.z)] })),
       };
