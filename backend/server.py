@@ -263,7 +263,15 @@ def make_handler(root, port):
                 if not os.path.isfile(p):
                     return self._json({})
                 with open(p, "rb") as f:
-                    return self._json(f.read())
+                    raw = f.read()
+                try:
+                    good = isinstance(json.loads(raw), dict)
+                except ValueError:
+                    good = False
+                if not good:
+                    os.replace(p, p + ".damaged")
+                    return self._json({})
+                return self._json(raw)
             return super().do_GET()
 
         def _status(self):
@@ -319,6 +327,8 @@ def make_handler(root, port):
                 if b"IEND" in data[-12:] or data.endswith(b"\xff\xd9") or time.time() > limit:
                     break
                 time.sleep(0.15)
+            if not data:
+                return self._json({"error": "No existe"}, 404)
             self.send_response(200)
             self.send_header("Content-Type", "image/png" if name.lower().endswith(".png") else "image/jpeg")
             self.send_header("Content-Length", str(len(data)))
@@ -431,18 +441,19 @@ def make_handler(root, port):
                     changes = json.loads(body)
                 except ValueError:
                     return self._json({"error": "JSON inválido"}, 400)
-                cfg = config.load()
-                old_mode = cfg.get("mode", "regular")
-                if page_version(self) < web_version:
-                    changes.pop("mode", None)  # una página vieja no cambia el modo
                 folder_result = {}   # la carpeta equivocada se corrige sola y la página lo cuenta
                 for k in ("logsDir", "shotsDir"):
                     if k in changes:
                         changes[k], folder_result[k] = folders.resolve(k, str(changes[k] or ""))
-                for k in ("shotsDir", "logsDir", "cellPx", "mode", "hudStyle", "lang"):
-                    if k in changes:
-                        cfg[k] = changes[k]
-                config.save(cfg)
+                with config.LOCK:
+                    cfg = config.load()
+                    old_mode = cfg.get("mode", "regular")
+                    if page_version(self) < web_version:
+                        changes.pop("mode", None)  # una página vieja no cambia el modo
+                    for k in ("shotsDir", "logsDir", "cellPx", "mode", "hudStyle", "lang"):
+                        if k in changes:
+                            cfg[k] = changes[k]
+                    config.save(cfg)
                 if "lang" in changes and "hudStyle" not in changes:  # la HUD se redibuja en el idioma nuevo
                     bus.publish("hudstyle", cfg.get("hudStyle"))
                 if "hudStyle" in changes:  # la HUD (y su vista previa) se actualizan al instante

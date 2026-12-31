@@ -3262,6 +3262,7 @@ window.TT = window.TT || {};
       try {
         const json = JSON.parse(await file.text());
         if (!json.progress || !json.progress.tasks) throw new Error(TX('El archivo no es un progreso válido'));
+        if (json.mode && json.mode !== TT.settings.mode && !confirm(TX('Esta copia es de otro modo de juego. ¿Importarla en el modo actual de todas formas?'))) { e.target.value = ''; return; }
         TT.progress = Object.assign(TT.progress, json.progress);
         TT.saveProgress();
         renderAll();
@@ -3269,7 +3270,7 @@ window.TT = window.TT || {};
       } catch (err) { toast(TX('No pude importar: ') + err.message); }
       e.target.value = '';
     });
-    $('#s-refresh').addEventListener('click', async () => { await loadData(true); renderAll(); toast(TX('Datos actualizados.')); });
+    $('#s-refresh').addEventListener('click', async () => { await loadData(true); renderAll(); if (!TT.D.stale) toast(TX('Datos actualizados.')); });
     $('#s-reset').addEventListener('click', empezarDeCero);
   }
 
@@ -3783,14 +3784,15 @@ window.TT = window.TT || {};
         bindAppSettings();
         TT.actualizar.iniciar();
         TT.remote.events(liveHandlers({
-          position: (shot) => {
+          position: (shot, old) => {
             const s = Object.assign({}, shot, { time: new Date(shot.time) });
             TT.sync.state.lastShot = s;
+            if (old) { if (currentView === 'map') drawPlayer(); renderSync(); return; }
             onSyncEvent({ type: 'position', shot: s });
             TT.remote.publishNow();
           },
-          menushot: (m) => {
-            if (!TT.settings.scanAuto) return;
+          menushot: (m, old) => {
+            if (!TT.settings.scanAuto || old) return;
             fetch('/api/shot?name=' + encodeURIComponent(m.name)).then((r) => (r.ok ? r.blob() : null)).then((b) => b && runScan([b], true));
           },
           // Otra ventana (por ejemplo la versión anterior en el navegador) guardó un progreso más nuevo.
@@ -3813,8 +3815,9 @@ window.TT = window.TT || {};
             toast(TX`El juego cambió a ${$('#p-mode option[value="' + d.mode + '"]').textContent}: muestro ese progreso.`);
             setMode(d.mode);
           },
-          map: (d) => { TT.sync.state.currentMapNameId = d.nameId; onSyncEvent({ type: 'map', nameId: d.nameId }); },
-          owned: (ch) => {
+          map: (d, old) => { TT.sync.state.currentMapNameId = d.nameId; onSyncEvent({ type: old ? 'map-initial' : 'map', nameId: d.nameId }); },
+          owned: (ch, old) => {
+            if (old) return;
             TT.progress.owned[ch.id] = Math.max(0, (TT.progress.owned[ch.id] || 0) + ch.delta);
             TT.saveProgress();
             renderItems();

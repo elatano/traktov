@@ -207,9 +207,10 @@ class Hud:
 
     def set_locked(self, on):
         self.locked = bool(on)
-        cfg = config.load()
-        cfg["hudLocked"] = self.locked
-        config.save(cfg)
+        with config.LOCK:
+            cfg = config.load()
+            cfg["hudLocked"] = self.locked
+            config.save(cfg)
         bus.publish("hud", self.state())
 
     # ---------------------------------------------------------------- hilo de la ventana
@@ -481,9 +482,10 @@ class Hud:
         if self.follows_cursor:
             return
         self._drag = None
-        cfg = config.load()
-        cfg["hud"] = {"x": self._xy[0], "y": self._xy[1]}
-        config.save(cfg)
+        with config.LOCK:
+            cfg = config.load()
+            cfg["hud"] = {"x": self._xy[0], "y": self._xy[1]}
+            config.save(cfg)
 
 
 hud = Hud()

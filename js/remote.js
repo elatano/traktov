@@ -64,8 +64,14 @@ TT.remote = (() => {
       es = new EventSource('/api/events');
       for (const [kind, fn] of Object.entries(handlers)) {
         if (kind === 'online') continue;
-        es.addEventListener(kind, (ev) => { try { fn(JSON.parse(ev.data)); } catch (e) { console.warn(kind, e); } });
+        es.addEventListener(kind, (ev) => {
+          let old = false;
+          try { old = replay && sessionStorage.getItem('tt-ev-' + kind) === ev.data; if (['owned', 'position', 'map', 'menushot'].includes(kind)) sessionStorage.setItem('tt-ev-' + kind, ev.data); } catch (e) { /* sin almacenamiento */ }
+          try { fn(JSON.parse(ev.data), old); } catch (e) { console.warn(kind, e); }
+        });
       }
+      let replay = true; // hasta el primer "status" llegan los últimos eventos, no los nuevos
+      es.addEventListener('status', () => { replay = false; });
       es.onopen = () => handlers.online && handlers.online(true);
       es.onerror = () => {
         handlers.online && handlers.online(false);

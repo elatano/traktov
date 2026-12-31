@@ -97,6 +97,12 @@ class LogWatcher(threading.Thread):
                     chunk = fh.read(size - off)
                 # Solo hasta el último salto de línea (un bloque podría estar a medio escribir).
                 cut = chunk.rfind(b"\n")
+                if is_notif and cut >= 0:
+                    open_ = chunk.rfind(b"\n{", 0, cut)
+                    if open_ >= 0 and chunk.find(b"\n}", open_, cut) < 0:
+                        cut = chunk.rfind(b"\n", 0, open_)
+                    elif b"Got notification" in chunk[chunk.rfind(b"\n", 0, cut) + 1: cut]:
+                        cut = chunk.rfind(b"\n", 0, cut)
                 if cut < 0:
                     continue
                 self._offsets[f.path] = off + cut + 1

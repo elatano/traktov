@@ -3,6 +3,7 @@
 window.TT = window.TT || {};
 
 TT.en = {
+  'Esta copia es de otro modo de juego. ¿Importarla en el modo actual de todas formas?': 'This backup is from a different game mode. Import it into the current mode anyway?',
   // ----- Interfaz -----
   'Apoya el proyecto': 'Support the project',
   'Mi PMC': 'My PMC',
@@ -711,7 +712,7 @@ TT.en = {
   'Guardado.': 'Saved.',
   'No pude abrir el selector de carpetas: escribe la ruta y pulsa Guardar.': 'I couldn\'t open the folder picker: type the path and press Save.',
   '¿Cerrar Traktov? Se apagan el escáner y el modo celular.': 'Close Traktov? The scanner and phone mode will be turned off.',
-  'Traktov se cerró. Ya puedes cerrar esta ventana.': 'Traktov was closed. You can close this window now.',
+  'Traktov se cerró. Ya puedes cerrar esta ventana.': 'Traktov was closed. Press F5 or switch tabs to start it again.',
   'Aceptada': 'Accepted',
   'Fallada': 'Failed',
   '📱 Ver el mapa en el celular': '📱 View the map on your phone',

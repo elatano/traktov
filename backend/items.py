@@ -46,16 +46,25 @@ class ItemDB:
 
     # ----- datos -----
     def load(self, mode="regular"):
+        try:
+            return self._load(mode)
+        except Exception:
+            if not self._load(mode, True):
+                raise
+
+    def _load(self, mode, any_age=False):
         cache = os.path.join(config.APP_DIR, f"items-{mode}.json")
         try:
-            if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < 12 * 3600:
+            if os.path.exists(cache) and (any_age or time.time() - os.path.getmtime(cache) < 12 * 3600):
                 with open(cache, encoding="utf-8") as f:
                     self.items = json.load(f)
                 self.ready = True
                 self.status = f"{len(self.items)} ítems (caché)"
-                return
+                return True
         except (OSError, ValueError):
             pass
+        if any_age:
+            return False
         self.status = "Descargando lista de ítems…"
         raw = _get_json(f"{BASE}{mode}/items")["data"]["items"]
         en = _get_json(f"{BASE}{mode}/items_en")["data"]

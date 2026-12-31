@@ -3,6 +3,7 @@ import ctypes
 import json
 import os
 import secrets
+import threading
 import sys
 import uuid
 
@@ -56,21 +57,31 @@ def maps3d_dir():
     return None
 
 
+LOCK = threading.RLock()   # hold it from load to save, so two changes at once don't undo each other
+
+
 def load():
     cfg = dict(DEFAULTS)
     try:
-        with open(CONFIG_PATH, encoding="utf-8") as f:
-            cfg.update(json.load(f))
+        with LOCK, open(CONFIG_PATH, encoding="utf-8") as f:
+            saved = json.load(f)
+        if isinstance(saved, dict):
+            cfg.update(saved)
     except (OSError, ValueError):
         pass
+    for k in ("shotsDir", "logsDir", "mode"):
+        if not isinstance(cfg.get(k, ""), str):
+            cfg[k] = DEFAULTS.get(k, "")
     return cfg
 
 
 def save(cfg):
     global _lang
     _lang = cfg.get("lang")
-    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
+    with LOCK:
+        with open(CONFIG_PATH + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+        os.replace(CONFIG_PATH + ".tmp", CONFIG_PATH)
 
 
 _lang = None
