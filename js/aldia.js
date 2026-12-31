@@ -100,6 +100,11 @@ TT.aldia = (() => {
     'Eliminate PMC operatives': 'Elimina operadores PMC',
   };
 
+  // Piden algo de Historia, o una misión anterior, que tarkov.dev no trae: salían disponibles desde el nivel 1.
+  const BOREAS = ['69ce204c8702b378f9091e4b', '69ce1de03e15cd80bd06f6c9', '69ce21e990144e437802b1e0', '69ce1cfb298a6529b30d712b', '69c26c07683c9831020018c7'];
+  const LUZ = 'kb-to-the-light-getting-acquainted';
+  const ANTES = { '63966faeea19ac7ed845db2c': LUZ, 'kb-make-amends-buyout': LUZ, 'kb-make-amends-security': LUZ, 'kb-make-amends-software': LUZ, 'kb-make-amends': LUZ };
+
   function apply(D) {
     const mapa = (key) => Object.values(D.maps).filter((m) => m.normalizedName === key);
     for (const m of mapa('end-of-the-line')) { if (/ Name$/.test(m.name)) m.name = 'End of the Line'; }
@@ -120,6 +125,9 @@ TT.aldia = (() => {
       for (const q of quitadas) if (base && q[0].normalizedName === 'ground-zero-21' && !q[1].length) q[1] = base[1].map((e) => Object.assign({}, e));
       salidasDeTemporada(D, quitadas);
     }
+    // Requisitos que faltan en tarkov.dev (wiki, 26-12-2026).
+    for (const id of BOREAS) if (D.tasks[id]) D.tasks[id].historia = 'Boreas';
+    for (const [id, antes] of Object.entries(ANTES)) if (D.tasks[id] && D.tasks[antes] && !D.tasks[id].prereqs.length) D.tasks[id].prereqs = [{ task: antes, status: ['complete'] }];
     const comienzos = [];
     for (const t of Object.values(D.tasks)) {
       for (const o of t.objectives) {

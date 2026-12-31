@@ -5,6 +5,8 @@ window.TT = window.TT || {};
 TT.en = {
   'Esta copia es de otro modo de juego. ¿Importarla en el modo actual de todas formas?': 'This backup is from a different game mode. Import it into the current mode anyway?',
   // ----- Interfaz -----
+  'reputación {0} o menos con {1}': '{1} reputation {0} or lower',
+  'reputación {0} con {1}': '{1} reputation {0}',
   'Apoya el proyecto': 'Support the project',
   'Mi PMC': 'My PMC',
   'Misiones': 'Quests',

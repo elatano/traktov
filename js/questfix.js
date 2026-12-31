@@ -8,7 +8,7 @@ window.TT = window.TT || {};
 
 TT.questfix = (() => {
   const API = 'https://escapefromtarkov.fandom.com/api.php';
-  const CACHE_KEY = 'wiki-objectives';
+  const CACHE_KEY = 'wiki-objectives-2';
   const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
   const clean = (l) => l.replace(/<[^>]+>/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, '$1').replace(/\{\{[^}]*\}\}/g, '')
@@ -44,7 +44,9 @@ TT.questfix = (() => {
         if (!p.revisions) continue;
         let title = p.title;
         while (back[title] && !batch.includes(title)) title = back[title];
-        const objs = objectivesFrom(p.revisions[0].slots.main['*']);
+        const texto = p.revisions[0].slots.main['*'];
+        if (/^\s*\{\{\s*historical/i.test(texto)) { (out['*retiradas'] = out['*retiradas'] || []).push(title); continue; }
+        const objs = objectivesFrom(texto);
         if (objs.length) out[title] = objs;
       }
     }
@@ -92,6 +94,8 @@ TT.questfix = (() => {
 
   function applyAll(D, wiki) {
     let n = 0;
+    const fuera = new Set(wiki['*retiradas'] || []);   // ya no están en el juego; si algo vigente las pide, se quedan
+    for (const t of Object.values(D.tasks)) if (!t.extra && fuera.has(t.nameEn) && !Object.values(D.tasks).some((x) => !fuera.has(x.nameEn) && x.prereqs.some((r) => r.task === t.id))) { delete D.tasks[t.id]; n++; }
     for (const t of Object.values(D.tasks)) if (!t.extra && fixTask(t, wiki[t.nameEn])) n++;
     return n;
   }

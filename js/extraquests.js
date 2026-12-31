@@ -77,6 +77,7 @@ TT.extraquests = (() => {
     },
     {
       en: "The Guiding Hand - In Beast's Skin", es: 'La Mano que Guía - En la Piel de la Bestia', trader: 'jaeger', allModes: true, prev: ['The Guiding Hand - Trails'], exp: 0,
+      incluye: ['The Guiding Hand - The Mark', 'The Guiding Hand - Blind Ones', 'The Guiding Hand - Master of The Dark'],
       obj: [{ t: 'other', es: 'Completa las tres pruebas: La Marca, Los Ciegos y Señor de la Oscuridad' }],
     },
     {
@@ -631,6 +632,7 @@ TT.extraquests = (() => {
       };
       D.tasks[id]._prev = q.prev || [];
       D.tasks[id]._prevAny = q.prevAny || null;
+      if (q.incluye) D.tasks[id].incluye = q.incluye.map((en) => 'kb-' + slug(en)); // terminarla es haber terminado estas
       added.push(id);
     }
     // Requisitos por nombre en inglés, ya con todas las misiones cargadas.

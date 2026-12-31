@@ -2953,8 +2953,8 @@ window.TT = window.TT || {};
     const { need, fir } = itemTotals(n);
     const have = TT.progress.owned[n.id] || 0;
     const parts = [];
-    if (TT.settings.itemFilters.source !== 'hideout' && n.quest + n.questFir) parts.push(TX`Misiones: ${n.quest + n.questFir}${n.questFir ? ` (${n.questFir} FIR)` : ''}`);
-    if (TT.settings.itemFilters.source !== 'quest' && n.hideout + n.hideoutFir) parts.push(`Hideout: ${n.hideout + n.hideoutFir}${n.hideoutFir ? ` (${n.hideoutFir} FIR)` : ''}`);
+    if (TT.settings.itemFilters.source !== 'hideout' && n.quest + n.questFir) parts.push(TX`Misiones: ${(n.quest + n.questFir).toLocaleString(TX.local)}${n.questFir ? ` (${n.questFir.toLocaleString(TX.local)} FIR)` : ''}`);
+    if (TT.settings.itemFilters.source !== 'quest' && n.hideout + n.hideoutFir) parts.push(`Hideout: ${(n.hideout + n.hideoutFir).toLocaleString(TX.local)}${n.hideoutFir ? ` (${n.hideoutFir} FIR)` : ''}`);
     return `<div class="it ${have >= need ? 'complete' : ''}" data-item="${n.id}">
       <img src="${esc(itemIcon(n.id))}" alt="" loading="lazy">
       <div class="it-body"><div class="it-name" title="${esc(itemName(n.id))}">${esc(itemName(n.id))}${fir ? '<span class="tag fir">FIR</span>' : ''}</div>

@@ -6,7 +6,7 @@ TT.data = (() => {
   const BASE = 'https://json.tarkov.dev/';
   const MAP_CONFIG_URL = 'https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json';
   const LANG = TX.lang; // en español, los nombres en inglés quedan de respaldo
-  const VERSION = 18;
+  const VERSION = 20;
   const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
   // Orden habitual de los comerciantes en el juego.
@@ -126,6 +126,7 @@ TT.data = (() => {
         unlocks: unlocksOf(task, useItem),
         prereqs: (task.taskRequirements || []).map((r) => ({ task: r.task, status: r.status || ['complete'] })),
         traderReqs: (task.traderRequirements || []).map((r) => ({ trader: r.trader, type: r.requirementType, value: r.value })),
+        fails: (task.failConditions || []).filter((f) => f.type === 'taskStatus' && f.task && f.task !== task.id && [].concat(f.status || 'complete').includes('complete')).map((f) => f.task),
         neededKeys: (task.neededKeys || []).map((nk) => ({ map: nk.map, keys: nk.keys.map(useItem) })),
         objectives: task.objectives.map((o) => {
           const obj = {

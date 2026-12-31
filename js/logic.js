@@ -17,7 +17,7 @@ TT.logic = (() => {
 
   function prereqMet(req) {
     if (req.anyOf) return req.anyOf.some(prereqMet);   // basta con una de varias
-    const st = TT.progress.tasks[req.task];
+    const st = TT.progress.tasks[req.task] || (cerrada(TT.D.tasks[req.task]) ? 'failed' : undefined);
     return req.status.some((s) => {
       if (s === 'complete') return st === 'completed';
       if (s === 'active') return st === 'active' || st === 'completed';
@@ -26,10 +26,25 @@ TT.logic = (() => {
     });
   }
 
+  // Se pierde al completar su alternativa (p. ej. Chemical - Part 4, Big Customer u Out of Curiosity: solo una).
+  const cerrada = (task) => !!task && (task.fails || []).some((id) => TT.progress.tasks[id] === 'completed');
+
+  // Quien la da todavía no está desbloqueado (Jaeger, Ref): no hay nada suyo marcado ni su nivel puesto.
+  function faltaComerciante(task) {
+    if (TT.progress.traders[task.trader] != null) return null;
+    if (abreDe !== TT.D) { abreDe = TT.D; abre = {}; for (const t of Object.values(TT.D.tasks)) for (const u of t.unlocks || []) if (u.kind === 'trader') abre[u.trader] = t; }
+    const q = abre[task.trader];
+    if (!q || q.id === task.id || TT.progress.tasks[q.id] === 'completed') return null;
+    return Object.keys(TT.progress.tasks).some((id) => (TT.D.tasks[id] || {}).trader === task.trader) ? null : q;
+  }
+  let abre = null, abreDe = null;
+
   function taskStatus(task) {
     const stored = TT.progress.tasks[task.id];
     if (stored === 'completed' || stored === 'failed' || stored === 'active') return stored;
     if (!factionOk(task)) return 'unavailable';
+    if (cerrada(task)) return 'failed';
+    if (faltaComerciante(task) || task.traderReqs.some((r) => r.type === 'reputation')) return 'locked';   // la reputación no se puede saber: se dice cuál pide
     if (task.minLevel > TT.progress.level) return 'locked';
     if (!traderOk(task)) return 'locked';
     if (!task.prereqs.every(prereqMet)) return 'locked';
@@ -57,6 +72,9 @@ TT.logic = (() => {
     for (const r of task.traderReqs) {
       if (r.type === 'level' && traderLevel(r.trader) < r.value) reasons.push(`${(TT.D.traders[r.trader] || {}).name} LL${r.value}`);
     }
+    const uq = faltaComerciante(task);
+    if (uq) reasons.push(uq.name);
+    for (const r of task.traderReqs) if (r.type === 'reputation') reasons.push(r.value < 0 ? TX`reputación ${r.value} o menos con ${(TT.D.traders[r.trader] || {}).name}` : TX`reputación ${r.value} con ${(TT.D.traders[r.trader] || {}).name}`);
     if (faltaCapitulo(task)) reasons.push(TX`Capítulo «${task.historia}» de Historia`);
     const f = TT.lealtad.falta(task);
     if (f) reasons.push(TX`${f.need} misiones de lealtad ${f.ll} completadas (llevas ${f.have})`);
@@ -86,8 +104,11 @@ TT.logic = (() => {
         seen.add(id);
         const t = TT.D.tasks[id];
         if (!t) continue;
+        if (id !== taskId || status === 'completed') for (const otra of t.incluye || []) {
+          if (TT.D.tasks[otra] && TT.progress.tasks[otra] !== 'completed') { TT.progress.tasks[otra] = 'completed'; cascaded++; }
+        }
         for (const req of t.prereqs) {
-          if (req.status.includes('complete') && TT.progress.tasks[req.task] !== 'completed') {
+          if (req.status.includes('complete') && TT.progress.tasks[req.task] !== 'completed' && !(req.status.length > 1 && prereqMet(req))) {
             TT.progress.tasks[req.task] = 'completed';
             cascaded++;
             stack.push(req.task);
