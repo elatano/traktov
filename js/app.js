@@ -2128,7 +2128,7 @@ window.TT = window.TT || {};
       if (TT.mapview.can3d && TT.mapview.can3d(cfg)) styles.push(['3d', '3D']);
       else if (TT.mapas3d.falta(cfg.key)) styles.push(['falta3d', '3D']);
       $('#m-styles').innerHTML = styles.length > 1
-        ? styles.map(([k, t]) => `<button data-style="${k}" class="${info.style === k ? 'active' : ''}"${k === 'falta3d' ? TX(' title="Falta bajar los mapas 3D"') : k === '3d' ? TX(' title="Vista 3D. Arrastrar: mover · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"') : ''}>${t}</button>`).join('')
+        ? styles.map(([k, t]) => `<button data-style="${k}" class="${info.style === k ? 'active' : ''}"${k === 'falta3d' ? TX(' title="Falta bajar los mapas 3D"') : k === '3d' ? TX(' title="Vista 3D. Arrastrar o W A S D: mover · Shift: más rápido · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"') : ''}>${t}</button>`).join('')
         : `<button class="active" disabled>${info.style === '3d' ? '3D' : TX('Abstracto')}</button>`;
       refreshMapMarkers();
       drawPlayer();
@@ -2470,6 +2470,7 @@ window.TT = window.TT || {};
       mapPeek = null;
       TT.settings.mapKey = e.target.value;
       TT.saveSettings();
+      if (TT.settings.mapStyle === '3d') e.target.blur(); // si no, W A S D cambiarían de mapa
       renderMap();
     });
     // Al girar el celular (o cambiar mucho el tamaño), reajustar el mapa a la pantalla nueva.

@@ -538,7 +538,7 @@ TT.en = {
   'Este mapa tiene un solo nivel.': 'This map has a single level.',
   'Abstracto': 'Abstract',
   'title="Falta bajar los mapas 3D"': 'title="The 3D maps still need to be downloaded"',
-  'title="Vista 3D. Arrastrar: mover · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"': 'title="3D view. Drag: move · Right click: rotate · Wheel: zoom · E / Q: go up or down a floor"',
+  'title="Vista 3D. Arrastrar o W A S D: mover · Shift: más rápido · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"': 'title="3D view. Drag or W A S D: move · Shift: faster · Right click: rotate · Wheel: zoom · E / Q: go up or down a floor"',
   'Para entrar': 'To get in',
   'Llaves y tarjetas': 'Keys and keycards',
   'Para colocar, marcar o usar': 'To place, mark or use',

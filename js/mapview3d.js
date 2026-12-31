@@ -659,6 +659,7 @@ function abrirReal(c, info) {
   const my = token, mio = (f) => (...a) => { if (my === token) f(...a); };
   real = abrirMotor(info.carpeta, container.clientWidth || 800, container.clientHeight || 600, {
     cuadro: mio(syncOverlay),
+    mueve: mio(() => { flyId++; }),                      // una tecla corta el vuelo en curso
     piso: mio((n) => setFloor(T.mapas3d.nombre(realKey, n))),
     caminar: mio((si) => { root.classList.toggle('caminando', si); status(si ? TX('W A S D caminar · Shift correr · arrastrar para mirar · E subir de piso · Q bajar · Esc salir') : ''); document.dispatchEvent(new Event('tt-mapa-modo')); }),
     lista: mio((etapa) => {

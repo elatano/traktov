@@ -13,7 +13,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   let vivo = true;
   const fin = new AbortController();
   const BASE = `mapa3d/datos/${mapa}/`;
-  const cercaM = () => (liviano ? 35 : 75), medioM = () => (liviano ? 120 : 210);                       // metros desde la cámara al sector
+  const cercaM = () => (liviano ? 35 : 75), medioM = () => (mapa === 'end-of-the-line' ? 1e6 : liviano ? 120 : 210);                       // metros desde la cámara al sector
   // Un corte pasajero al leer un archivo no debe dejar sin mapa 3D: se intenta hasta 4 veces.
   const porfia = async (leer) => {
     for (let i = 0; ; i++) {
@@ -477,7 +477,11 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     camera.updateProjectionMatrix(); movio(); avisos.caminar(si);
   }
   addEventListener('keydown', (e) => {
-    if (!caminando || !canvas.offsetParent || e.ctrlKey || e.altKey || e.metaKey || /input|select|textarea/i.test(e.target.tagName)) return;
+    if (!canvas.offsetParent || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!caminando) {                                    // desde arriba, W A S D mueven la vista
+      if (!listo || !/^(Key[WASD]|Shift)/.test(e.code) || e.target.closest?.('select, textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range])')) return;
+      if (!e.code.startsWith('Shift')) avisos.mueve?.();
+    } else if (/input|select|textarea/i.test(e.target.tagName)) return;
     if (e.code === 'Escape') { caminar(false); return; }
     if (e.code === 'KeyE' || e.code === 'KeyQ') { camera.position.y = alturaOjos(e.code === 'KeyE' ? 1 : -1); movio(); return; }
     if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) { e.preventDefault(); teclas.add(e.code); if (!andando) { andando = true; antes = performance.now(); requestAnimationFrame(paso); } }
@@ -485,10 +489,22 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   addEventListener('keyup', (e) => teclas.delete(e.code), { signal: fin.signal });
   addEventListener('blur', () => teclas.clear(), { signal: fin.signal });
   let antes = 0, andando = false, ultNiv = 0;
+  // Mueve la cámara y el punto que mira a la vez, a ras del suelo: no cambia ni el giro ni la distancia.
+  function sobrevolar(f, l, dt) {
+    if (!f && !l) return;
+    const o = controls.target, p = camera.position, der = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).setY(0).normalize();
+    const v = p.distanceTo(o) * (teclas.has('ShiftLeft') || teclas.has('ShiftRight') ? 2 : 0.8) * dt / Math.hypot(f, l);
+    const entre = (a, d, x0, n) => Math.max(Math.min(a, x0), Math.min(Math.max(a, x0 + n), a + d));   // sin salirse del mapa
+    const dx = entre(o.x, (der.x * l + der.z * f) * v, D.x0, D.w) - o.x, dz = entre(o.z, (der.z * l - der.x * f) * v, D.z0, D.h) - o.z;
+    const libre = p.y - suelo(p.x, p.z), sube = nPiso < 0 ? 0 : Math.max(0, Math.min(2, libre) + suelo(p.x + dx, p.z + dz) - p.y);   // sin meterse en un cerro
+    o.x += dx; o.z += dz; p.x += dx; p.z += dz; o.y += sube; p.y += sube;
+    controls.update();
+  }
   function paso(t) {
-    if (!vivo || !caminando || ![...teclas].some((k) => !k.startsWith('Shift'))) { andando = false; return; }
+    if (!vivo || ![...teclas].some((k) => !k.startsWith('Shift'))) { andando = false; return; }
     const dt = Math.max(0, Math.min(0.1, (t - antes) / 1000)); antes = t;
     const T = (a, b) => teclas.has(a) || teclas.has(b), f = (T('KeyW', 'ArrowUp') ? 1 : 0) - (T('KeyS', 'ArrowDown') ? 1 : 0), l = (T('KeyD', 'ArrowRight') ? 1 : 0) - (T('KeyA', 'ArrowLeft') ? 1 : 0);
+    if (!caminando) { sobrevolar(f, l, dt); if (t - ultNiv > 400) { ultNiv = t; niveles(); } requestAnimationFrame(paso); return; }
     const v = (teclas.has('ShiftLeft') ? 11 : 4.5) * dt / (Math.hypot(f, l) || 1), x = camera.position.x - (Math.sin(guino) * f - Math.cos(guino) * l) * v, z = camera.position.z - (Math.cos(guino) * f + Math.sin(guino) * l) * v;
     if (enArea(x, z)) { camera.position.x = x; camera.position.z = z; camera.position.y += (alturaOjos() - camera.position.y) * Math.min(1, dt * 12); }
     movio();
@@ -579,7 +595,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     const bmp = await createImageBitmap(await porfia(() => fetch(BASE + 'area.png').then((r) => r.blob())), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cx = new OffscreenCanvas(D.w, D.h).getContext('2d'); cx.drawImage(bmp, 0, 0);
     const px = cx.getImageData(0, 0, D.w, D.h).data;
-    area = new Uint8Array(D.w * D.h); for (let i = 0; i < area.length; i++) area[i] = px[i * 4];
+    area = new Uint8Array(D.w * D.h); for (let i = 0; i < area.length; i++) area[i] = mapa === 'end-of-the-line' ? 255 : px[i * 4];
     const [ter, lej] = await Promise.all([bin('terreno.bin'), bin('lejos.bin')]);
     if (!vivo) return;
     await armarTerreno(ter); if (!vivo) return;
