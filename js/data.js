@@ -83,11 +83,9 @@ TT.data = (() => {
 
   async function download(mode, onStatus) {
     onStatus(TX('Descargando ítems (el archivo más pesado)…'));
-    const itemsRaw = await fetchTranslated(mode, 'items');
-    onStatus(TX('Descargando misiones…'));
-    const tasksRaw = await fetchTranslated(mode, 'tasks');
-    onStatus(TX('Descargando mapas, comerciantes y hideout…'));
-    const [mapsRaw, tradersRaw, hideoutRaw, mapConfig] = await Promise.all([
+    const [itemsRaw, tasksRaw, mapsRaw, tradersRaw, hideoutRaw, mapConfig] = await Promise.all([
+      fetchTranslated(mode, 'items'),
+      fetchTranslated(mode, 'tasks'),
       fetchTranslated(mode, 'maps'),
       fetchTranslated(mode, 'traders'),
       fetchTranslated(mode, 'hideout'),
@@ -318,7 +316,7 @@ TT.data = (() => {
     const key = `data-${mode}-${LANG}`;
     const cached = await TT.idb.get(key);
     const fresh = cached && cached.version === VERSION && Date.now() - cached.time < MAX_AGE_MS;
-    if (cached && cached.version === VERSION && !force && fresh) return cached;
+    if (cached && cached.version === VERSION && !force) { cached.viejo = !fresh; return cached; } // vieja: se muestra ya y renovar() trae la nueva
     try {
       const data = await download(mode, onStatus);
       await TT.idb.set(key, data);
@@ -334,5 +332,12 @@ TT.data = (() => {
     }
   }
 
-  return { load };
+  // Baja los datos nuevos mientras la página sigue en uso.
+  async function renovar(mode) {
+    const data = await download(mode, () => {});
+    await TT.idb.set(`data-${mode}-${LANG}`, data);
+    return data;
+  }
+
+  return { load, renovar };
 })();

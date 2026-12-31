@@ -61,18 +61,39 @@ window.TT = window.TT || {};
   const mapName = (id) => (TT.D.maps[id] ? TT.D.maps[id].name : '');
 
   // ---------- Carga ----------
+  // Lo que se le agrega y corrige a los datos recién leídos.
+  function preparar() {
+    TT.extraquests.apply(TT.D, TT.settings.mode);
+    TT.aldia.apply(TT.D);
+    if (TT.progress && TT.aldia.relevar(TT.D, TT.progress)) { if (TT.onProgressSaved) TT.saveProgress(); else TT.ls.set('tt-progress-' + TT.settings.mode, TT.progress); } // sin fecha nueva: si no, le ganaba a la copia del programa
+    TT.lealtad.apply(TT.D);
+    // Objetivos desactualizados en tarkov.dev, corregidos con la wiki (lo guardado se aplica al instante).
+    const D = TT.D;
+    TT.questfix.run(D, () => { if (TT.D !== D) return; TT.remote.publishData(TT.D); renderAll(); });
+  }
+  const infoDatos = () => { $('#s-data-info').textContent = TX`Datos de tarkov.dev (${({ regular: 'PvP', pve: 'PvE', 'pvp-season': TX('PvP Temporada') })[TT.settings.mode] || TT.settings.mode}) descargados el ${new Date(TT.D.time).toLocaleString(TX.local)} · ${Object.keys(TT.D.tasks).length} misiones.`; };
+  // Los datos guardados tenían más de 12 horas: se bajan los nuevos sin tapar la página.
+  async function renovarDatos(D) {
+    await new Promise((r) => setTimeout(r, 1500));
+    if (TT.D !== D) return;
+    let nuevo;
+    try { nuevo = await TT.data.renovar(TT.settings.mode); } catch (e) { if (TT.D === D) toast(TX('tarkov.dev no responde: usando los últimos datos guardados.')); return; }
+    if (TT.D !== D) return; // cambió el modo mientras tanto
+    TT.D = nuevo;
+    preparar();
+    TT.remote.publishData(TT.D);
+    infoDatos();
+    renderAll();
+    if (currentView === 'map') refreshMapMarkers();
+  }
+
   async function loadData(force) {
     const overlay = $('#loading');
     overlay.classList.remove('done');
     try {
       TT.D = await TT.data.load({ mode: TT.settings.mode, force, onStatus: (s) => ($('#loading-text').textContent = s) });
-      TT.extraquests.apply(TT.D, TT.settings.mode);
-      TT.aldia.apply(TT.D);
-      if (TT.progress && TT.aldia.relevar(TT.D, TT.progress)) { if (TT.onProgressSaved) TT.saveProgress(); else TT.ls.set('tt-progress-' + TT.settings.mode, TT.progress); } // sin fecha nueva: si no, le ganaba a la copia del programa
-      TT.lealtad.apply(TT.D);
-      // Objetivos desactualizados en tarkov.dev, corregidos con la wiki (lo guardado se aplica al instante).
-      const D = TT.D;
-      TT.questfix.run(D, () => { if (TT.D !== D) return; TT.remote.publishData(TT.D); renderAll(); });
+      preparar();
+      if (TT.D.viejo) renovarDatos(TT.D);
       if (TT.D.stale) toast(TX('tarkov.dev no responde: usando los últimos datos guardados.'));
     } catch (e) {
       $('#loading-text').innerHTML = TX`No pude descargar los datos de tarkov.dev.<br><span class="muted">${esc(e.message)}</span><br><br><button class="btn primary" data-recargar>Reintentar</button>`;
@@ -82,7 +103,7 @@ window.TT = window.TT || {};
     overlay.classList.add('done');
     mapRenderedKey = null;
     TT.remote.publishData(TT.D);
-    $('#s-data-info').textContent = TX`Datos de tarkov.dev (${({ regular: 'PvP', pve: 'PvE', 'pvp-season': TX('PvP Temporada') })[TT.settings.mode] || TT.settings.mode}) descargados el ${new Date(TT.D.time).toLocaleString(TX.local)} · ${Object.keys(TT.D.tasks).length} misiones.`;
+    infoDatos();
   }
 
   function renderAll() {
