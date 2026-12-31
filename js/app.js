@@ -68,7 +68,7 @@ window.TT = window.TT || {};
       TT.D = await TT.data.load({ mode: TT.settings.mode, force, onStatus: (s) => ($('#loading-text').textContent = s) });
       TT.extraquests.apply(TT.D, TT.settings.mode);
       TT.aldia.apply(TT.D);
-      if (TT.progress && TT.aldia.relevar(TT.D, TT.progress)) TT.saveProgress();
+      if (TT.progress && TT.aldia.relevar(TT.D, TT.progress)) { if (TT.onProgressSaved) TT.saveProgress(); else TT.ls.set('tt-progress-' + TT.settings.mode, TT.progress); } // sin fecha nueva: si no, le ganaba a la copia del programa
       TT.lealtad.apply(TT.D);
       // Objetivos desactualizados en tarkov.dev, corregidos con la wiki (lo guardado se aplica al instante).
       const D = TT.D;
@@ -3033,7 +3033,7 @@ window.TT = window.TT || {};
   const enTemporada = () => TT.settings.mode === 'pvp-season';
   const modoNombre = () => (enTemporada() ? TX('PvP Temporada') : TT.settings.mode === 'pve' ? 'PvE' : 'PvP');
   const claveCopia = () => 'tt-respaldo-' + TT.settings.mode;
-  const conAvance = (p) => !!p && (p.level > 1 || ['tasks', 'objectives', 'traders', 'hideout', 'owned', 'story'].some((k) => Object.keys(p[k] || {}).length));
+  const conAvance = (p) => !!p && (p.level > 1 || ['tasks', 'objectives', 'traders', 'hideout', 'owned', 'story'].some((k) => Object.keys(p[k] || {}).some((id) => k !== 'tasks' || !(TT.D.tasks[id] || {}).prestigio)));
 
   function renderCero() {
     const copia = TT.ls.get(claveCopia(), null);
@@ -3064,14 +3064,19 @@ window.TT = window.TT || {};
 
   async function empezarDeCero() {
     if (!confirm(TX`¿Reiniciar tu perfil ${modoNombre()}? Se guarda una copia y puedes recuperarla en Mi PMC.`)) return;
-    const viejo = TT.progress;
+    const viejo = TT.progress, modo = TT.settings.mode;
     if (conAvance(viejo)) {
       TT.ls.set(claveCopia(), { fecha: Date.now(), progress: viejo });
-      await guardarEnPrograma(TT.settings.mode + '-antes', viejo); // copia también en la carpeta del programa
+      await guardarEnPrograma(modo + '-antes', viejo); // copia también en la carpeta del programa
     }
+    if (TT.settings.mode !== modo) return;
     const nuevo = { name: viejo.name || '', level: 1, faction: viejo.faction, traders: {}, tasks: {}, objectives: {}, hideout: {}, owned: {}, story: {}, appliedEvents: [], points: viejo.points || {}, logsByMode: true };
     if (enTemporada()) nuevo.temporada = TT.temporada.n;
-    else nuevo.desde = Math.floor(Date.now() / 1000);
+    else {
+      nuevo.desde = Math.floor(Date.now() / 1000);
+      // Los prestigios ya logrados no se pierden al reiniciar el perfil del juego.
+      for (const t of Object.values(TT.D.tasks)) if (t.prestigio && viejo.tasks[t.id] === 'completed') nuevo.tasks[t.id] = 'completed';
+    }
     await ponerPerfil(nuevo);
     toast(TX`Listo: tu perfil ${modoNombre()} empieza de cero. Pon tu nivel en Mi PMC.`);
   }
@@ -3090,10 +3095,11 @@ window.TT = window.TT || {};
   // auto: captura hecha con la tecla del juego. Puede ser de cualquier menú: solo se cambia de pestaña si trae algo nuevo.
   async function runScan(blobs, auto) {
     if (!blobs.length) return;
-    const status = $('#scan-status');
+    const status = $('#scan-status'), modo = TT.settings.mode;
     try {
       for (let i = 0; i < blobs.length; i++) {
         const found = await TT.scanner.scan([blobs[i]], (m) => (status.textContent = blobs.length > 1 ? TX`Imagen ${i + 1} de ${blobs.length}: ${m}` : m));
+        if (TT.settings.mode !== modo) { status.textContent = ''; return; } // cambió el perfil mientras se leía
         if (auto && currentView !== 'pmc') {
           const nuevas = found.filter((f) => !['active', 'completed'].includes(L.taskStatus(TT.D.tasks[f.id])));
           if (!nuevas.length) {
@@ -3580,11 +3586,17 @@ window.TT = window.TT || {};
 
   // Cambia de modo. Con el programa: primero trae el progreso guardado de ese modo (así nunca se
   // pisa con uno vacío), le aplica lo leído en los logs y avisa al programa del modo elegido.
-  async function setMode(mode, fromApp) {
+  let turno = Promise.resolve(), pedido = null; // un cambio de modo a la vez: el siguiente espera, y solo cuenta el último pedido
+  function setMode(mode, fromApp) {
+    pedido = mode;
+    return (turno = turno.catch(() => {}).then(() => (mode === pedido ? cambiarModo(mode, fromApp) : undefined)));
+  }
+  async function cambiarModo(mode, fromApp) {
     const app = TT.remote.hasBackend() && !TT.remote.isRemote;
     if (app) TT.onProgressSaved = null; // hasta traer el progreso del programa, nada se sube
     TT.settings.mode = mode;
     TT.saveSettings();
+    scanFound = []; scanLog = []; renderScanResults(); $('#scan-status').textContent = ''; // la lista leída era del otro perfil
     TT.loadProgress();
     await loadData(false);
     if (app) {
@@ -3599,6 +3611,7 @@ window.TT = window.TT || {};
   async function applyLogSnapshot() {
     let snap;
     try { snap = await TT.remote.getJSON('/api/logs'); } catch (e) { return; }
+    if (enTemporada() && !conAvance(TT.progress)) TT.progress.temporada = TT.temporada.n; // estaba vacío: lo que se marque ya es de esta temporada
     if (!TT.progress.logsByMode) {
       // Antes se aplicaban las misiones de los tres modos juntas: se rehacen solo con las de este modo.
       TT.progress.tasks = {};
@@ -3619,9 +3632,10 @@ window.TT = window.TT || {};
 
   // ---------- Progreso guardado en el programa (no depende del navegador) ----------
   async function syncProgressWithApp() {
-    const url = progressUrl(TT.settings.mode);
+    const url = progressUrl(TT.settings.mode), mio = TT.progress;
     try {
       const remote = await TT.remote.getJSON(url);
+      if (TT.progress !== mio) return; // cambió el modo mientras tanto
       const localT = TT.progress.updated || 0;
       const remoteT = remote.updated || 0;
       const MAPS = ['tasks', 'traders', 'objectives', 'hideout', 'owned', 'story'];
@@ -3645,9 +3659,11 @@ window.TT = window.TT || {};
     } catch (e) { return; }
     // De aquí en adelante, cada cambio se guarda también en el programa (agrupado cada 1,5 s).
     TT.onProgressSaved = () => {
-      clearTimeout(syncProgressWithApp.t);
-      syncProgressWithApp.t = setTimeout(() => {
-        fetch(progressUrl(TT.settings.mode), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(TT.progress) }).catch(() => {});
+      const url = progressUrl(TT.settings.mode), p = TT.progress; // los de ahora: al guardar puede haber otro modo puesto
+      const espera = syncProgressWithApp.t || (syncProgressWithApp.t = {}); // una espera por modo: guardar en uno no cancela la del otro
+      clearTimeout(espera[url]);
+      espera[url] = setTimeout(() => {
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }).catch(() => {});
       }, 1500);
     };
     if (TT.D && TT.aldia.relevar(TT.D, TT.progress)) { TT.saveProgress(); renderAll(); }
@@ -3776,11 +3792,15 @@ window.TT = window.TT || {};
         // Si el juego dice en qué modo estás jugando, se usa ese.
         const cfg = await TT.remote.getJSON('/api/config').catch(() => ({}));
         const game = await TT.remote.getJSON('/api/logs').then((s) => s.gameMode).catch(() => null);
-        const want = game || cfg.mode;
+        let antes = null;
+        try { antes = sessionStorage.getItem('tt-game-mode'); if (game) sessionStorage.setItem('tt-game-mode', game); } catch (e) { /* sin almacenamiento */ }
+        const want = (game && game !== antes ? game : null) || cfg.mode || game;
         if (cfg.lang !== TX.lang) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { lang: TX.lang }).catch(() => {}); // para la HUD
-        if (want && want !== TT.settings.mode) await setMode(want, !game);
-        else if (game && cfg.mode !== game) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { mode: game }).catch(() => {});
-        else { await syncProgressWithApp(); await applyLogSnapshot(); }
+        if (want && want !== TT.settings.mode) await setMode(want, want === cfg.mode);
+        else {
+          if (want && cfg.mode !== want) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { mode: want }).catch(() => {});
+          await syncProgressWithApp(); await applyLogSnapshot();
+        }
         bindAppSettings();
         TT.actualizar.iniciar();
         TT.remote.events(liveHandlers({
@@ -3799,7 +3819,7 @@ window.TT = window.TT || {};
           progress: async (d) => {
             if (d.mode !== TT.settings.mode || d.updated <= (TT.progress.updated || 0)) return;
             const remote = await TT.remote.getJSON(progressUrl(d.mode));
-            if ((remote.updated || 0) <= (TT.progress.updated || 0)) return;
+            if (d.mode !== TT.settings.mode || (remote.updated || 0) <= (TT.progress.updated || 0)) return;
             TT.progress = Object.assign(TT.progress, remote);
             TT.ls.set('tt-progress-' + TT.settings.mode, TT.progress);
             renderAll();
@@ -3811,7 +3831,9 @@ window.TT = window.TT || {};
             if (info.web && info.web !== WEB_VERSION) location.reload();
           },
           gamemode: (d) => {
-            if (!d.mode || d.mode === TT.settings.mode) return;
+            let antes = null;
+            try { antes = sessionStorage.getItem('tt-game-mode'); if (d.mode) sessionStorage.setItem('tt-game-mode', d.mode); } catch (e) { /* sin almacenamiento */ }
+            if (!d.mode || d.mode === antes || d.mode === TT.settings.mode) return;
             toast(TX`El juego cambió a ${$('#p-mode option[value="' + d.mode + '"]').textContent}: muestro ese progreso.`);
             setMode(d.mode);
           },

@@ -69,7 +69,10 @@ TT.scanner = (() => {
   // Cada fila de la pantalla de Tareas empieza por el nombre de la misión.
   function matchTasks(text) {
     const names = [];
-    for (const t of Object.values(TT.D.tasks)) {
+    // Misiones repetidas con el mismo nombre (una por facción, o dos versiones): primero la de la facción del jugador y la que tiene marcada.
+    const orden = { active: 0, completed: 1, available: 2 };
+    const puesto = (t) => (TT.logic.factionOk(t) ? orden[TT.logic.taskStatus(t)] ?? 3 : 9);
+    for (const t of Object.values(TT.D.tasks).map((x) => [puesto(x), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) {
       // En el juego todas las «Nuevo Comienzo» se llaman igual: vale la del prestigio en que va el jugador.
       if (t.prestigio && (TT.progress.tasks[t.id] === 'completed' || !t.prereqs.every(TT.logic.prereqMet))) continue;
       for (const raw of [t.name, t.nameEn]) {

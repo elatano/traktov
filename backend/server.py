@@ -239,7 +239,14 @@ def make_handler(root, port):
             if path == "/api/loot/debug" and self._is_local():
                 png = scanner.debug_png
                 if not png:
-                    return self._json({"error": "Todavía no hay capturas del escáner"}, 404)
+                    body = ("<!doctype html><meta charset='utf-8'><body style='background:#14181b;color:#e6e9ec'><p style='font:18px sans-serif;margin:2em'>" + config.tr(
+                        "Todavía no hay capturas del escáner.", "Nothing yet. Turn the scanner on and point at an item first.") + "</p>").encode("utf-8")
+                    self.send_response(404)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Content-Length", str(len(png)))

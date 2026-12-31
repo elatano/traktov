@@ -93,7 +93,7 @@ TT.sync = (() => {
     const key = msg._id || `${taskId}-${msg.type}-${msg.dt}`;
     if (TT.progress.appliedEvents.includes(key)) return false;
     TT.progress.appliedEvents.push(key);
-    if (TT.progress.appliedEvents.length > 3000) TT.progress.appliedEvents.splice(0, 1000);
+    if (TT.progress.appliedEvents.length > 30000) TT.progress.appliedEvents.splice(0, 1000);
     const status = { 10: 'active', 11: 'failed', 12: 'completed' }[msg.type];
     if (!status) return false;
     const prev = TT.progress.tasks[taskId];
