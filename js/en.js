@@ -1460,6 +1460,7 @@ TT.en = {
   'Todavía no hay registros en {0}. Abre el juego una vez.': 'There are no logs in {0} yet. Open the game once.',
   'Aquí no hay registros de Tarkov: {0}. Elige la carpeta Logs, dentro de la del juego.': 'There are no Tarkov logs here: {0}. Choose the Logs folder, inside the game folder.',
   'Esa no era la carpeta Logs, pero la encontré: {0}': 'That wasn\'t the Logs folder, but I found it: {0}',
+  'Ese disco no está conectado ahora. La carpeta queda guardada; mientras tanto uso la que encuentre sola.': 'That drive is not connected right now. The folder stays saved; until then I use the one I can find by myself.',
   'En esa carpeta no hay registros de Tarkov. Uso la que encontré sola.': 'There are no Tarkov logs in that folder. I\'m using the one I found by myself.',
   'En esa carpeta no hay registros de Tarkov. Elige la que se llama Logs, dentro de la del juego.': 'There are no Tarkov logs in that folder. Choose the one named Logs, inside the game folder.',
   'Esa no era la carpeta de capturas, pero la encontré: {0}': 'That wasn\'t the screenshots folder, but I found it: {0}',

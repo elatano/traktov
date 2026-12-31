@@ -36,7 +36,7 @@ def session_key(name):
 
 def last_session(path):
     """Fecha de la sesión más nueva dentro de una carpeta Logs; () si no es una carpeta Logs con sesiones."""
-    return max((session_key(n) for n, d in _names(path) if d and n.startswith("log_")), default=())
+    return max((session_key(n) for n, d in _names(path) if d and SESSION_RE.match(n)), default=())
 
 
 def _parents(path, levels):
@@ -201,6 +201,8 @@ def resolve(kind, path):
     good = find_logs(path) if kind == "logsDir" else find_shots(path)
     if good:
         return good, "ok" if os.path.normcase(good) == os.path.normcase(path) else "fixed"
+    if not os.path.exists(os.path.splitdrive(path)[0] + "\\"):   # that drive is not there now: the choice stays
+        return path, "away"
     if kind == "shotsDir" and any(not d and n.lower().endswith((".png", ".jpg", ".jpeg")) for n, d in _names(path)):
         return "", "ajenas"
     auto = auto_logs(True) if kind == "logsDir" else find_shots(config.default_shots_dir())

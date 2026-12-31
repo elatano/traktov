@@ -3552,6 +3552,7 @@ window.TT = window.TT || {};
       // El programa corrige la carpeta si se eligió una de al lado (la del juego, Documentos…).
       const r = cfg.folders || {};
       const notas = [];
+      if (r.logsDir === 'away' || r.shotsDir === 'away') notas.push(TX('Ese disco no está conectado ahora. La carpeta queda guardada; mientras tanto uso la que encuentre sola.'));
       if (r.logsDir === 'fixed') notas.push(TX`Esa no era la carpeta Logs, pero la encontré: ${cfg.logsDir}`);
       if (r.logsDir === 'auto') notas.push(TX('En esa carpeta no hay registros de Tarkov. Uso la que encontré sola.'));
       if (r.logsDir === 'bad') notas.push(TX('En esa carpeta no hay registros de Tarkov. Elige la que se llama Logs, dentro de la del juego.'));
