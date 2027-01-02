@@ -227,13 +227,22 @@ class ItemDB:
         if not size:
             return 0.5   # no picture of it: the label alone decides
         own = self.by_size[size][1][n]
+        # No cuentan la esquina con la cantidad o la marca FIR ni, en un ítem girado, su etiqueta (queda a la izquierda).
+        keep = np.ones((size[1] * CELL_FEAT - TEXT_ROWS, size[0] * CELL_FEAT), bool)
+        if rotated:
+            keep[:, :TEXT_ROWS] = False
+            keep[:5 - TEXT_ROWS, -3:] = False
+        else:
+            keep[-3:, -5:] = False
+        part = lambda v: (lambda q: q - q.mean(axis=0))(v.reshape(-1, 3)[keep.ravel()])
+        own = part(own)
         x1, y1, x2, y2 = box
         step = max(2, round((x2 - x1) / (size[1] if rotated else size[0]) / 25))
         best = -1.0
         for dx in (-step, 0, step):
             for dy in (-step, 0, step):
                 crop = img.crop((int(x1 + dx), int(y1 + dy), int(x2 + dx), int(y2 + dy)))
-                f = feature(crop.transpose(Image.ROTATE_90) if rotated else crop, *size)
+                f = part(feature(crop.transpose(Image.ROTATE_90) if rotated else crop, *size))
                 best = max(best, float((f * own).sum() / (np.sqrt(float((f * f).sum()) * float((own * own).sum())) + 1e-6)))
         return best
 

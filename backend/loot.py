@@ -185,6 +185,11 @@ def _ocr(img):
 
 def _ocr_lines(img):
     """Renglones leídos y dónde está cada uno en `img`: [(texto, (x1, y1, x2, y2))]."""
+    return [(t, b) for t, b, _ in _ocr_words(img)]
+
+
+def _ocr_words(img):
+    """Lo mismo, y además las palabras de cada renglón: [(texto, caja, [(palabra, caja)])]."""
     global _engine
     from winsdk.windows.media.ocr import OcrEngine
     from winsdk.windows.graphics.imaging import SoftwareBitmap, BitmapPixelFormat, BitmapAlphaMode
@@ -203,12 +208,29 @@ def _ocr_lines(img):
         res = await eng.recognize_async(sb)
         out = []
         for line in res.lines:
-            rs = [wd.bounding_rect for wd in line.words]
-            box = (min(b.x for b in rs), min(b.y for b in rs), max(b.x + b.width for b in rs), max(b.y + b.height for b in rs)) if rs else (0, 0, 0, 0)
-            out.append((line.text, box))
+            ws = [(wd.text, (b.x, b.y, b.x + b.width, b.y + b.height)) for wd in line.words for b in [wd.bounding_rect]]
+            out.append((line.text, _around([b for _, b in ws]), ws))
         return out
 
     return asyncio.run(run())
+
+
+def _around(boxes):
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)) if boxes else (0, 0, 0, 0)
+
+
+def _split_labels(words, cell):
+    """Separa dos etiquetas leídas como un solo renglón. Toda etiqueta termina en el borde derecho de una casilla, así que
+    se corta después de cada palabra que termina un número entero de casillas antes que la última."""
+    end, parts, cur = words[-1][1][2], [], []
+    for word in words:
+        cur.append(word)
+        off = (end - word[1][2]) / cell
+        if off > 0.5 and abs(off - round(off)) < 0.08:
+            parts.append(cur)
+            cur = []
+    parts.append(cur)
+    return [(" ".join(t for t, _ in p), _around([b for _, b in p])) for p in parts] if len(parts) > 1 else []
 
 
 def _norm(s):
@@ -242,7 +264,7 @@ _SKELETON = str.maketrans({"l": "i", "1": "i", "|": "i", "!": "i", "f": "i", "t"
 
 
 def _skel(s):
-    return s.translate(_SKELETON)
+    return s.replace(" ", "").translate(_SKELETON)
 
 
 def match_short(text, w, h, prefer=()):
@@ -326,12 +348,12 @@ def by_picture(img, shapes):
         if sc >= LOOKS_LIKE:
             seen.append((sc, iid, box))
     if not seen:
-        return None, None, False
+        return None, None, False, 0
     seen.sort(key=lambda t: -t[0])
     worth = lambda i: (db.items[i].get("price") or 0, db.items[i].get("traderPrice") or 0)
     if any(seen[0][0] - sc < TWINS and worth(i) != worth(seen[0][1]) for sc, i, _ in seen[1:]):
-        return None, seen[0][2], True
-    return seen[0][1], seen[0][2], False
+        return None, seen[0][2], True, seen[0][0]
+    return seen[0][1], seen[0][2], False, seen[0][0]
 
 
 def read_labels(img, cx, cy, cell, scale=None):
@@ -344,7 +366,11 @@ def read_labels(img, cx, cy, cell, scale=None):
     reg = img.crop((L, T, R, B))
     big = reg.resize((int(reg.width * scale), int(reg.height * scale)), Image.LANCZOS)
     try:
-        lines = _ocr_lines(big)
+        exact, skel = _short_index()
+        lines = []
+        for t, b, ws in _ocr_words(big):
+            n = _norm(t)
+            lines += [(t, b)] if n in exact or _skel(n) in skel or not ws else _split_labels(ws, cell * scale) or [(t, b)]
     except Exception:
         return []
     return [(t, (L + b[0] / scale, T + b[1] / scale, L + b[2] / scale, T + b[3] / scale)) for t, b in lines]
@@ -376,15 +402,18 @@ def match_label(img, lines, cx, cy, cell):
             sizes = it.get("sizes") or [(it.get("w") or 1, it.get("h") or 1)]
             for w, h in sizes:
                 for ww, hh in {(w, h), (h, w)}:
-                    if right - ww * cell - 6 <= cx <= right + 6 and top - 6 <= cy <= top + hh * cell + 6:
+                    if right - ww * cell - 3 * s <= cx <= right + 3 * s and top - 3 * s <= cy <= top + hh * cell + 3 * s:
                         shapes.setdefault(iid, []).append(((right - ww * cell, top, right, top + hh * cell), (ww, hh) != (w, h)))
         if shapes:
             found.append(((right - cx) + (cy - top), shapes, text))
+    best = None
     for _, shapes, text in sorted(found, key=lambda t: t[0]):
-        iid, box, doubtful = by_picture(img, shapes)
-        if iid or doubtful:
-            return iid, box, text, n_labels
-    return None, None, None, n_labels
+        iid, box, doubtful, score = by_picture(img, shapes)
+        if iid or doubtful:   # primero el que está de verdad bajo el mouse, después el más parecido
+            rank = (box[0] <= cx < box[2] and box[1] <= cy < box[3], score)
+            if best is None or rank > best[0]:
+                best = (rank, iid, box, text)
+    return (*best[1:], n_labels) if best else (None, None, None, n_labels)
 def match_name_ex(lines):
     """Ítem cuyo nombre completo calza con algún renglón leído (o 2-3 renglones unidos, porque el juego
     parte los nombres largos). Devuelve (id, parecido, renglón dudoso). Si dos ítems distintos quedan
@@ -570,9 +599,13 @@ class LootScanner(threading.Thread):
         # mueva: en la incursión el cursor queda fijo y si no, se analizaría sin parar.
         still_for = now - self._still_since
         if self._rest_tries and (still_for > 3.0 or now - last_check < 0.25):
+            if not inside:
+                self._publish(None, (x, y), True)
             return
         # Lo que no es un inventario (escena, menús) se mira dos veces como mucho por lugar.
         if self._rest_tries >= 2 and not getattr(self, "_rest_grid", False) and (still_for < 0.8 or self._rest_tries >= 3):
+            if not inside:
+                self._publish(None, (x, y), True)
             return
         self._rest_tries += 1
         self._last_check = now
@@ -605,7 +638,7 @@ class LootScanner(threading.Thread):
                       "rect": [box["left"] + int(lx1), box["top"] + int(ly1), box["left"] + int(lx2), box["top"] + int(ly2)]}
             text = ltext
         g = Grid(gray, cell)
-        found = locate(img, gray, half, half, cell, g=g) if not result and self._rest_grid else None
+        found = locate(img, gray, half, half, cell, g=g) if not result and not lrect and self._rest_grid else None   # lrect sin ítem: gemelos, solo el nombre completo los distingue
         if found:
             rect, cands, score = found
             x1, y1, x2, y2, w, h = rect
@@ -620,7 +653,7 @@ class LootScanner(threading.Thread):
             text = read_short_name(img.crop((x1 + 1, y1 + 1, x2, y2)), cell)
             tied = match_short(text, w, h) or ()
             turned = lambda i: w != h and (w, h) not in [tuple(z) for z in db.items[i].get("sizes") or [(db.items[i]["w"], db.items[i]["h"])]]
-            iid, _, doubtful = by_picture(img, {i: [((x1, y1, x2, y2), turned(i))] for i in tied})
+            iid, _, doubtful, _ = by_picture(img, {i: [((x1, y1, x2, y2), turned(i))] for i in tied})
             img_short = _norm(db.items.get(top[0], {}).get("s", ""))
             agrees = bool(text) and difflib.SequenceMatcher(None, _norm(text), img_short).ratio() >= 0.6
             if iid:
