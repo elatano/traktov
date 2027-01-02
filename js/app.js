@@ -3044,7 +3044,7 @@ window.TT = window.TT || {};
     $('#i-search').addEventListener('input', onFilter);
     const setOwned = (card, value) => {
       const id = card.dataset.item;
-      TT.progress.owned[id] = Math.max(0, value | 0);
+      TT.progress.owned[id] = Math.max(0, Math.min(1e12, Math.trunc(value) || 0));
       TT.saveProgress();
       const n = L.neededItems().find((x) => x.id === id);
       if (n) {
@@ -3347,7 +3347,7 @@ window.TT = window.TT || {};
       if (b) { mapPeek = null; switchView(b.dataset.view); }
     });
     $('#p-level').addEventListener('change', (e) => {
-      TT.progress.level = Math.max(1, Math.min(79, Math.floor(Number(e.target.value)) || 1));
+      TT.progress.level = Math.max(1, Math.min(79, Math.floor(e.target.value === '' ? TT.progress.level : Number(e.target.value)) || 1));   // vacío: se queda el que había
       e.target.value = TT.progress.level;
       TT.saveProgress();
       afterProgressChange();
