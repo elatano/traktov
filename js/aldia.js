@@ -139,6 +139,10 @@ TT.aldia = (() => {
     '64f3176921045e77405d63ba': ['streets-of-tarkov', [[83.31, 0.36, -10.5], [104.72, -1.58, 54.65], [-54.75, 2.21, 199.35], [131.6, 3.78, 239.37], [-9.22, 2.75, 340.89]]],
   };
 
+  // Zonas cuyo centro queda en el aire: se apunta a un lugar de la zona al que se puede llegar. Reconnaissance: el techo de la
+  // oficina 2 de la planta de agua, donde termina la escalera de afuera (sirve cualquiera de las tres, wiki).
+  const PUNTOS = { '63ac1b741b5c95746621ddb4': [-107.3, 14.1, -729.3] };
+
   // Textos sueltos que llegan en inglés en algún modo.
   const TEXTOS = {
     'Hand over the item: Lega Medal': 'Entrega el objeto: Medalla Lega',
@@ -197,6 +201,7 @@ TT.aldia = (() => {
           const num = (p) => (((TT.spotphotos || {})[o.id] || {})[p.join(',')] || { n: 99 }).n;
           l.positions.sort((p, q) => num(p) - num(q));   // mismo número que en la wiki, para que calce con sus fotos
         }
+        if (PUNTOS[o.id] && (o.zones || []).length === 1) o.zones[0].pos = PUNTOS[o.id].slice();
         const c = OBJETIVOS[o.id];
         if (!c) continue;
         if (!TX.en && o.desc === o.descEn) o.desc = c.es;

@@ -36,6 +36,31 @@ const PUERTAS = {
   shoreline: [[[317.3, 2.1, -74.8], [317.3, 2.1, -73.3]], [[313.8, 2.1, -73.3], [313.8, 2.1, -74.8]], [[313.8, 2.1, -74.8], [313.3, 2.3, -75.3]], [[313.3, 2.3, -75.3], [312.8, 2.1, -75.8]]],
   woods: [[[277.8, 7.5, -411.3], [278.8, 7.5, -411.3]], [[279.8, 7.5, -411.3], [280.8, 7.5, -411.3]]],
 };
+// Senderos trazados a mano donde la grilla no llega a un lugar de misión: por dónde se pasa sale de los mapas de la wiki y la altura, del terreno.
+const SENDEROS = {
+  lighthouse: [
+    // cornisa de los Rogues, al este del pueblo (Ease the Move): se sube por el sur
+    [[355, 8.5, -206], [361, 8.9, -208], [366, 8.2, -209], [372, 8.1, -208.7], [378, 8.1, -208.7], [384, 8.8, -210], [388, 10.6, -211], [395, 12.4, -212], [399, 13.8, -215], [400, 14.4, -221], [402, 15.6, -227], [405, 17.4, -232], [412, 19.8, -232], [420, 22.1, -232], [429, 24.3, -237], [432.5, 23.7, -243], [434, 22.8, -252], [434, 23.2, -262], [432, 23.3, -269], [426, 22.6, -272], [421, 21.5, -272.5], [417, 21.7, -275], [415, 21.9, -277]],
+    [[432, 23.3, -269], [436, 23.3, -279], [440, 24, -286], [441.5, 24.7, -292], [441.5, 24.8, -302], [439, 24.9, -309], [434, 25.7, -317], [431, 25.2, -326]],
+    // sendero del acantilado, sobre el chalé del norte (Ask for Directions)
+    [[143, 28.6, -8], [149, 29.3, -15], [154, 31.2, -23], [158, 31.2, -33], [163, 31.5, -38], [167, 32, -43], [170, 32.1, -50], [171, 31.4, -55], [170.5, 30.6, -62], [171.5, 30.4, -67], [176, 31.1, -75], [176.3, 31.4, -79.6], [176.7, 32, -83.5], [175, 31.9, -86.5], [174.3, 32.8, -91], [174, 33.8, -99], [176, 34.7, -106], [179, 35.6, -110], [179.3, 35.9, -112.6], [180, 35.9, -116], [180, 35.6, -122], [179.3, 34.7, -126], [180.4, 33.9, -131], [178.8, 33.1, -134.5], [178.8, 32.1, -139.4], [178.5, 31.4, -143], [177.2, 29.8, -150], [175.5, 27.5, -158], [176.5, 25.7, -165], [177, 24.7, -171], [179.5, 22.4, -174.5], [183, 22.3, -177]],
+    // playa al noroeste de la planta de agua: el Stryker de la orilla (Revision)
+    [[-128, 3.5, -694], [-135, 2.5, -697], [-142, 2.3, -701], [-150, 2.4, -705], [-160, 2, -708], [-170, 2.6, -709], [-180, 1.3, -710], [-187, 0, -710]],
+  ],
+};
+// Cada sendero es una franja de 2 m de nodos, sumada a los que ya vengan en E.
+function senderos(E) {
+  const M = new Map(); for (let e = 0; e < E.length; e += 3) { if (!M.has(E[e])) M.set(E[e], []); M.get(E[e]).push([E[e + 1], E[e + 2]]); }
+  for (const L of SENDEROS[N.mapa] || []) for (let i = 1; i < L.length; i++) {
+    const [a, b] = [L[i - 1], L[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) * 4);
+    for (let s = 0; s <= n; s++) for (let dz = -1; dz <= 1; dz += 0.5) for (let dx = -1; dx <= 1; dx += 0.5) {
+      const f = s / n, c = Math.floor((a[0] + (b[0] - a[0]) * f + dx - N.x0) / N.c), r = Math.floor((a[2] + (b[2] - a[2]) * f + dz - N.z0) / N.c), q = Math.round((a[1] + (b[1] - a[1]) * f - N.y0) / N.p);
+      if (r < 0 || c < 0 || r >= N.h || c >= N.w || q < 0) continue;
+      const t = r * N.w + c; if (!M.has(t)) M.set(t, []); if (!M.get(t).some((v) => Math.abs(v[0] - q) < 30)) M.get(t).push([q, 2]);
+    }
+  }
+  return [...M.keys()].sort((a, b) => a - b).flatMap((t) => M.get(t).sort((a, b) => a[0] - b[0]).flatMap((v) => [t, v[0], v[1]]));
+}
 const DR = [-1, 1, 0, 0, -1, -1, 1, 1], DC = [0, 0, -1, 1, -1, 1, -1, 1], PASO = 16;      // 16 × 5 cm: lo que se sube de una celda a otra
 
 onmessage = (e) => {
@@ -44,6 +69,7 @@ onmessage = (e) => {
     const { w, h, n } = d.datos, g = w * h, o = g + (g % 2), cnt = new Uint8Array(d.datos.caminos, 0, g), ini = new Uint32Array(g + 1), cel = new Uint32Array(n);
     for (let i = 0; i < g; i++) { ini[i + 1] = ini[i] + cnt[i]; for (let k = ini[i]; k < ini[i + 1]; k++) cel[k] = i; }
     N = { ...d.datos, ini, cel, q: new Uint16Array(d.datos.caminos, o, n), hol: new Uint8Array(d.datos.caminos, o + n * 2, n), exp: new Uint8Array(d.datos.exposicion) };
+    if (d.datos.nodos || SENDEROS[N.mapa]) sumar(senderos(d.datos.nodos || []));
     N.zona = principal();
     return;
   }
@@ -60,6 +86,21 @@ function nodoEn(r, c, q) {                             // el nodo de esa celda a
   const t = r * N.w + c; let m = -1, b = PASO;
   for (let k = N.ini[t]; k < N.ini[t + 1]; k++) { const d = Math.abs(N.q[k] - q); if (d < b) { b = d; m = k; } }
   return m;
+}
+
+// Suelo que la grilla no traía (el puente del faro): nodos [celda, altura, holgura] en orden de celda. Lo que ya estaba se respeta.
+function sumar(E) {
+  const q = [], hol = [], cel = [], ini = new Uint32Array(N.ini.length); let e = 0;
+  for (let t = 0; t + 1 < N.ini.length; t++) {
+    const L = []; for (let k = N.ini[t]; k < N.ini[t + 1]; k++) L.push([N.q[k], N.hol[k]]);
+    for (const ya = L.slice(); e < E.length && E[e] === t; e += 3) if (!ya.some((a) => Math.abs(a[0] - E[e + 1]) < 12)) {
+      L.push([E[e + 1], E[e + 2]]);
+      const i = ((t / N.w) >> 1) * N.ew + ((t % N.w) >> 1); N.exp[i] = N.exp[i] || 200;   // sin dato: se toma como a la vista
+    }
+    L.sort((a, b) => a[0] - b[0]); for (const [a, b] of L) { q.push(a); hol.push(b); cel.push(t); }
+    ini[t + 1] = q.length;
+  }
+  N.n = q.length; N.ini = ini; N.q = Uint16Array.from(q); N.hol = Uint8Array.from(hol); N.cel = Uint32Array.from(cel);
 }
 
 // Las piezas sueltas del mapa (cuartos tras una puerta cerrada, búnkeres) se unen a su vecina por el hueco más

@@ -594,6 +594,22 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     dibujar(); ok(r);
   };
 
+  // El puente del faro con todo lo que tiene encima y sus minas: de cerca completo, de lejos simplificado, y el suelo para trazar rutas.
+  async function ponerPuente() {
+    const r = await porfia(() => fetch('js/mapa3d-faro.bin.gz')), buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    if (!vivo) return null;
+    const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), lod = new THREE.LOD(); let o = 4 + n;
+    for (const [q, d] of [['cerca', 0], ['lejos', 260]]) {
+      const [nv, ni] = h[q], g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int16Array(buf, o, nv * 4), 4), 3, 0, false)); o += nv * 8;
+      g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf, o, nv * 4), 4, true)); o += nv * 4;
+      g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, o, ni), 1)); o += ni * 4;
+      const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(0.01); lod.addLevel(m, d);
+    }
+    lod.position.fromArray(h.c); scene.add(lod); lod.updateMatrixWorld(true); dibujar();
+    return new Uint32Array(buf, o, h.nodos * 3).slice();
+  }
+
   // ---------------------------------------------------------------- arranque
   (async () => {
     D = JSON.parse(new TextDecoder().decode(await bin('mapa.json')));
@@ -602,7 +618,9 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     const px = cx.getImageData(0, 0, D.w, D.h).data;
     area = new Uint8Array(D.w * D.h); for (let i = 0; i < area.length; i++) area[i] = mapa === 'end-of-the-line' ? 255 : px[i * 4];
     // Faro: el mapa estaba recortado a lo largo del puente a la isla. Aquí se abre esa franja y más abajo se pone la mitad que faltaba.
-    if (mapa === 'lighthouse') for (let z = 490; z < 556; z++) for (let x = -300; x < -40; x++) area[(z - D.z0) * D.w + x - D.x0] = 255;
+    // Lo mismo en la cornisa de los Rogues y en la playa del Stryker, que tienen misiones y quedaban fuera del recorte.
+    if (mapa === 'lighthouse') for (const [x0, x1, z0, z1] of [[-300, -40, 490, 556], [345, 458, -345, -185], [-205, -120, -735, -665]])
+      for (let z = Math.max(z0, D.z0); z < Math.min(z1, D.z0 + D.h); z++) for (let x = Math.max(x0, D.x0); x < Math.min(x1, D.x0 + D.w); x++) area[(Math.floor(z - D.z0)) * D.w + Math.floor(x - D.x0)] = 255;
     const [ter, lej] = await Promise.all([bin('terreno.bin'), bin('lejos.bin')]);
     if (!vivo) return;
     await armarTerreno(ter); if (!vivo) return;
@@ -611,13 +629,14 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     verTodo(); sombras(true); dibujar();
     avisos.lista(1);
     // El detalle de cerca y la grilla de caminos llegan después: el mapa ya se puede mover.
+    const nodos = mapa === 'lighthouse' ? await ponerPuente() : null; if (!vivo) return;
     const [cer, med, obj, cam, expo] = await Promise.all(['cerca.bin', 'medio.bin', 'objetos.bin', 'caminos.bin', 'exposicion.bin'].map(bin));
     if (D.pisos) capas = new Uint8Array(await bin('pisos.bin'));
     const cor = D.cortes ? await bin('cortes.bin') : null;
     if (!vivo) return;
     if (cor) { cortes = new Uint16Array(cor); marcoCorte.value.set(D.x0, D.z0, D.cortes.w * 2, D.cortes.h * 2); if (mapa === 'interchange') enderezarMall(); if (ENMIENDAS[mapa]) enmendar(ENMIENDAS[mapa]); }
     obrero.postMessage({ datos: { nobj: D.nobj, sectores: D.sectores, libros: { cerca: { meta: D.cerca, buf: cer }, medio: { meta: D.medio, buf: med } }, objetos: obj, area, x0: D.x0, z0: D.z0, w: D.w, h: D.h, minimo: { medio: 0.5 } } }, [cer, med, obj]);
-    rutas.postMessage({ datos: { mapa, caminos: cam, exposicion: expo, w: D.nav.w, h: D.nav.h, c: D.nav.c, n: D.nav.n, y0: D.nav.y0, p: D.nav.p, x0: D.x0, z0: D.z0, ew: D.w, eh: D.h } }, [cam, expo]);
+    rutas.postMessage({ datos: { mapa, nodos, caminos: cam, exposicion: expo, w: D.nav.w, h: D.nav.h, c: D.nav.c, n: D.nav.n, y0: D.nav.y0, p: D.nav.p, x0: D.x0, z0: D.z0, ew: D.w, eh: D.h } }, [cam, expo]);
     listo = true; niveles(); avisos.lista(2);
   })().catch((e) => { if (vivo) avisos.error(e); });
   function medir(w, h) { ancho = w; alto = h; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); dibujar(); }
