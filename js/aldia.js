@@ -178,6 +178,13 @@ TT.aldia = (() => {
           const suyos = Object.values(D.maps).filter((m) => m.normalizedName === secreta[1].toLowerCase().replace(/ /g, '-')).map((m) => m.id);
           if (suyos.length) { o.maps = (o.maps || []).filter((id) => suyos.includes(id)); o.zones = (o.zones || []).filter((z) => suyos.includes(z.map)); }
         }
+        // «… on Shoreline», pero los datos lo ponen solo en otro mapa o en ninguno: se agrega el que dice el texto.
+        const dice = /^(?:Locate|Find|Obtain)\b.* on ([A-Z][a-z]+(?: of Tarkov| Zero)?)\b/.exec(o.descEn || '');
+        if (dice) {
+          const suyos = Object.values(D.maps).filter((m) => m.normalizedName.replace(/-21$/, '') === dice[1].toLowerCase().replace(/ /g, '-')).map((m) => m.id);
+          const tiene = [...(o.maps || []), ...(o.zones || []).map((z) => z.map), ...(o.locs || []).map((l) => l.map)];
+          if (suyos.length && !suyos.some((id) => tiene.includes(id))) o.maps = (o.maps || []).concat(suyos);
+        }
         const c = OBJETIVOS[o.id];
         if (!c) continue;
         if (!TX.en && o.desc === o.descEn) o.desc = c.es;
