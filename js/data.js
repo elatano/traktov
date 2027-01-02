@@ -239,7 +239,8 @@ TT.data = (() => {
           const ct = containerTypes[c.lootContainer] || {};
           return { type: ct.normalizedName || 'container', name: t(ct.name) || TX('Contenedor'), pos: p3(c.position) };
         }),
-        locks: (m.locks || []).filter((l) => l.position).map((l) => ({ key: useItem(l.key), keyName: itemName(l.key), type: l.lockType, power: !!l.needsPower, pos: p3(l.position) })),
+        locks: (m.locks || []).filter((l) => l.position && !(l.lockType === 'trunk' && l.key === '5448ba0b4bdc2d02308b456c')) // tarkov.dev pone la llave de salida de Factory en 4 autos de Streets; esa llave solo abre en Factory
+          .map((l) => ({ key: useItem(l.key), keyName: itemName(l.key), type: l.lockType, power: !!l.needsPower, pos: p3(l.position) })),
         switches: (m.switches || []).filter((s) => s.position).map((s) => ({ name: t(s.name), pos: p3(s.position) })),
         hazards: (m.hazards || []).filter((h) => h.position).map((h) => ({
           type: h.hazardType, name: t(h.name), pos: p3(h.position), outline: (h.outline || []).map((o) => [round(o.x), round(o.z)]),
