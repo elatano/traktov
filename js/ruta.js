@@ -38,6 +38,10 @@ TT.ruta = (() => {
   const cercano = (L) => (yo ? L.reduce((a, b) => (lejos(b, yo.p) < lejos(a, yo.p) ? b : a)) : L[0]);
   // Objeto que sale en uno de varios lugares: la ruta pasa por todos, menos los marcados «No está aquí» (valen hasta la
   // próxima partida). Los que están a menos de 25 m, en el mismo edificio, cuentan como una sola parada.
+  // Lugares a los que no se llega caminando por el mapa, y cómo se llega (wiki).
+  const APARTE = {
+    woods: 'Al depósito de trenes solo se llega en el taxi del conductor del BTR.',
+  };
   const vacios = new Set(), clave = (p) => cfg.key + p.map((v) => Math.round(v || 0)).join();
   function sitios(m) {
     // Varios objetivos en un solo ícono: una parada por cada lugar que quede a más de 25 m (una zona de eliminar se visita una vez).
@@ -138,8 +142,11 @@ TT.ruta = (() => {
     const filas = pasos.map(({ t, tx, d }, i) => {
       const av = [];
       if (t.puertas) av.push(t.puertas > 1 ? TX`cruza ${t.puertas} puertas o pasos cerrados` : TX('cruza una puerta o paso cerrado'));
-      if (t.falta > 30) av.push(TX`el camino termina a ${Math.round(t.falta)} m`);
-      else if (Math.abs(t.sube) > 2.5) av.push(TX`está unos ${Math.round(Math.abs(t.sube))} m más ${t.sube > 0 ? TX('arriba') : TX('abajo')} de donde termina el camino`);
+      if (t.falta > 8) av.push(TX`los últimos ${Math.round(t.falta)} m van en línea recta: ahí el mapa no tiene datos del suelo`);
+      // El centro de una zona de eliminar puede estar en el aire: ahí la altura no dice nada.
+      if (Math.abs(t.sube) > 2.5 && !(d && d.m.kind === 'q_kill')) av.push(TX`está unos ${Math.round(Math.abs(t.sube))} m más ${t.sube > 0 ? TX('arriba') : TX('abajo')} de donde termina el camino`);
+      // El puente del faro: se avisa en el tramo que lo cruza.
+      if (cfg.key === 'lighthouse') for (let k = 0; k < t.xyz.length; k += 4) if (t.xyz[k] < -190 && t.xyz[k] > -300 && t.xyz[k + 2] > 495) { av.push(TX('Cruza el puente del faro: está minado (91 minas, en rojo en el mapa 3D) y lo vigila Zryachiy. Solo se cruza a salvo con el transmisor DSP codificado (Digital secure DSP radio transmitter).')); break; }
       const sigue = i && pasos[i - 1].tx[0] === tx[0];   // otra parada de la misma misión: no se repite el nombre
       const varios = d && d.de > 1, cual = varios ? TX`Lugar posible ${d.i} de ${d.de}` : '';
       if (varios && d.quedan > 1) av.push(`<button class="btn small rt-no" data-ruta-vacio="${esc(d.L.map(clave).join('|'))}">${TX('No está aquí')}</button>`);
@@ -151,7 +158,7 @@ TT.ruta = (() => {
     const riesgo = !zonas().length ? '' : pvp.zonas.length ? TX`<p class="rt-pvp">${Math.round(pvp.total)} m por zonas de PvP: ${pvp.zonas.map(esc).join(' · ')}</p>` : TX('<p class="rt-pvp libre">No pasa por zonas de PvP</p>');
     decir(TX`<p class="rt-tot"><b>${Math.round(r.largo)} m</b> en total · ${Math.round(100 * r.visto / Math.max(1, r.largo))}% a la vista</p>${riesgo}
       <div class="rt-ley"><span><i style="background:#35c77f"></i>Cubierto</span><span><i style="background:#f0c23c"></i>A medias</span><span><i style="background:#ee5340"></i>Expuesto o PvP</span></div>
-      <ol class="rt-pasos">${filas}</ol>${descartados() ? `<button class="btn small" data-ruta="volver">${TX`Volver a mostrar los descartados (${descartados()})`}</button>` : ''}${r.sinSalida ? TX('<p>No encontré camino a esa salida.</p>') : ''}${no.length ? TX`<p>Sin camino a pie: ${[...new Set(no)].map(esc).join(' · ')}</p>` : ''}`);
+      <ol class="rt-pasos">${filas}</ol>${descartados() ? `<button class="btn small" data-ruta="volver">${TX`Volver a mostrar los descartados (${descartados()})`}</button>` : ''}${r.sinSalida ? TX('<p>No encontré camino a esa salida.</p>') : ''}${no.length ? TX`<p>Sin camino a pie: ${[...new Set(no)].map(esc).join(' · ')}</p>` : ''}${no.length && APARTE[cfg.key] ? `<p class="rt-av">${TX(APARTE[cfg.key])}</p>` : ''}`);
   }
   function quitar() { activa = quiere = false; turno++; resultado = corto = ''; const v = vista(); if (v) { v.borrarRuta(); v.numeros([]); } pintar(); }
   // Posición nueva (captura de la partida o marcada a mano): la ruta abierta se recalcula sola.

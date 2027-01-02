@@ -13,6 +13,28 @@ const ESCALERAS = {
     [[71.3, -15.9, 149.8], [71.8, -15.9, 150.3]], [[74.3, -15.8, 152.3], [73.8, -15.9, 153.3]],
     [[70.3, -15.8, 149.3], [69.8, -15.5, 148.8], [68.8, -15.1, 148.3], [68.3, -14.8, 147.8]],  // plataforma → oficinas de arriba
   ],
+  customs: [
+    [[-172.8, 5.7, 160.3], [-171.8, 5.5, 160.8]], [[-170.8, 5, 160.8], [-170.8, 4, 159.3]],    // dormitorios de 3 pisos: escalera al último piso
+    [[-582.8, 3, 9.8], [-583.3, 3, 10.3]], [[-584.3, 2.7, 9.8], [-584.8, 2.1, 9.3], [-585.3, 1.5, 8.8], [-585.8, 0.9, 8.3]],   // caseta del este
+    [[-197.3, 1.8, 11.8], [-197.3, 1.1, 10.8]],                                                // barraca de los camioneros
+  ],
+  shoreline: [                                         // torre del muelle
+    [[458.3, -48.8, 565.8], [457.8, -48.8, 566.3]], [[457.8, -48.9, 566.8], [458.3, -49.2, 567.3]], [[458.3, -49.2, 567.3], [458.8, -49.8, 567.8]],
+    [[459.8, -50.3, 568.3], [460.3, -50.7, 567.8]], [[460.3, -50.7, 567.8], [460.8, -51.3, 567.3]], [[460.8, -51.5, 566.8], [460.3, -51.6, 566.3]],
+    [[458.8, -51.6, 566.3], [457.8, -51.6, 566.3]], [[457.8, -51.8, 566.8], [458.3, -52.2, 567.3]], [[458.3, -52.2, 567.3], [458.8, -52.8, 568.3]],
+    [[459.8, -53.2, 568.3], [460.3, -53.6, 567.8]], [[460.3, -53.6, 567.8], [460.8, -54.1, 567.3]], [[460.8, -54.3, 566.8], [460.3, -54.4, 566.3]],
+    [[458.8, -54.4, 566.3], [457.8, -54.4, 566.3]], [[457.8, -54.6, 566.8], [458.3, -55, 567.3]], [[458.3, -55, 567.3], [458.8, -55.6, 568.3]],
+    [[459.8, -56, 568.3], [460.3, -56.4, 567.8]], [[460.3, -56.4, 567.8], [460.8, -56.9, 567.3]], [[460.8, -57.2, 566.8], [460.3, -57.2, 566.3]],
+    [[460.3, -57.3, 565.8], [459.8, -57.3, 565.3]], [[459.3, -57.3, 565.3], [458.8, -57.3, 565.8]], [[458.8, -57.3, 565.8], [457.8, -57.3, 566.3]],
+    [[457.8, -57.4, 566.8], [458.3, -57.6, 567.3]], [[458.3, -57.6, 567.3], [458.8, -58.2, 567.8]], [[459.8, -58.8, 568.3], [460.3, -59.2, 567.8]],
+    [[460.3, -59.2, 567.8], [460.8, -59.7, 567.3]],
+  ],
+};
+// Puertas que la grilla dejó tapadas y que separan un lugar de misión del resto. Se avisan como las demás puertas.
+const PUERTAS = {
+  customs: [[[-180.8, 5.9, 149.3], [-179.3, 5.9, 149.3]], [[-176.8, 5.9, 149.8], [-175.3, 5.9, 149.8]], [[-200.3, 3.9, 12.8], [-199.3, 3.7, 11.8]], [[-47.8, 4.5, -59.3], [-46.8, 4.5, -59.3]]],
+  shoreline: [[[317.3, 2.1, -74.8], [317.3, 2.1, -73.3]], [[313.8, 2.1, -73.3], [313.8, 2.1, -74.8]], [[313.8, 2.1, -74.8], [313.3, 2.3, -75.3]], [[313.3, 2.3, -75.3], [312.8, 2.1, -75.8]]],
+  woods: [[[277.8, 7.5, -411.3], [278.8, 7.5, -411.3]], [[279.8, 7.5, -411.3], [280.8, 7.5, -411.3]]],
 };
 const DR = [-1, 1, 0, 0, -1, -1, 1, 1], DC = [0, 0, -1, 1, -1, 1, -1, 1], PASO = 16;      // 16 × 5 cm: lo que se sube de una celda a otra
 
@@ -73,6 +95,11 @@ function principal() {
   for (const [, k, j] of [...par.values()].sort((a, b) => a[0] - b[0])) {
     jefe[raiz(z[k])] = raiz(z[j]);
     for (const [a, b] of [[k, j], [j, k]]) { if (!N.puente.has(a)) N.puente.set(a, []); N.puente.get(a).push(b); }
+  }
+  for (const [p, q] of PUERTAS[N.mapa] || []) {
+    const a = peldano(p), b = peldano(q); if (a < 0 || b < 0 || a === b) continue;
+    jefe[raiz(z[a])] = raiz(z[b]);
+    for (const [k, j] of [[a, b], [b, a]]) { if (!N.puente.has(k)) N.puente.set(k, []); N.puente.get(k).push(j); }
   }
   N.escala = new Map();
   for (const E of ESCALERAS[N.mapa] || []) for (let i = 1; i < E.length; i++) {
@@ -207,9 +234,15 @@ function alisar(p, tope) {
 let guardado = { llave: '', K: null, filas: new Map() };
 
 function calcular({ inicio, destinos, salida, modo, peligros }) {
-  const pts = [inicio, ...destinos, ...(salida ? [salida] : [])], celdas = [acercar(inicio, 100)];
+  const pts = [inicio, ...destinos, ...(salida ? [salida] : [])], celdas = [acercar(inicio, 300)];
   if (celdas[0] < 0) throw new Error('Tu posición queda fuera del área caminable.');
-  for (let i = 1; i < pts.length; i++) celdas.push(acercar(pts[i], salida && i === pts.length - 1 ? 300 : 100, N.zona[celdas[0]]));
+  for (let i = 1; i < pts.length; i++) {
+    let k = acercar(pts[i], 300, N.zona[celdas[0]]);
+    // El lugar está en otro terreno (una isla, el depósito tras la reja): no se manda al borde más cercano, se avisa que a pie no se llega.
+    const s = acercar(pts[i], 12), lejos = (n) => Math.hypot(pts[i].x - X(n), pts[i].z - Z(n));
+    if (k >= 0 && s >= 0 && N.zona[s] !== N.zona[k] && lejos(k) > lejos(s) + 15) k = -1;
+    celdas.push(k);
+  }
   const fuera = [], uso = [0];
   for (let i = 1; i < pts.length; i++) if (celdas[i] < 0) fuera.push(i - 1); else uso.push(i);
   const m = uso.length, D = [], A = [];
@@ -243,7 +276,11 @@ function calcular({ inicio, destinos, salida, modo, peligros }) {
     }
     const p = pts[uso[b]], g = metas[b];
     let puertas = 0; for (let i = 1; i < cam.length; i++) { const L = N.puente.get(cam[i - 1]); if (L && L.includes(cam[i])) puertas++; }
-    tramos.push({ puertas, a: uso[b] - 1, salida: b === iSal, largo, visto, falta: Math.hypot(p.x - X(g), p.z - Z(g)), sube: p.y - 0.5 - Y(g), xyz: new Float32Array(xyz) });
+    // Donde la grilla no tiene piso (agua baja, un cuarto sin datos) lo que queda se dibuja aparte, en línea recta hasta el lugar.
+    const recto = [];
+    if (!tramos.length && Math.hypot(pts[0].x - X(metas[0]), pts[0].z - Z(metas[0])) > 4) recto.push([pts[0].x, pts[0].y - 0.5, pts[0].z, X(metas[0]), Y(metas[0]), Z(metas[0])]);
+    if (Math.hypot(p.x - X(g), p.z - Z(g)) > 4) recto.push([X(g), Y(g), Z(g), p.x, p.y - 0.5, p.z]);
+    tramos.push({ recto, puertas, a: uso[b] - 1, salida: b === iSal, largo, visto, falta: Math.hypot(p.x - X(g), p.z - Z(g)), sube: p.y - 0.5 - Y(g), xyz: new Float32Array(xyz) });
     a = b;
   }
   return { tramos, fuera, sinSalida: !!salida && (iSal < 0 || !tramos.some((t) => t.salida)), largo: tramos.reduce((s, t) => s + t.largo, 0), visto: tramos.reduce((s, t) => s + t.visto, 0) };

@@ -558,7 +558,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
       const a = Math.max(0, i - 1) * 4, b = Math.min(n - 1, i + 1) * 4, k = i * 4;
       let dx = xyz[b] - xyz[a], dz = xyz[b + 2] - xyz[a + 2];
       const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      const x = xyz[k], z = xyz[k + 2], y = xyz[k + 1] + 0.35, c = colorExp(calor(x, z, xyz[k + 3]));
+      const x = xyz[k], z = xyz[k + 2], y = xyz[k + 1] + 0.35, c = xyz[k + 3] < 0 ? { r: 0.3, g: 0.75, b: 1 } : colorExp(calor(x, z, xyz[k + 3]));
       pos.push(x, y, z, x, y, z); lado.push(-dz, dx, dz, -dx); col.push(c.r, c.g, c.b, c.r, c.g, c.b);
       if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
     }
@@ -569,6 +569,11 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     capa(tinta({ color: 0x07090b, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false }, 1.7, 5), 10);
     capa(tinta({ vertexColors: true, transparent: true, opacity: 0.72, depthTest: false, depthWrite: false }, 1.1, 3.2), 11);
     capa(tinta({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }, 1.1, 3.2), 12);
+  }
+  // Tramo sin datos del suelo: rayas celestes en línea recta, para que no se confunda con el camino.
+  function rayas([x0, y0, z0, x1, y1, z1]) {
+    const l = Math.hypot(x1 - x0, y1 - y0, z1 - z0), n = Math.max(1, Math.round(l / 3)), q = (f) => [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, z0 + (z1 - z0) * f, -1];
+    for (let i = 0; i < n; i++) cinta(new Float32Array([...q((i + 0.2) / n), ...q((i + 0.8) / n)]));
   }
   function borrarRuta() { nRuta++; if (espera) { espera(null); espera = null; } for (const o of grupo.children) { o.geometry.dispose(); o.material.dispose(); } grupo.clear(); dibujar(); }
   // Pide el camino (puntos del juego) y lo dibuja. Devuelve null si llegó otro pedido mientras tanto.
@@ -585,7 +590,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     const ok = espera; espera = null;
     for (const o of grupo.children) { o.geometry.dispose(); o.material.dispose(); }
     grupo.clear();
-    for (const t of r.tramos || []) cinta(t.xyz);
+    for (const t of r.tramos || []) { cinta(t.xyz); for (const q of t.recto || []) rayas(q); }
     dibujar(); ok(r);
   };
 
@@ -596,6 +601,8 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     const cx = new OffscreenCanvas(D.w, D.h).getContext('2d'); cx.drawImage(bmp, 0, 0);
     const px = cx.getImageData(0, 0, D.w, D.h).data;
     area = new Uint8Array(D.w * D.h); for (let i = 0; i < area.length; i++) area[i] = mapa === 'end-of-the-line' ? 255 : px[i * 4];
+    // Faro: el mapa estaba recortado a lo largo del puente a la isla. Aquí se abre esa franja y más abajo se pone la mitad que faltaba.
+    if (mapa === 'lighthouse') for (let z = 490; z < 556; z++) for (let x = -300; x < -40; x++) area[(z - D.z0) * D.w + x - D.x0] = 255;
     const [ter, lej] = await Promise.all([bin('terreno.bin'), bin('lejos.bin')]);
     if (!vivo) return;
     await armarTerreno(ter); if (!vivo) return;
