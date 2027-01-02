@@ -577,11 +577,11 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   }
   function borrarRuta() { nRuta++; if (espera) { espera(null); espera = null; } for (const o of grupo.children) { o.geometry.dispose(); o.material.dispose(); } grupo.clear(); dibujar(); }
   // Pide el camino (puntos del juego) y lo dibuja. Devuelve null si llegó otro pedido mientras tanto.
-  function rutear({ inicio, destinos, salida, modo, zonas, evitar }) {
+  function rutear({ inicio, destinos, salida, pasos, salidas, cadenas, valen, modo, zonas, evitar }) {
     const P = (p) => ({ x: -p[0], y: p[1] == null ? suelo(-p[0], p[2]) + 0.5 : p[1], z: p[2] });
     if (espera) espera(null);
     calientes = zonas || [];
-    rutas.postMessage({ id: ++nRuta, inicio: P(inicio), destinos: destinos.map(P), salida: salida ? P(salida) : null, modo, peligros: evitar ? calientes.map((z) => ({ x: -z.x, z: z.z, r: z.r + 4, peso: z.nivel > 1 ? 14 : 7 })) : [] });
+    rutas.postMessage({ id: ++nRuta, inicio: P(inicio), destinos: destinos.map(P), salida: salida ? P(salida) : null, pasos: pasos ? pasos.map(P) : null, salidas: salidas ? salidas.map(P) : null, cadenas: cadenas ? cadenas.map((L) => L && L.map(P)) : null, valen, modo, peligros: evitar ? calientes.map((z) => ({ x: -z.x, z: z.z, r: z.r + 4, peso: z.nivel > 1 ? 14 : 7 })) : [] });
     return new Promise((ok) => { espera = ok; });
   }
   rutas.onmessage = ({ data: r }) => {

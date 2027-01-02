@@ -2320,8 +2320,14 @@ window.TT = window.TT || {};
   function routeExits(cfg) {
     const m = Object.values(TT.D.maps).find((x) => x.normalizedName === cfg.key);
     if (!m) return [];
-    return [...m.extracts.map((e) => ({ tipo: e.faction === 'pmc' || e.faction === 'scav' ? e.faction : 'shared', nombre: e.name, p: e.pos })),
-      ...m.transits.map((t) => ({ tipo: 'transit', nombre: t.name, p: t.pos }))].filter((s) => s.p);
+    const palancas = TT.palancas.exits[cfg.key] || {}, vista = { pmc: 'expmc', scav: 'exscav', shared: 'exshared', transit: 'extransit' };
+    const suyas = TT.palancas.pide[cfg.key.replace(/-21$|-dark$|^night-/, '')] || {};
+    const pide = (e) => [e.nota || suyas[e.faction === 'scav' ? '' : e.nameEn], palancas[e.key] && palancas[e.key].end].filter(Boolean).join('. ');
+    // id: dos salidas pueden llamarse igual (la de PMC y la de Scav de Outskirts están en lugares distintos).
+    const usados = new Set(), L = [...m.extracts.map((e) => ({ tipo: e.faction === 'pmc' || e.faction === 'scav' ? e.faction : 'shared', nombre: e.name, p: e.pos, pide: pide(e), especial: !!(e.nota || suyas[e.faction === 'scav' ? '' : e.nameEn]), pasos: palancas[e.key] && palancas[e.key].steps })),
+      ...m.transits.map((t) => ({ tipo: 'transit', nombre: t.name, p: t.pos, pide: '' }))].filter((s) => s.p);
+    for (const s of L) { s.id = usados.has(s.nombre) ? s.nombre + '|' + s.tipo : s.nombre; usados.add(s.id); s.seVe = layerOn(vista[s.tipo]); }
+    return L;
   }
 
   let avisoSinScav = '';

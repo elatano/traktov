@@ -274,16 +274,48 @@ function alisar(p, tope) {
 // Al moverte cambia solo tu punto: lo ya calculado entre paradas se guarda mientras las paradas y el modo sean los mismos.
 let guardado = { llave: '', K: null, filas: new Map() };
 
-function calcular({ inicio, destinos, salida, modo, peligros }) {
-  const pts = [inicio, ...destinos, ...(salida ? [salida] : [])], celdas = [acercar(inicio, 300)];
-  if (celdas[0] < 0) throw new Error('Tu posición queda fuera del área caminable.');
-  for (let i = 1; i < pts.length; i++) {
-    let k = acercar(pts[i], 300, N.zona[celdas[0]]);
-    // El lugar está en otro terreno (una isla, el depósito tras la reja): no se manda al borde más cercano, se avisa que a pie no se llega.
-    const s = acercar(pts[i], 12), lejos = (n) => Math.hypot(pts[i].x - X(n), pts[i].z - Z(n));
-    if (k >= 0 && s >= 0 && N.zona[s] !== N.zona[k] && lejos(k) > lejos(s) + 15) k = -1;
-    celdas.push(k);
+// Nodo donde termina el camino a un lugar, o -1. Si el lugar está en otro terreno (una isla, el depósito tras la reja) no se manda
+// al borde más cercano: se avisa que a pie no se llega.
+function llegada(p, base) {
+  const k = acercar(p, 300, N.zona[base]), s = acercar(p, 12), lejos = (n) => Math.hypot(p.x - X(n), p.z - Z(n));
+  return k >= 0 && s >= 0 && N.zona[s] !== N.zona[k] && lejos(k) > lejos(s) + 15 ? -1 : k;
+}
+
+// Salida que hay que activar: primero sus palancas, en orden, y después la salida.
+function conPalancas(d) {
+  const L = [...d.pasos, d.salida], r = calcular({ ...d, pasos: null, salida: L[0] });
+  for (let i = 1; i < L.length && !r.sinSalida; i++) {
+    const t = r.tramos[r.tramos.length - 1]; t.salida = false; t.palanca = i - 1;
+    const q = calcular({ inicio: L[i - 1], destinos: [], salida: L[i], modo: d.modo, peligros: d.peligros });
+    r.tramos.push(...q.tramos); r.sinSalida = q.sinSalida; r.largo += q.largo; r.visto += q.visto;
   }
+  return r;
+}
+
+// Solo salida: metros a pie hasta cada una, y el camino a la más corta de las que valen.
+function aSalida(d) {
+  const a = acercar(d.inicio, 300);
+  if (a < 0) throw new Error('Tu posición queda fuera del área caminable.');
+  const C = d.salidas.map((p) => llegada(p, a)), clase = d.modo + JSON.stringify(d.peligros || []) + '|';
+  if (!guardado.llave.startsWith(clase)) guardado = { llave: clase, K: costos(d.modo, d.peligros), filas: new Map() };
+  const { G, de } = desde(a, C.filter((k) => k >= 0), guardado.K);
+  const metros = C.map((k, i) => {
+    if (d.cadenas && d.cadenas[i]) { const r = conPalancas({ ...d, salidas: null, destinos: [], pasos: d.cadenas[i], salida: d.salidas[i] }); return r.sinSalida ? null : r.largo; }
+    if (k < 0 || G[k] === 2147483647) return null;
+    const p = []; for (let q = k; q >= 0; q = de[q]) p.push(q);
+    return alisar(p.reverse(), d.modo === 'cubierta' ? 14 : 80).reduce((t, L) => t + Math.hypot(X(L[0]) - X(L[L.length - 1]), Z(L[0]) - Z(L[L.length - 1])), 0) + Math.hypot(d.salidas[i].x - X(k), d.salidas[i].z - Z(k));
+  });
+  let cual = -1; metros.forEach((m, i) => { if (m != null && d.valen[i] && (cual < 0 || m < metros[cual])) cual = i; });
+  if (cual < 0) return { tramos: [], fuera: [], sinSalida: true, largo: 0, visto: 0, metros, cual };
+  return { ...calcular({ ...d, salidas: null, pasos: d.cadenas && d.cadenas[cual], salida: d.salidas[cual] }), metros, cual };
+}
+
+function calcular(d) {
+  if (d.salidas) return aSalida(d);
+  if (d.salida && d.pasos && d.pasos.length) return conPalancas(d);
+  const { inicio, destinos, salida, modo, peligros } = d, pts = [inicio, ...destinos, ...(salida ? [salida] : [])], celdas = [acercar(inicio, 300)];
+  if (celdas[0] < 0) throw new Error('Tu posición queda fuera del área caminable.');
+  for (let i = 1; i < pts.length; i++) celdas.push(llegada(pts[i], celdas[0]));
   const fuera = [], uso = [0];
   for (let i = 1; i < pts.length; i++) if (celdas[i] < 0) fuera.push(i - 1); else uso.push(i);
   const m = uso.length, D = [], A = [];

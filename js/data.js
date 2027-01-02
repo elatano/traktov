@@ -158,7 +158,7 @@ TT.data = (() => {
           if (o.possibleLocations && o.possibleLocations.length) {
             obj.locs = o.possibleLocations.map((l) => ({ map: l.map, positions: l.positions.map(p3) }));
           }
-          if (o.exitName) obj.exitName = t(o.exitName);
+          if (o.exitName) { obj.exitName = t(o.exitName); obj.exitKey = o.exitName; }
           return obj;
         }),
       };
@@ -227,8 +227,8 @@ TT.data = (() => {
         normalizedName: m.normalizedName,
         nameId: m.nameId,
         access: (m.accessKeys || []).map(useItem),
-        extracts: (m.extracts || []).filter((e) => e.position).map((e) => ({ key: e.name, name: t(e.name), faction: e.faction || 'shared', pos: p3(e.position) })),
-        transits: (m.transits || []).filter((e) => e.position).map((e) => ({ key: e.description, name: t(e.description), pos: p3(e.position) })),
+        extracts: (m.extracts || []).filter((e) => e.position).map((e) => ({ key: e.name, name: t(e.name), nameEn: mapsRaw.tEn(e.name), faction: e.faction || 'shared', pos: p3(e.position) })),
+        transits: (m.transits || []).filter((e) => e.position).map((e) => ({ key: e.description, name: t(e.description), nameEn: mapsRaw.tEn(e.description), pos: p3(e.position) })),
         spawns: spawns.filter((s) => (s.categories || []).includes('player')).map((s) => ({
           side: (s.sides || []).some((x) => x === 'pmc' || x === 'all') ? 'pmc' : 'scav', pos: p3(s.position),
         })),

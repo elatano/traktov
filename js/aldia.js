@@ -143,6 +143,20 @@ TT.aldia = (() => {
   // oficina 2 de la planta de agua, donde termina la escalera de afuera (sirve cualquiera de las tres, wiki).
   const PUNTOS = { '63ac1b741b5c95746621ddb4': [-107.3, 14.1, -729.3] };
 
+  // «Extrae de Reserve por el Descenso» o «usa el tránsito de Woods a Lighthouse»: tarkov.dev no trae el lugar, así que se usa el
+  // de esa salida. Devuelve [{map, pos}] o nada si el objetivo no nombra ninguna.
+  const LUGAR = { 'streets-of-tarkov': /streets/i, 'the-lab': /the lab\b/i, 'end-of-the-line': /end of the line/i, 'ground-zero': /ground zero/i };
+  // Nombres que la misión escribe distinto, y la salida secreta de Reserve (Back Door, wiki: la D-2).
+  const ALIAS = { 'klimov street': 'klimov street (flare)', 'railroad passage': 'railroad passage (flare)', 'secret exit': 'd-2' };
+  function salidaDe(D, o) {
+    const t = o.descEn || '', llano = (s) => String(s || '').toLowerCase().trim(), M = Object.values(D.maps), sale = (m) => { const q = m.normalizedName.replace(/-21$|^night-/, ''); return LUGAR[q] || new RegExp(q.replace(/-/g, ' '), 'i'); };
+    const tr = /transit from (.+?) to (.+?)(?: \(|$)/i.exec(t);
+    if (tr) return M.filter((m) => sale(m).test(tr[1])).flatMap((m) => (m.transits || []).filter((x) => x.pos && M.some((n) => sale(n).test(tr[2]) && sale(n).test((x.nameEn || x.name).replace(/^.*? (?:to|a) /i, '')))).map((x) => ({ map: m.id, pos: x.pos, outline: [] })));
+    const por = llano(/ through (?:the )?(.+?)(?: \(In one raid\)| to complete|$)/i.exec(t) && RegExp.$1), q = [llano(o.exitName), por, ALIAS[por]].filter(Boolean), clave = o.exitKey;
+    if (!q.length) return [];
+    return M.filter((m) => (o.maps || []).includes(m.id)).flatMap((m) => (m.extracts || []).filter((x) => x.pos && x.faction !== 'scav' && (x.key === clave || q.some((n) => llano(x.nameEn || x.name).split(' · ').includes(n)))).map((x) => ({ map: m.id, pos: x.pos, outline: [] })));
+  }
+
   // Textos sueltos que llegan en inglés en algún modo.
   const TEXTOS = {
     'Hand over the item: Lega Medal': 'Entrega el objeto: Medalla Lega',
@@ -202,6 +216,7 @@ TT.aldia = (() => {
           l.positions.sort((p, q) => num(p) - num(q));   // mismo número que en la wiki, para que calce con sus fotos
         }
         if (PUNTOS[o.id] && (o.zones || []).length === 1) o.zones[0].pos = PUNTOS[o.id].slice();
+        if (o.type === 'extract' && !(o.zones && o.zones.length) && !(o.locs && o.locs.length)) { const Z = salidaDe(D, o); if (Z.length) { o.zones = Z; o.maps = [...new Set((o.maps || []).filter((id) => Z.some((z) => z.map === id)).concat(Z.map((z) => z.map)))]; } }
         const c = OBJETIVOS[o.id];
         if (!c) continue;
         if (!TX.en && o.desc === o.descEn) o.desc = c.es;
