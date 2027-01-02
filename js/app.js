@@ -447,9 +447,9 @@ window.TT = window.TT || {};
   async function renderStory(force) {
     $('#quest-count').textContent = '';
     if (!storyChapters || force) {
+      $('#quest-list').innerHTML = TX('<div class="empty">Cargando la Historia desde la wiki…</div>');
       if (storyLoading) return;
       storyLoading = true;
-      $('#quest-list').innerHTML = TX('<div class="empty">Cargando la Historia desde la wiki…</div>');
       try {
         storyChapters = await TT.story.load({ force, onStatus: (m) => { if (TT.settings.questKind === 'story') $('#quest-list').innerHTML = `<div class="empty">${esc(m)}</div>`; } });
       } catch (e) {
@@ -1510,6 +1510,7 @@ window.TT = window.TT || {};
     TT.story.load({}).then((chs) => { storyChapters = chs; }).catch(() => {}).finally(() => {
       storyLoading = false;
       if (currentView === 'map' && storyChapters) refreshMapMarkers();
+      if (TT.settings.questKind === 'story') renderStory(); // se abrió Historia mientras el mapa la estaba cargando
     });
   }
 
@@ -1650,7 +1651,8 @@ window.TT = window.TT || {};
       glyph: prev ? prev.glyph : 'target',
       conts: prev ? prev.conts || [] : [],
       useConts: prev ? !!(prev.conts && prev.conts.length) : true,
-      wiki: prev ? { types: prev.conts || [], other: prev.other || [] } : null,
+      // Sin contenedores guardados y sin saber cuáles decía la wiki: se vuelve a preguntar al abrir.
+      wiki: prev && (prev.wikiConts || (prev.conts || []).length) ? { types: prev.wikiConts || prev.conts, other: prev.other || [] } : null,
     };
     const all = Object.entries(cat).map(([id, c]) => ({ id, name: c[0], short: c[1], wiki: c[2], loose: stats.get(lootIdx.get(id)) || null }));
     body.innerHTML = TX`<h3>🎯 ${editId ? TX('Cambiar símbolo y color') : TX('Buscar un ítem')}</h3>
@@ -1663,7 +1665,9 @@ window.TT = window.TT || {};
     const curMap = () => Object.values(TT.D.maps).find((x) => x.normalizedName === TT.settings.mapKey);
     const here = (x) => { const m = curMap(); return m && x.loose ? x.loose.maps[m.name] || 0 : 0; };
     const mapsTxt = (x) => (x.loose ? Object.entries(x.loose.maps).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n} (${c})`).join(', ') : '');
+    const caja = $('#hd-sel');
     const drawSel = () => {
+      if (!caja.isConnected) return; // la ventana ya muestra otra cosa
       const x = st.id && all.find((a) => a.id === st.id);
       let wikiHtml = '';
       if (x) {
@@ -1701,7 +1705,7 @@ window.TT = window.TT || {};
         if (st.id !== x.id) return;
         st.wiki = { types: [], other: [], error: true };
       }
-      st.useConts = true;
+      if (!editId) st.useConts = true;
       drawSel();
     };
     body.onclick = (e) => {
@@ -1718,7 +1722,7 @@ window.TT = window.TT || {};
       if (e.target.closest('#hd-ok') && st.id && st.wiki) {
         const list = huntList();
         const conts = st.useConts ? st.wiki.types : [];
-        const entry = { id: st.id, color: st.color, glyph: st.glyph, conts, other: (st.wiki.other || []).slice(0, 6) };
+        const entry = { id: st.id, color: st.color, glyph: st.glyph, conts, wikiConts: st.wiki.error ? undefined : st.wiki.types, other: (st.wiki.other || []).slice(0, 6) };
         const cur = list.find((h) => h.id === st.id);
         if (cur) Object.assign(cur, entry); else list.push(entry);
         TT.settings.mapLayers['h:' + st.id] = true;
@@ -1736,6 +1740,7 @@ window.TT = window.TT || {};
     }
     drawSel();
     $('#modal').classList.remove('hidden');
+    if (editId && !st.wiki) loadWiki(all.find((a) => a.id === editId) || { id: editId });
     if (!editId) $('#hd-q').focus();
   }
 
@@ -1849,13 +1854,16 @@ window.TT = window.TT || {};
     const body = $('#modal-body');
     body.innerHTML = TX`<h3>${esc(task.name)}</h3><p class="muted">Buscando imágenes en la wiki…</p>`;
     $('#modal').classList.remove('hidden');
+    const espera = body.firstElementChild; // si al llegar ya no está, la ventana muestra otra cosa
     try {
       const r = await TT.wiki.images(task);
+      if (!espera.isConnected) return;
       body.innerHTML = TX`<h3>${esc(task.name)}</h3>
         <p class="muted small">Imágenes de la <a href="${esc(r.url)}" target="_blank" rel="noopener">wiki de Escape from Tarkov</a> (CC BY-SA). Haz clic en una para ampliarla.</p>
         ${r.images.length ? `<div class="ref-grid">${r.images.map((im) => `<figure><div class="img-load"><img src="${esc(im.src)}" alt="" referrerpolicy="no-referrer"></div>${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
           : TX('<p>La wiki no tiene imágenes para esta misión.</p>')}`;
     } catch (e) {
+      if (!espera.isConnected) return;
       body.innerHTML = TX`<h3>${esc(task.name)}</h3><p>No pude cargar la wiki: ${esc(e.message)}</p><a class="btn" href="${esc(task.wiki)}" target="_blank" rel="noopener">Abrir la wiki</a>`;
     }
   }
@@ -2631,10 +2639,11 @@ window.TT = window.TT || {};
       TT.saveSettings();
       renderFloorButtons(renderMap.floors || []);
     });
-    // Esc cancela marcar una zona: el botón vuelve a su texto.
-    document.addEventListener('keydown', (e) => {
-      const b = e.key === 'Escape' && $('#m-legend [data-pvp-mas].active');
+    // Se terminó de marcar en el mapa (clic, Esc u otra marca en su lugar): el botón vuelve a su texto.
+    document.addEventListener('tt-marca-fin', () => {
+      const b = $('#m-legend [data-pvp-mas].active');
       if (b) { b.textContent = TX('＋ Agregar zona…'); b.classList.remove('active'); }
+      $('#m-pick-note').classList.add('hidden');
     });
     $('#m-legend').addEventListener('input', (e) => {
       if (!e.target.matches('[data-nombres-talla]')) return;
@@ -3326,6 +3335,8 @@ window.TT = window.TT || {};
     $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
     if (view === 'map') renderMap();
+    if (view === 'quests') renderGoals(); // el hideout o los ítems pudieron cambiar en otra pestaña
+    if (view === 'loot') renderLoot();
   }
 
   function bindProfile() {

@@ -108,7 +108,7 @@ TT.ruta = (() => {
     resumir(TX('Buscando…')); decir(TX('<p>Buscando el mejor camino…</p>'));
     const r = await v.rutear({ inicio: yo.p, destinos, salida: s && s.p, modo: modo() === 'rapida' ? 'rapida' : 'cubierta', zonas: zonas(), evitar: modo() === 'evita' });
     if (!r || mio !== turno) return;
-    if (r.error) { v.numeros([]); resumir(TX('Sin camino: ver por qué')); return decir(`<p>${esc(r.error)}</p>`); }
+    if (r.error) { v.numeros([]); resumir(TX('Sin camino: ver por qué')); return decir(`<p>${esc(TX(r.error))}</p>`); }
     pasos = r.tramos.map((t) => ({ t, p: t.salida ? s.p : destinos[t.a], tx: t.salida ? [TX('Salida'), s.nombre] : parada(sel[t.a]) }));
     v.numeros(pasos.map((x) => x.p));
     const filas = pasos.map(({ t, tx }, i) => {
@@ -162,7 +162,7 @@ TT.ruta = (() => {
       if (TT.mapview.pick((p) => posicion(p, TX('Marcado a mano.')))) { b.textContent = TX('Haz clic donde estás…'); b.classList.add('active'); }
     }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const b = document.querySelector('#m-ruta [data-ruta="marcar"].active'); if (b) pintar(); } });
+  document.addEventListener('tt-marca-fin', () => { if (document.querySelector('#m-ruta [data-ruta="marcar"].active')) pintar(); });
   document.addEventListener('change', (e) => {
     const t = e.target;
     if (!t.closest || !t.closest('#m-ruta')) return;

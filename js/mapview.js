@@ -753,7 +753,7 @@ TT.mapview = (() => {
   function cancelPick() {
     if (map) { map.off('click', onPickClick); map.getContainer().classList.remove('picking'); }
     document.removeEventListener('keydown', onPickKey);
-    if (pickCb) { pickCb = null; return true; }
+    if (pickCb) { pickCb = null; document.dispatchEvent(new Event('tt-marca-fin')); return true; }
     return false;
   }
   // Para ubicar puntos desde una captura del propio mapa: píxel del contenedor -> posición del juego.

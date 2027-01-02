@@ -5,7 +5,7 @@ global.window = global; global.TT = {}; eval(fs.readFileSync(path.join(RAIZ, 'js
 const tiene = (k) => Object.prototype.hasOwnProperty.call(TT.en, k);
 const clave = (s) => { const h = []; return s.replace(/⟦\d+⟧/g, (x) => { let i = h.indexOf(x); if (i < 0) i = h.push(x) - 1; return `{${i}}`; }).replace(/\s+/g, ' '); };
 const ESP = /[áéíóúñ¿¡«»]|\b(de|del|la|las|el|los|un|una|en|con|sin|para|por|que|se|no|tu|tus|este|esta|hay|más|ya|al|si|nivel|misiones|ítems|puntos|pasos|mapa)\b/i;
-const FUERA = new Set(['idioma.js', 'en.js', 'storyes.js', 'storyspots.js', 'extraquests.js', 'salidas.js', 'aldia.js', 'llevar.js']);
+const FUERA = new Set(['mapa3d-ruta.js', 'idioma.js', 'en.js', 'storyes.js', 'storyspots.js', 'extraquests.js', 'salidas.js', 'aldia.js', 'llevar.js']);
 // Nombres internos y estados: se traducen al mostrarlos, con TX(variable).
 const INTERNO = /^(o|se|Piso (\d|\{0\})|Sótano( \{0\})?|Sin conectar|Conectado.*|Necesita permiso.*|Permiso denegado|séptim)$|^[a-z\d.:[\]-]+$/;
 let n = 0;

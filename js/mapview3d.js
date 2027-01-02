@@ -458,15 +458,15 @@ function focusObjective(objId) {
   if (real && !real.lista()) { espera.push(() => focusObjective(objId)); return true; }
   const its = markerIndex[objId];
   if (!its || !its.length || !cfg) return false;
-  const it = its[0];
+  const it = its[0], mio = token, sigue = () => (mio === token && markerIndex[objId] || [])[0]; // null si ya se abrió otro mapa
   if (it.rec.group) {
     framePoints(it.rec.group.map((g) => g.p));
-    setTimeout(() => expand(it, true), 520);
+    setTimeout(() => { const x = sigue(); if (x && x.rec.group) expand(x, true); }, 520);
     return true;
   }
   if (it.floor !== currentFloor) setFloor(it.floor);
   framePoints(its.map((x) => x.rec.p), 45);
-  setTimeout(() => { render(); requestAnimationFrame(() => openPopup(it, true)); }, 540);
+  setTimeout(() => { if (!sigue()) return; render(); requestAnimationFrame(() => { const x = sigue(); if (x) openPopup(x, true); }); }, 540);
   return true;
 }
 
@@ -492,7 +492,7 @@ function highlight(d) {
     const floor = floorFor(s.p);
     const badge = markerBadge(s.p, floor);
     const ic = iconEl(T.icons.marker('switch', { badge }), 'hl-lever');
-    const it = addItem(ic.el, worldOf(s.p), ic.ax, ic.ay, { rec: { p: s.p, popup: s.popup ? () => s.popup : null }, floor, popY: ic.popY });
+    const it = addItem(ic.el, worldOf(s.p), ic.ax, ic.ay, { rec: { p: s.p, popup: s.popup || null }, floor, popY: ic.popY });
     it.el.style.zIndex = '5000';
     const lab = document.createElement('div');
     lab.className = 'leaflet-tooltip hl-tip m3d-label';
@@ -584,7 +584,7 @@ function pick(cb) {
 function cancelPick() {
   if (container) container.classList.remove('picking');
   document.removeEventListener('keydown', onPickKey);
-  if (pickCb) { pickCb = null; return true; }
+  if (pickCb) { pickCb = null; document.dispatchEvent(new Event('tt-marca-fin')); return true; }
   return false;
 }
 function pointToGame(x, y) {
@@ -677,6 +677,8 @@ function abrirReal(c, info) {
     error: mio((e) => { console.error(e); T.mapas3d.quitar(c.key); document.dispatchEvent(new Event('tt-mapa-cambio')); }),
   });
   usar(real);
+  // La tarjeta de video se reinició: las formas ya no están en su memoria ni en la nuestra, así que el mapa se abre de nuevo.
+  renderer.domElement.addEventListener('webglcontextrestored', mio(() => document.dispatchEvent(new Event('tt-mapa-cambio'))));
   planta = null;
   if (T.planos.de(c.key)) T.planos.abrir(c.key).then(mio((P) => { planta = P; if (ultimas.length) setMarkers(ultimas); }), () => {});
   bindMouse(renderer.domElement);
