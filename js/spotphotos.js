@@ -8,6 +8,11 @@ window.TT = window.TT || {};
 TT.spotphotos = {
   // Paramédico: mapa de ambulancias numerado de la wiki.
   '64f3176921045e77405d63ba': {
+    '83.31,0.36,-10.5': { n: 1, sure: true, photos: ['Ambulances Again 7.png', 'Ambulances Again 7 Location.png'] },
+    '104.72,-1.58,54.65': { n: 2, sure: true, photos: ['Ambulances Again 4.png', 'Ambulances Again 4 Location.png'] },
+    '-54.75,2.21,199.35': { n: 3, sure: true, photos: ['Ambulances Again 1.png', 'Ambulances Again 1.1.png'] },
+    '131.6,3.78,239.37': { n: 4, sure: true, photos: ['Ambulances Again 3.png', 'Ambulances Again 3 Location.png'] },
+    '-9.22,2.75,340.89': { n: 5, sure: true, photos: ['Ambulances Again 2.png', 'Ambulances Again 2.1.png'] },
     '157.92,3.66,455.96': { n: 8, sure: true, photos: ['Ambulances Again 6.png', 'Ambulances Again 6 Location.png'] },
     '311.46,3.4,413.37': { n: 7, sure: true, photos: ['Ambulances Again 8.png', 'Ambulances Again 8.1.png'] },
     '223.66,3.47,369.44': { n: 6, sure: true, photos: ['Ambulances Again 5.png', 'Ambulances Again 5.1.png'] },

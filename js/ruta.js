@@ -35,8 +35,30 @@ TT.ruta = (() => {
       <button class="rt-ab" data-ruta-abrir="${esc(k)}" aria-expanded="${ab}" title="${ab ? TX('Plegar') : TX('Elegir punto por punto')}">${ab ? '▾' : '▸'}</button></div>${puntos}</div>`;
   }
   const lejos = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-  // Objetivo con varios lugares posibles: se va al más cercano a ti.
-  const punto = (m) => { const L = lugares(m); return yo ? L.reduce((a, b) => (lejos(b, yo.p) < lejos(a, yo.p) ? b : a)) : m.p; };
+  const cercano = (L) => (yo ? L.reduce((a, b) => (lejos(b, yo.p) < lejos(a, yo.p) ? b : a)) : L[0]);
+  // Objeto que sale en uno de varios lugares: la ruta pasa por todos, menos los marcados «No está aquí» (valen hasta la
+  // próxima partida). Los que están a menos de 25 m, en el mismo edificio, cuentan como una sola parada.
+  const vacios = new Set(), clave = (p) => cfg.key + p.map((v) => Math.round(v || 0)).join();
+  function sitios(m) {
+    // Varios objetivos en un solo ícono: una parada por cada lugar que quede a más de 25 m (una zona de eliminar se visita una vez).
+    if (m.objectiveIds && m.group) {
+      const S = [], baja = (g) => (g.kind === 'q_kill' ? 1 : 0);
+      for (const g of m.group.filter((g) => !g.done).sort((a, b) => baja(a) - baja(b))) {
+        if (baja(g) && S.some((x) => x.ids.has(g.objectiveId))) continue;
+        let x = S.find((y) => lejos(y.p, g.p) < 25);
+        if (!x) S.push(x = { m, p: g.p, L: [g.p], de: 1, ids: new Set(), que: new Set() });
+        x.ids.add(g.objectiveId); if (g.que) x.que.add(g.que);
+      }
+      if (S.length) return S;
+    }
+    const C = [];
+    for (const p of lugares(m)) { const c = C.find((x) => x.some((q) => lejos(p, q) < 25)); if (c) c.push(p); else C.push([p]); }
+    const Q = C.map((L, i) => ({ m, L, i: i + 1, de: C.length, p: C.length > 1 ? cercano(L) : cercano(lugares(m)) })).filter((x) => !vacios.has(clave(x.L[0])));
+    for (const x of Q) x.quedan = Q.length;
+    return Q;
+  }
+  const descartados = () => elegidas().reduce((n, m) => { const Q = sitios(m); return n + (Q.length ? Math.max(0, Q[0].de - Q.length) : 0); }, 0);
+  const punto = (m) => cercano(sitios(m).map((x) => x.p));
 
   // La app avisa cada vez que cambian las marcas del mapa.
   function datos(c, marcas, sal) {
@@ -58,7 +80,7 @@ TT.ruta = (() => {
   }
   const elegidas = () => { const v = new Set(guardado().van); return lista.filter((m) => v.delete(llave(m))); };   // delete: un lugar, una parada
   const parada = (m) => { const k = llave(m), r = rotulo(m), T = [...new Set(lista.filter((x) => llave(x) === k).map((x) => rotulo(x)[0]))]; return T.length > 1 ? [T.join(' + '), r[1]] : r; };
-  const pedido = () => JSON.stringify([elegidas().map(llave), guardado().salida, modo(), yo && yo.p, zonas().map((z) => z.id)]);
+  const pedido = () => JSON.stringify([elegidas().map(llave), guardado().salida, modo(), yo && yo.p, [...vacios], zonas().map((z) => z.id)]);
 
   function pintar() {
     const caja = $('#m-ruta');
@@ -103,29 +125,33 @@ TT.ruta = (() => {
     const mio = ++turno, estaba = activa;
     activa = true; firma = pedido();
     if (!v.lista()) { pintar(); return resumir(TX('Cargando el mapa…')); }   // sigue sola cuando termine de cargar
-    const destinos = sel.map(punto);
+    let D = sel.flatMap(sitios);
+    if (D.length > TOPE) D = sel.map((m) => ({ m, p: punto(m), de: 1 }));   // demasiadas paradas: de cada una, solo el lugar más cercano
+    const destinos = D.map((x) => x.p);
     if (!estaba) pintar();
     resumir(TX('Buscando…')); decir(TX('<p>Buscando el mejor camino…</p>'));
     const r = await v.rutear({ inicio: yo.p, destinos, salida: s && s.p, modo: modo() === 'rapida' ? 'rapida' : 'cubierta', zonas: zonas(), evitar: modo() === 'evita' });
     if (!r || mio !== turno) return;
     if (r.error) { v.numeros([]); resumir(TX('Sin camino: ver por qué')); return decir(`<p>${esc(TX(r.error))}</p>`); }
-    pasos = r.tramos.map((t) => ({ t, p: t.salida ? s.p : destinos[t.a], tx: t.salida ? [TX('Salida'), s.nombre] : parada(sel[t.a]) }));
+    pasos = r.tramos.map((t) => ({ t, p: t.salida ? s.p : destinos[t.a], d: t.salida ? null : D[t.a], tx: t.salida ? [TX('Salida'), s.nombre] : D[t.a].que && D[t.a].que.size ? [rotulo(D[t.a].m)[0], [...D[t.a].que].join(' · ')] : parada(D[t.a].m) }));
     v.numeros(pasos.map((x) => x.p));
-    const filas = pasos.map(({ t, tx }, i) => {
+    const filas = pasos.map(({ t, tx, d }, i) => {
       const av = [];
       if (t.puertas) av.push(t.puertas > 1 ? TX`cruza ${t.puertas} puertas o pasos cerrados` : TX('cruza una puerta o paso cerrado'));
       if (t.falta > 30) av.push(TX`el camino termina a ${Math.round(t.falta)} m`);
       else if (Math.abs(t.sube) > 2.5) av.push(TX`está unos ${Math.round(Math.abs(t.sube))} m más ${t.sube > 0 ? TX('arriba') : TX('abajo')} de donde termina el camino`);
       const sigue = i && pasos[i - 1].tx[0] === tx[0];   // otra parada de la misma misión: no se repite el nombre
-      return `<li data-ruta-paso="${i}" class="${sigue ? 'rt-sigue' : ''}"><i>${i + 1}</i><div>${sigue ? '' : `<b>${esc(tx[0])}</b>`}<small>${esc(tx[1])}</small>${av.length ? `<small class="rt-av">${av.join(' · ')}</small>` : ''}</div><span>${Math.round(t.largo)} m</span></li>`;
+      const varios = d && d.de > 1, cual = varios ? TX`Lugar posible ${d.i} de ${d.de}` : '';
+      if (varios && d.quedan > 1) av.push(`<button class="btn small rt-no" data-ruta-vacio="${esc(d.L.map(clave).join('|'))}">${TX('No está aquí')}</button>`);
+      return `<li data-ruta-paso="${i}" class="${sigue ? 'rt-sigue' : ''}"><i>${i + 1}</i><div>${sigue ? '' : `<b>${esc(tx[0])}</b>`}<small>${esc(varios ? (sigue ? cual : cual + ' · ' + tx[1]) : tx[1])}</small>${av.length ? `<small class="rt-av">${av.join(' · ')}</small>` : ''}</div><span>${Math.round(t.largo)} m</span></li>`;
     }).join('');
     resumir(pasos.length ? `${Math.round(r.largo)} m · ${pasos.length} ${pasos.length > 1 ? TX('paradas') : TX('parada')}` : TX('Sin camino: ver por qué'));
-    const no = r.fuera.map((i) => sel[i]).filter(Boolean).map((m) => rotulo(m)[0]);
+    const no = r.fuera.map((i) => D[i]).filter(Boolean).map((x) => rotulo(x.m)[0] + (x.de > 1 ? ` (${TX`Lugar posible ${x.i} de ${x.de}`})` : ''));
     const pvp = TT.pvp ? TT.pvp.cruce(cfg.key, r.tramos) : { total: 0, zonas: [] };
     const riesgo = !zonas().length ? '' : pvp.zonas.length ? TX`<p class="rt-pvp">${Math.round(pvp.total)} m por zonas de PvP: ${pvp.zonas.map(esc).join(' · ')}</p>` : TX('<p class="rt-pvp libre">No pasa por zonas de PvP</p>');
     decir(TX`<p class="rt-tot"><b>${Math.round(r.largo)} m</b> en total · ${Math.round(100 * r.visto / Math.max(1, r.largo))}% a la vista</p>${riesgo}
       <div class="rt-ley"><span><i style="background:#35c77f"></i>Cubierto</span><span><i style="background:#f0c23c"></i>A medias</span><span><i style="background:#ee5340"></i>Expuesto o PvP</span></div>
-      <ol class="rt-pasos">${filas}</ol>${r.sinSalida ? TX('<p>No encontré camino a esa salida.</p>') : ''}${no.length ? TX`<p>Sin camino a pie: ${[...new Set(no)].map(esc).join(' · ')}</p>` : ''}`);
+      <ol class="rt-pasos">${filas}</ol>${descartados() ? `<button class="btn small" data-ruta="volver">${TX`Volver a mostrar los descartados (${descartados()})`}</button>` : ''}${r.sinSalida ? TX('<p>No encontré camino a esa salida.</p>') : ''}${no.length ? TX`<p>Sin camino a pie: ${[...new Set(no)].map(esc).join(' · ')}</p>` : ''}`);
   }
   function quitar() { activa = quiere = false; turno++; resultado = corto = ''; const v = vista(); if (v) { v.borrarRuta(); v.numeros([]); } pintar(); }
   // Posición nueva (captura de la partida o marcada a mano): la ruta abierta se recalcula sola.
@@ -136,11 +162,21 @@ TT.ruta = (() => {
     if (activa || (quiere && hayDestino())) trazar();
   }
 
+  // Partida nueva: el objeto pudo salir en otro lugar, así que vuelven todos.
+  function partida() {
+    if (!vacios.size) return;
+    vacios.clear();
+    document.dispatchEvent(new Event('tt-lugar-vacio'));
+    if (activa) trazar();
+  }
+
   document.addEventListener('click', (e) => {
     if (!e.target.closest || !e.target.closest('#m-ruta')) return;
     const b = e.target.closest('[data-ruta]'), md = e.target.closest('[data-ruta-modo]'), ps = e.target.closest('[data-ruta-paso]'), ab = e.target.closest('[data-ruta-abrir]');
     if (ab) { const k = ab.dataset.rutaAbrir; if (!abiertas.delete(k)) abiertas.add(k); return pintar(); }
     if (md) { TT.settings.rutaModo = md.dataset.rutaModo; TT.saveSettings(); pintar(); if (activa) trazar(); return; }
+    const no = e.target.closest('[data-ruta-vacio]');
+    if (no) { for (const k of no.dataset.rutaVacio.split('|')) vacios.add(k); document.dispatchEvent(new Event('tt-lugar-vacio')); return trazar(); }
     if (ps) { const v = vista(); if (v) v.irA(pasos[ps.dataset.rutaPaso].p); return; }
     if (!b) return;
     const q = b.dataset.ruta;
@@ -148,6 +184,7 @@ TT.ruta = (() => {
     else if (q === 'trazar') trazar();
     else if (q === 'quitar') quitar();
     else if (q === 'pasos') verPasos();
+    else if (q === 'volver') { partida(); }
     else if (q === 'nada') { guardado().van = []; TT.saveSettings(); sola(); pintar(); }
     else if (q === 'cerca') {
       // Misiones completas, de la más cercana a la más lejana, hasta juntar unos 6 puntos.
@@ -178,5 +215,5 @@ TT.ruta = (() => {
   // Al entrar o salir de la vista 3D, el panel cambia; una ruta abierta no pasa de un motor a otro.
   document.addEventListener('tt-mapa-real', () => { activa = false; turno++; resultado = corto = ''; pintar(); if (vista() && quiere && yo && hayDestino()) trazar(); });
   document.addEventListener('tt-mapa-modo', () => { const v = vista(); if (activa && corto === TX('Cargando el mapa…') && v && v.lista()) trazar(); });
-  return { datos, posicion };
+  return { datos, posicion, partida, vacio: (p) => !!cfg && vacios.has(clave(p)) };
 })();

@@ -1215,6 +1215,7 @@ body.estirando-o, body.estirando-e { cursor: ew-resize !important; } body.estira
 .rt-it > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .rt-ab { flex: none; width: 28px; padding: 6px 0; background: none; border: 0; color: var(--muted); cursor: pointer; } .rt-ab:hover { color: var(--accent); }
 .rt-it.rt-sub { margin-left: 9px; padding: 4px 2px 4px 12px; border-top: 0; border-left: 1px solid var(--line); } .rt-it.rt-sub small { color: var(--text); }
+.rt-pasos .rt-no { margin-top: 4px; }
 .rt-pasos li.rt-sigue { border-top: 0; padding-top: 0; }
 .legend .lg-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); column-gap: 8px; } .legend .lg-group > :not(.lg-item) { grid-column: 1 / -1; }
 /* La columna recorta lo que sobresale: ahí los bordes para estirar van por dentro. */

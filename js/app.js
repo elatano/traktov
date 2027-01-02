@@ -1189,6 +1189,7 @@ window.TT = window.TT || {};
       }
       for (const mk of mergeTaskMarks(taskMarks)) {
         // Varios objetivos en un solo ícono: su nombre para la lista del panel Ruta.
+        if (mk.objectiveIds) for (const g of mk.group) { const o = t.objectives.find((x) => x.id === g.objectiveId); g.que = o ? objDesc(o) : ''; }
         if (mk.objectiveIds) mk.ruta = [t.name, t.objectives.filter((o) => mk.objectiveIds.includes(o.id) && !L.objectiveDone(o.id)).map(objDesc).join(' · ')];
         byKind[mk.kind].push(mk);
       }
@@ -2451,10 +2452,15 @@ window.TT = window.TT || {};
       const word = Math.abs(ang) <= 30 ? TX('adelante') : Math.abs(ang) >= 150 ? TX('atrás') : ang > 0 ? TX('a tu derecha') : TX('a tu izquierda');
       return TX`${word} (las ${hour})`;
     };
-    const clean = (t) => String(t || '').replace(/<br>/g, ' · ').replace(/<[^>]+>/g, '');
+    const clean = (t) => { const d = document.createElement('div'); d.innerHTML = String(t || '').replace(/<br>/g, ' · '); return d.textContent; };
     // Las marcas agrupadas de misión no traen tooltip: se usa la misión y su objetivo (campo ruta).
     const label = (m) => clean(m.tooltip || (m.ruta && m.ruta.filter(Boolean).join(': ')) || (m.group && m.group.map((g) => g.tooltip).find(Boolean)));
-    const list = (refreshMapMarkers.near || []).map((m) => ({ m, d: Math.hypot(m.p[0] - shot.pos[0], m.p[2] - shot.pos[2]) }))
+    // Un ícono que agrupa varios lugares: cuenta el más cercano que no se haya descartado en el panel Ruta.
+    const lejos = (p) => Math.hypot(p[0] - shot.pos[0], p[2] - shot.pos[2]);
+    const list = (refreshMapMarkers.near || []).map((m) => {
+      const P = (m.group || []).map((g) => g.p).filter((p) => !TT.ruta.vacio(p)), p = P.length ? P.reduce((a, b) => (lejos(b) < lejos(a) ? b : a)) : m.p;
+      return { m, p, d: lejos(p) };
+    })
       .sort((a, b) => a.d - b.d);
     // Zona: el nombre de lugar más cercano del mapa (Water Treatment, Dorms…).
     let zone = '', zd = Infinity;
@@ -2471,11 +2477,11 @@ window.TT = window.TT || {};
     if (track) {
       const close = list.filter((x) => x.d <= R * 1.3).slice(0, 5);
       box.innerHTML = head + (close.length
-        ? `<div class="near-list">${close.map(({ m, d }) => `<div class="near-row">${TT.icons.chip(m.kind)}<span class="nr-t">${esc(label(m).slice(0, 60))}</span><b>${Math.round(d)} m</b><span class="muted">${side(m.p[0] - shot.pos[0], m.p[2] - shot.pos[2])}</span></div>`).join('')}</div>`
+        ? `<div class="near-list">${close.map(({ m, p, d }) => `<div class="near-row">${TT.icons.chip(m.kind)}<span class="nr-t">${esc(label(m).slice(0, 60))}</span><b>${Math.round(d)} m</b><span class="muted">${side(p[0] - shot.pos[0], p[2] - shot.pos[2])}</span></div>`).join('')}</div>`
         : TX('<div class="muted">Nada de interés cerca.</div>'));
     } else {
       const poi = list.find((x) => x.m.kind.startsWith('q_'));
-      box.innerHTML = head + (poi ? TX`<br>➜ Más cercano: ${esc(label(poi.m).slice(0, 80))} · <b>${Math.round(poi.d)} m</b> ${side(poi.m.p[0] - shot.pos[0], poi.m.p[2] - shot.pos[2])}` : '');
+      box.innerHTML = head + (poi ? TX`<br>➜ Más cercano: ${esc(label(poi.m).slice(0, 80))} · <b>${Math.round(poi.d)} m</b> ${side(poi.p[0] - shot.pos[0], poi.p[2] - shot.pos[2])}` : '');
     }
   }
 
@@ -2542,6 +2548,7 @@ window.TT = window.TT || {};
     document.addEventListener('tt-floor', () => renderFloorButtons(renderMap.floors || []));
     document.addEventListener('tt-mapa-modo', () => renderFloorButtons(renderMap.floors || []));
     // Falló o falta el mapa 3D: se vuelve a abrir con el plano abstracto.
+    document.addEventListener('tt-lugar-vacio', () => { if (currentView === 'map') drawPlayer(); });
     document.addEventListener('tt-mapa-cambio', () => { mapRenderedKey = null; if (currentView === 'map') renderMap(); });
     $('#m-vista3d').addEventListener('click', (e) => {
       const b = e.target.closest('[data-v3]');
@@ -3273,6 +3280,7 @@ window.TT = window.TT || {};
       afterProgressChange();
     } else if (ev.type === 'map' || ev.type === 'map-initial') {
       const cfg = shotMapConfig();
+      if (ev.type === 'map') TT.ruta.partida();
       if (cfg && ev.type === 'map' && TT.settings.autoMapFromLogs) {
         TT.settings.mapKey = cfg.key;
         TT.saveSettings();

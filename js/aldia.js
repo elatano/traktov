@@ -133,6 +133,12 @@ TT.aldia = (() => {
     '69e559bf4b53b554a2779130': { es: 'Instala el Dispositivo de hackeo de redes locales en la sala central de control en Icebreaker (aparece al terminar las tres reparaciones)', at: ['icebreaker', [1, 16.8, 27]] },
   };
 
+  // Lugares posibles de un objeto que tarkov.dev no trae: [mapa, puntos]. Paramedic: el celular sale en una de 8 ambulancias
+  // (wiki) y solo venían 3. Las otras 5 son el mismo vehículo en la escena de Streets, cruzado con el mapa numerado de la wiki.
+  const LUGARES = {
+    '64f3176921045e77405d63ba': ['streets-of-tarkov', [[83.31, 0.36, -10.5], [104.72, -1.58, 54.65], [-54.75, 2.21, 199.35], [131.6, 3.78, 239.37], [-9.22, 2.75, 340.89]]],
+  };
+
   // Textos sueltos que llegan en inglés en algún modo.
   const TEXTOS = {
     'Hand over the item: Lega Medal': 'Entrega el objeto: Medalla Lega',
@@ -184,6 +190,12 @@ TT.aldia = (() => {
           const suyos = Object.values(D.maps).filter((m) => m.normalizedName.replace(/-21$/, '') === dice[1].toLowerCase().replace(/ /g, '-')).map((m) => m.id);
           const tiene = [...(o.maps || []), ...(o.zones || []).map((z) => z.map), ...(o.locs || []).map((l) => l.map)];
           if (suyos.length && !suyos.some((id) => tiene.includes(id))) o.maps = (o.maps || []).concat(suyos);
+        }
+        const faltan = LUGARES[o.id];
+        if (faltan) for (const l of o.locs || []) if (mapa(faltan[0]).some((m) => m.id === l.map)) {
+          l.positions = l.positions.concat(faltan[1].filter((p) => !l.positions.some((q) => Math.hypot(p[0] - q[0], p[2] - q[2]) < 8)));
+          const num = (p) => (((TT.spotphotos || {})[o.id] || {})[p.join(',')] || { n: 99 }).n;
+          l.positions.sort((p, q) => num(p) - num(q));   // mismo número que en la wiki, para que calce con sus fotos
         }
         const c = OBJETIVOS[o.id];
         if (!c) continue;
