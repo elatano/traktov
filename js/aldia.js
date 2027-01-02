@@ -8,6 +8,7 @@ TT.aldia = (() => {
   // Las tres de Ground Zero son restos de otros mapas: dos caen a cientos de metros del plano.
   const RETIRADAS = {
     'ground-zero': ['Exit_E10_coop', 'UN Roadblock', 'East Gate'],
+    'ground-zero-21': ['Exit_E10_coop', 'UN Roadblock', 'East Gate'],
     'customs': ['Old Road Gate', 'RUAF Roadblock', 'RUAF Roadblock_scav', 'Factory Shacks', 'Warehouse 4', 'Beyond Fuel Tank'],
     'streets-of-tarkov': ['E6', 'scav_e6'],
     'factory': ['Gate 2'],

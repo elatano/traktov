@@ -44,7 +44,7 @@ TT.ruta = (() => {
     cfg = c; salidas = sal;
     if (otro) { activa = quiere = false; yo = null; resultado = corto = ''; turno++; }
     const visto = new Set();
-    lista = marcas.filter((m) => m.p && !m.done && (m.kind.startsWith('q_') || m.kind.startsWith('st:'))).filter((m) => { const k = llave(m); if (visto.has(k)) return false; visto.add(k); return true; })
+    lista = marcas.filter((m) => m.p && !m.done && (m.kind.startsWith('q_') || m.kind.startsWith('st:'))).filter((m) => { const k = llave(m) + '|' + rotulo(m)[0]; if (visto.has(k)) return false; visto.add(k); return true; })
       .sort((a, b) => b.kind.startsWith('st:') - a.kind.startsWith('st:'));
     pintar();
     if (activa && firma !== pedido()) trazar();
@@ -56,7 +56,8 @@ TT.ruta = (() => {
     if (yo && hayDestino()) return trazar();
     if (activa) { quitar(); quiere = true; } else pintar();
   }
-  const elegidas = () => { const v = new Set(guardado().van); return lista.filter((m) => v.has(llave(m))); };
+  const elegidas = () => { const v = new Set(guardado().van); return lista.filter((m) => v.delete(llave(m))); };   // delete: un lugar, una parada
+  const parada = (m) => { const k = llave(m), r = rotulo(m), T = [...new Set(lista.filter((x) => llave(x) === k).map((x) => rotulo(x)[0]))]; return T.length > 1 ? [T.join(' + '), r[1]] : r; };
   const pedido = () => JSON.stringify([elegidas().map(llave), guardado().salida, modo(), yo && yo.p, zonas().map((z) => z.id)]);
 
   function pintar() {
@@ -108,7 +109,7 @@ TT.ruta = (() => {
     const r = await v.rutear({ inicio: yo.p, destinos, salida: s && s.p, modo: modo() === 'rapida' ? 'rapida' : 'cubierta', zonas: zonas(), evitar: modo() === 'evita' });
     if (!r || mio !== turno) return;
     if (r.error) { v.numeros([]); resumir(TX('Sin camino: ver por qué')); return decir(`<p>${esc(r.error)}</p>`); }
-    pasos = r.tramos.map((t) => ({ t, p: t.salida ? s.p : destinos[t.a], tx: t.salida ? [TX('Salida'), s.nombre] : rotulo(sel[t.a]) }));
+    pasos = r.tramos.map((t) => ({ t, p: t.salida ? s.p : destinos[t.a], tx: t.salida ? [TX('Salida'), s.nombre] : parada(sel[t.a]) }));
     v.numeros(pasos.map((x) => x.p));
     const filas = pasos.map(({ t, tx }, i) => {
       const av = [];

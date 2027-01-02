@@ -745,6 +745,7 @@ window.TT = window.TT || {};
       const card = e.target.closest('[data-task]');
       if (!card) return;
       const taskId = card.dataset.task;
+      if (!TT.D.tasks[taskId]) return; // de antes de cambiar de modo
       if (e.target.closest('[data-expand]') && !e.target.closest('button, a, input')) {
         if (expandedRows.has(taskId)) expandedRows.delete(taskId); else expandedRows.add(taskId);
         return refreshQuestCard(taskId);
@@ -3636,6 +3637,7 @@ window.TT = window.TT || {};
     if (app) TT.onProgressSaved = null; // hasta traer el progreso del programa, nada se sube
     TT.settings.mode = mode;
     TT.saveSettings();
+    $('#modal').classList.add('hidden'); // la misión abierta era del otro modo
     scanFound = []; scanLog = []; renderScanResults(); $('#scan-status').textContent = ''; // la lista leída era del otro perfil
     TT.loadProgress();
     await loadData(false);
