@@ -120,6 +120,17 @@ TT.aldia = (() => {
   }
 
   // Objetivos sin ubicación o en inglés, por su identificador. es: texto; at: [mapa, [x, y, z]].
+  // Donde tarkov.dev y la wiki no dicen lo mismo, se muestran los dos.
+  const SEGUN_WIKI = {
+    '5a0328cb86f77456b91543b8': ['la wiki dice 5', 'the wiki says 5'],
+    '6397ac912e519e69d2139b26': ['la wiki dice más de 200 m', 'the wiki says over 200 m'],
+    '64f5deac39e45b527a7c4235': ['la wiki dice 10, en Streets, Shoreline o Ground Zero', 'the wiki says 10, on Streets, Shoreline or Ground Zero'],
+    '67d03be712fb5f8fd2096334': ['la wiki dice 24 PMC en PvP y 36 en PvE', 'the wiki says 24 PMCs in PvP, 36 in PvE'],
+    '6397ae22e301557ae24cbfe7': ['la wiki dice: Glukhar o sus guardias, 4 bajas en total', 'the wiki says: Glukhar or his guards, 4 kills in total'],
+    '639ae7423174277743234bb7': ['la wiki dice 10 PMC y 20 jefes o guardias', 'the wiki says 10 PMCs and 20 bosses or guards'],
+    '63a7cee004d3dc28a52a20f8': ['la llave Backup hideout sale en el primer escondite: bolsa de deporte en el cuarto eléctrico detrás del cine pequeño', 'the Backup hideout key is in the first hideout: sports bag in the electrical room behind the small cinema'],
+  };
+
   const OBJETIVOS = {
     '6a763e19bd8de85aeadb9ae9': { es: 'Extrae de Lighthouse por el Tren Blindado llevando puesto un chaleco Kirasa-N o NFM THOR CRV', at: ['lighthouse', [6.27, 13.34, -869.48]] },
     '6a82cd4e1b6419afe449763a': { es: 'No mates Rogues ni a The Goons en Lighthouse mientras la misión esté activa' },
@@ -217,6 +228,8 @@ TT.aldia = (() => {
         }
         if (PUNTOS[o.id] && (o.zones || []).length === 1) o.zones[0].pos = PUNTOS[o.id].slice();
         if (o.type === 'extract' && !(o.zones && o.zones.length) && !(o.locs && o.locs.length)) { const Z = salidaDe(D, o); if (Z.length) { o.zones = Z; o.maps = [...new Set((o.maps || []).filter((id) => Z.some((z) => z.map === id)).concat(Z.map((z) => z.map)))]; } }
+        const w = SEGUN_WIKI[o.id];
+        if (w) o.desc += ` (${w[TX.en ? 1 : 0]})`;
         const c = OBJETIVOS[o.id];
         if (!c) continue;
         if (!TX.en && o.desc === o.descEn) o.desc = c.es;

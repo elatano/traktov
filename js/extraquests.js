@@ -145,6 +145,96 @@ TT.extraquests = (() => {
         { t: 'giveItem', es: 'Entrega las facturas encontradas' },
       ],
     },
+    // Misiones que siguen a «Invitation» en End of the Line, y las dos últimas de la temporada 2 (wiki, 02-01-2027). Los puntos salen de las escenas del juego.
+    {
+      en: 'The Guiding Hand - Price of Scientific Discovery', es: 'La Mano que Guía - El Precio del Descubrimiento Científico', trader: 'prapor', map: 'end-of-the-line', allModes: true, prev: ['The Guiding Hand - Invitation'], exp: 65000,
+      obj: [
+        { t: 'shoot', n: 5, maps: ['end-of-the-line'], es: 'Elimina a 5 seguidores de Povodyr' },
+        { t: 'visit', at: [['end-of-the-line', [12.5, 6.11, 32.1]]], es: 'Registra el vestíbulo del laboratorio en End of the Line (G1, en el centro)' },
+        { t: 'visit', at: [['end-of-the-line', [16.98, 6.99, 10.73]]], es: 'Registra el puesto de control del laboratorio en End of the Line (T1)' },
+        { t: 'visit', at: [['end-of-the-line', [-44.17, 7.13, 55.12]]], es: 'Registra el quirófano del laboratorio en End of the Line (R8)' },
+        { t: 'findQuestItem', at: [['end-of-the-line', [-45.3, 5.33, 52.73]]], es: 'Localiza y obtén una pista sobre dónde pueden estar los documentos (quirófano R8, en la mano del científico muerto)' },
+        { t: 'giveQuestItem', es: 'Entrega la pista encontrada' },
+      ],
+    },
+    {
+      en: 'Break the Leash', es: 'Romper la Correa', trader: 'jaeger', map: 'end-of-the-line', allModes: true, prev: ['The Guiding Hand - Price of Scientific Discovery'], exp: 65000,
+      obj: [
+        { t: 'shoot', n: 1, maps: ['end-of-the-line'], es: 'Localiza y neutraliza a Povodyr' },
+      ],
+    },
+    {
+      en: 'No Knock Entry', es: 'Entrada Sin Llamar', trader: 'jaeger', map: 'end-of-the-line', allModes: true, prev: ['Break the Leash'], exp: 65000,
+      obj: [
+        { t: 'extract', at: [['end-of-the-line', [7.13, 26.49, 18.31]]], es: 'Sobrevive y extrae de End of the Line por Povodyr\'s Path (hace falta el mapa de Povodyr, que solo lleva él)' },
+      ],
+    },
+    {
+      en: 'Clear Your Head', es: 'Despeja la Mente', trader: 'prapor', map: 'end-of-the-line', allModes: true, prev: ['The Guiding Hand - Price of Scientific Discovery'], exp: 28000,
+      obj: [
+        { t: 'shoot', n: 10, maps: ['end-of-the-line'], es: 'Elimina a 10 seguidores de Povodyr con ametralladoras ligeras en End of the Line' },
+      ],
+    },
+    {
+      en: 'Risk Management', es: 'Gestión de Riesgos', trader: 'peacekeeper', map: 'end-of-the-line', allModes: true, prev: ['The Guiding Hand - Invitation'], exp: 28000,
+      obj: [
+        { t: 'findItem', n: 2, fir: true, maps: ['end-of-the-line'], es: 'Encuentra en incursión: 2 servidores del centro NODE-3 (sala de servidores P1, taller P4, sala de reuniones P3, puesto T1, armería T2, o el armario entre B3 y R8)' },
+        { t: 'giveItem', n: 2, fir: true, es: 'Entrega los objetos encontrados' },
+      ],
+    },
+    {
+      en: 'Suspicious Med History', es: 'Historial Médico Sospechoso', trader: 'therapist', map: 'end-of-the-line', allModes: true, prev: ['The Guiding Hand - Invitation'], exp: 28000,
+      obj: [
+        { t: 'giveItem', n: 6, fir: true, maps: ['end-of-the-line'], es: 'Entrega encontrado en incursión: 6 historiales médicos del NODE-3 (planta médica de End of the Line: Duty Room, Procedural, Ward y Operating Room)' },
+      ],
+    },
+    {
+      en: 'Strategic Reserve - Reconnaissance', es: 'Reserva Estratégica - Reconocimiento', trader: 'prapor', map: 'end-of-the-line', allModes: true, prev: ['The Guiding Hand - Invitation'], exp: 28000,
+      obj: [
+        { t: 'findItem', n: 3, fir: true, item: '6b0845d2e75ad38c4d093c41', maps: ['end-of-the-line'], es: 'Encuentra en incursión: 3 mapas del túnel (sala de control de la estación, y sobre palés, cajas, el remolque y la carretilla de la zona de trenes)' },
+        { t: 'giveItem', n: 3, fir: true, item: '6b0845d2e75ad38c4d093c41', es: 'Entrega los objetos encontrados' },
+      ],
+    },
+    {
+      en: 'Strategic Reserve - Bunker', es: 'Reserva Estratégica - Búnker', trader: 'prapor', map: 'end-of-the-line', allModes: true, prev: ['Strategic Reserve - Reconnaissance'], exp: 28000,
+      obj: [
+        { t: 'visit', at: [['end-of-the-line', [-57.0, -24.3, 210.75]]], es: 'Inspecciona el puesto de control de la RUAF en End of the Line' },
+        { t: 'findQuestItem', at: [['end-of-the-line', [-51.81, -16.68, 208.65]]], es: 'Localiza y obtén el informe de la guarnición que lleva al RSC-1 (torre de la guarnición, en la mesa)' },
+        { t: 'giveQuestItem', es: 'Entrega el objeto encontrado' },
+      ],
+    },
+    {
+      en: 'Strategic Reserve - Securing the Perimeter', es: 'Reserva Estratégica - Asegurar el Perímetro', trader: 'prapor', map: 'end-of-the-line', allModes: true, prev: ['Strategic Reserve - Bunker'], exp: 65000,
+      obj: [
+        { t: 'shoot', n: 10, maps: ['end-of-the-line'], es: 'Elimina a 10 PMC en End of the Line' },
+      ],
+    },
+    {
+      en: 'Strategic Reserve - Comms Check', es: 'Reserva Estratégica - Prueba de Comunicaciones', trader: 'prapor', map: 'end-of-the-line', allModes: true, prev: ['Strategic Reserve - Securing the Perimeter'], exp: 28000,
+      obj: [
+        { t: 'plantItem', at: [['end-of-the-line', [55.6, -11.3, 3.05]]], es: 'Instala un repetidor de radio en la sala de control en End of the Line' },
+        { t: 'plantItem', at: [['end-of-the-line', [25.4, 6.34, 15.0]]], es: 'Instala un repetidor de radio en el almacén junto al puesto de control del laboratorio en End of the Line' },
+        { t: 'plantItem', at: [['end-of-the-line', [12.75, 18.47, 12.6]]], es: 'Instala un repetidor de radio en la Duty Room de la unidad médica en End of the Line' },
+      ],
+    },
+    {
+      en: 'Vanguard', es: 'Vanguardia', trader: 'peacekeeper', temporada: 2, prev: ['Full Disclosure'], exp: 35000,
+      obj: [
+        { t: 'shoot', n: 10, maps: ['interchange', 'streets-of-tarkov'], es: 'Elimina a 10 Scavs en Interchange o Streets of Tarkov' },
+        { t: 'shoot', n: 7, maps: ['customs'], es: 'Elimina a 7 Scavs en Customs' },
+        { t: 'shoot', n: 7, maps: ['shoreline'], es: 'Elimina a 7 Scavs en Shoreline' },
+      ],
+    },
+    {
+      en: 'Radio Silence', es: 'Silencio de Radio', trader: 'peacekeeper', temporada: 2, prev: ['Vanguard'], exp: 40000,
+      obj: [
+        { t: 'plantItem', maps: ['streets-of-tarkov'], es: 'Instala un inhibidor de señal en el punto marcado por GPS cerca del complejo Cardinal en Streets of Tarkov' },
+        { t: 'plantItem', maps: ['streets-of-tarkov'], es: 'Instala un inhibidor de señal en el punto marcado por GPS en la calle Razvedchikov en Streets of Tarkov' },
+        { t: 'plantItem', maps: ['interchange'], es: 'Instala un inhibidor de señal en el punto marcado por GPS dentro del centro comercial ULTRA en Interchange (unidad médica: hace falta la EMERCOM medical unit key)' },
+        { t: 'plantItem', maps: ['customs'], es: 'Instala un inhibidor de señal en el punto marcado por GPS cerca de la carretera en Customs' },
+        { t: 'plantItem', maps: ['customs'], es: 'Instala un inhibidor de señal en el punto marcado por GPS cerca del laboratorio médico en Customs' },
+      ],
+    },
     // Temporada 1: KORD BREACH (terminó el 07-12-2026): sin «temporada» ni «allModes». Ya no se muestran.
     {
       en: 'Uninvited Guests - Part 1', es: 'Invitados Indeseados - Parte 1', trader: 'prapor', map: 'shoreline', prev: ['Tour'], ll: { prapor: 2 }, exp: 6000,
@@ -531,6 +621,18 @@ TT.extraquests = (() => {
     'The Guiding Hand - Blind Ones': ['Eliminate 2 PMC operatives without dying on Woods, Lighthouse, or Reserve'],
     'The Guiding Hand - Master of The Dark': ['Eliminate 3 any target during 22:00 to 06:00 on Woods', 'Eliminate 3 any target during 22:00 to 06:00 on Interchange', 'Eliminate 3 any target during 22:00 to 06:00 on Lighthouse', 'Eliminate 3 any target during 22:00 to 06:00 on Customs'],
     'The Guiding Hand - Invitation': ['Use the transit from Woods to End of the Line', 'Follow the symbols on End of the Line to the small room under the station control room', 'Find the last message on End of the Line: in that same room, on a pallet', 'Investigate the place where the prisoners were held on End of the Line', "Investigate Povodyr's room on End of the Line", 'Locate and obtain the Rostekhnadzor report on End of the Line: station control room, under a flipped table', 'Locate and obtain the tunnel map that gives direct access to the bunker', 'Hand over the report', 'Locate and obtain the internal TerraGroup data on End of the Line: station control room', 'Hand over the data'],
+    'The Guiding Hand - Price of Scientific Discovery': ['Eliminate 5 Povodyr\'s followers', 'Search the laboratory lobby on End of the Line || (G1, in the middle)', 'Search the laboratory checkpoint on End of the Line || (T1)', 'Search the laboratory operating room on End of the Line || (R8)', 'Locate and obtain a clue about where the documents might be || (operating room R8, in the hand of the dead scientist)', 'Hand over the found clue'],
+    'Break the Leash': ['Locate and neutralize Povodyr'],
+    'No Knock Entry': ['Survive and extract from End of the Line through Povodyr\'s Path || (needs Povodyr\'s map, only found on him)'],
+    'Clear Your Head': ['Eliminate 10 Povodyr\'s followers with light machine guns on End of the Line'],
+    'Risk Management': ['Find the item in raid: 2 NODE-3 facility server || (server room P1, workshop P4, meeting room P3, checkpoint T1, armory T2, or the closet between B3 and R8)', 'Hand over the found items'],
+    'Suspicious Med History': ['Hand over the found in raid item: 6 NODE-3 patient medical records || (medical floor of End of the Line: Duty Room, Procedural, Ward and Operating Room)'],
+    'Strategic Reserve - Reconnaissance': ['Find the item in raid: 3 Tunnel map || (station control room, and on the pallets, boxes, trailer and forklift around the trains)', 'Hand over the found items'],
+    'Strategic Reserve - Bunker': ['Inspect the RUAF checkpoint on End of the Line', 'Locate and obtain the report from the garrison that leads to RSC-1 || (garrison tower, on the table)', 'Hand over the found item'],
+    'Strategic Reserve - Securing the Perimeter': ['Eliminate 10 PMC operatives on End of the Line'],
+    'Strategic Reserve - Comms Check': ['Install a Radio repeater in the control room on End of the Line', 'Install a Radio repeater in the storage room near the laboratory checkpoint on End of the Line', 'Install a Radio repeater in the medical unit duty room on End of the Line'],
+    'Vanguard': ['Eliminate 10 Scavs on Interchange or Streets of Tarkov', 'Eliminate 7 Scavs on Customs', 'Eliminate 7 Scavs on Shoreline'],
+    'Radio Silence': ['Install a Signal jammer at the GPS-marked location near the Cardinal complex on Streets of Tarkov', 'Install a Signal jammer at the GPS-marked location on Razvedchikov St. on Streets of Tarkov', 'Install a Signal jammer at the GPS-marked location inside ULTRA mall on Interchange || (in the medical unit: needs the EMERCOM medical unit key)', 'Install a Signal jammer at the GPS-marked location near the road on Customs', 'Install a Signal jammer at the GPS-marked location near the med lab on Customs'],
     'Junction Station': ['Find in raid the NODE-3 logistics hub invoices on End of the Line: at the bottom, on a locomotive next to the stairs up to the laboratory', 'Hand over the invoices'],
     'Peace Begins with Me': ['Eliminate 5 Scavs on Ground Zero, Interchange, Streets of Tarkov, Customs, Woods, Shoreline or Lighthouse', 'Do not attack UNTAR officers'],
     'Lay the Cable': ['Stash any Electronics or Energy Elements item at the tables near the Ural truck at the Customs transit on Interchange || (a light bulb, a bundle of wires or an AA battery will do, for example)', 'Stash any Electronics or Energy Elements item in the storage area of the UNTAR camp south of ULTRA mall on Interchange || (a light bulb, a bundle of wires or an AA battery will do, for example)', 'Stash any Electronics or Energy Elements item at the UN Checkpoint extract on Customs || (a light bulb, a bundle of wires or an AA battery will do, for example)', 'Stash any Electronics or Energy Elements item in the shack at the UNTAR observation post above new gas station on Customs || (a light bulb, a bundle of wires or an AA battery will do, for example)', 'Do not attack UNTAR officers'],
