@@ -95,6 +95,20 @@ TT.logic = (() => {
   // se marcan como completadas en cascada.
   function setTaskStatus(taskId, status) {
     let cascaded = 0;
+    // Lo que había antes de completarla o fallarla, con las previas que se marquen: «Deshacer» lo repone.
+    const D = TT.progress.deshacer = TT.progress.deshacer || {}, habia = TT.progress.tasks[taskId] || null, antes = { [taskId]: habia };
+    if (!status && D[taskId] && (habia === 'completed' || habia === 'failed')) {
+      for (const [id, st] of Object.entries(D[taskId])) {
+        if (id !== taskId && TT.progress.tasks[id] !== 'completed') continue; // ya se cambió aparte
+        if (st) TT.progress.tasks[id] = st; else delete TT.progress.tasks[id];
+        delete D[id];
+        if (id !== taskId) cascaded--;
+      }
+      delete D[taskId];
+      TT.saveProgress();
+      return cascaded;
+    }
+    for (const k in D) if (k !== taskId) delete D[k][taskId]; // puesta a propósito: deshacer otra no la toca
     if (status === 'completed' || status === 'active') {
       const stack = [taskId];
       const seen = new Set();
@@ -105,10 +119,11 @@ TT.logic = (() => {
         const t = TT.D.tasks[id];
         if (!t) continue;
         if (id !== taskId || status === 'completed') for (const otra of t.incluye || []) {
-          if (TT.D.tasks[otra] && TT.progress.tasks[otra] !== 'completed') { TT.progress.tasks[otra] = 'completed'; cascaded++; }
+          if (TT.D.tasks[otra] && TT.progress.tasks[otra] !== 'completed') { antes[otra] = TT.progress.tasks[otra] || null; TT.progress.tasks[otra] = 'completed'; cascaded++; }
         }
         for (const req of t.prereqs) {
           if (req.status.includes('complete') && TT.progress.tasks[req.task] !== 'completed' && !(req.status.length > 1 && prereqMet(req))) {
+            antes[req.task] = TT.progress.tasks[req.task] || null;
             TT.progress.tasks[req.task] = 'completed';
             cascaded++;
             stack.push(req.task);
@@ -118,6 +133,8 @@ TT.logic = (() => {
     }
     if (status) TT.progress.tasks[taskId] = status;
     else delete TT.progress.tasks[taskId];
+    if (status !== 'completed' && status !== 'failed') delete D[taskId];
+    else if (status !== habia) D[taskId] = antes;
     TT.saveProgress();
     return cascaded;
   }

@@ -327,6 +327,13 @@
           </div>
           <p class="muted">Es el mismo interruptor de la pestaña Looteo.</p>
         </div>
+        <div class="card backend-only">
+          <h3>Misiones según el juego</h3>
+          <p>Mientras la app está abierta, lee los registros del juego cada 2 segundos y marca solas las misiones que aceptas, completas o fallas.</p>
+          <p class="muted">¿Marcaste una por error? Búscala en Misiones y pulsa «Deshacer», o compáralas todas con los registros. Las que el juego ya no tiene en sus registros no cambian.</p>
+          <div class="row"><button id="s-resync" class="btn primary">Comparar con los registros</button></div>
+          <div id="s-resync-res" class="status" role="status"></div>
+        </div>
         <div class="card browser-only">
           <h3>1. Logs del juego → progreso de misiones automático</h3>
           <p>Cada vez que aceptas, completas o fallas una misión, el juego lo anota en sus logs. La app los lee cada 3 segundos y actualiza tu progreso. También detecta en qué mapa entras.</p>

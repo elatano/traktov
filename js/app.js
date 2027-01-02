@@ -764,7 +764,8 @@ window.TT = window.TT || {};
       const act = e.target.closest('[data-act]');
       if (act) {
         const cascaded = L.setTaskStatus(taskId, act.dataset.act || null);
-        if (cascaded) toast(TX`También marqué ${cascaded} misiones previas como completadas.`);
+        if (cascaded > 0) toast(TX`También marqué ${cascaded} misiones previas como completadas.`);
+        if (cascaded < 0) toast(TX`También deshice ${-cascaded} misiones previas que se habían marcado con ella.`);
         afterProgressChange();
         refreshQuestCard(taskId);
       }
@@ -3616,6 +3617,20 @@ window.TT = window.TT || {};
       $('#s-cell').value = cfg.cellPx || '';
       renderAppStatus(await TT.remote.getJSON('/api/status'));
     } catch (e) { return; }
+    // Volver a poner las misiones como dicen los registros: primero muestra qué cambiaría.
+    const resync = async (poner) => {
+      const res = $('#s-resync-res');
+      let r;
+      try { r = TT.sync.segunLogs((await TT.remote.getJSON('/api/logs')).events); } catch (e) { res.textContent = TX('No pude leer los registros.'); return; }
+      if (poner) { const n = r.cambios.length; TT.sync.ponerSegunLogs(r); afterProgressChange(); res.textContent = TX`Listo: ${n} misiones corregidas.`; return; }
+      if (!r.total) { res.textContent = TX('Los registros no nombran ninguna misión de este modo de juego.'); return; }
+      if (!r.cambios.length) { res.textContent = TX`Todo coincide: ${r.total} misiones comparadas.`; return; }
+      const est = (s) => (s ? L.STATUS_LABEL[s] : TX('Sin marcar'));
+      res.innerHTML = `<b>${TX`${r.cambios.length} misiones están distintas:`}</b><ul>${r.cambios.map((id) => `<li>${esc(TT.D.tasks[id].name)}: ${est(TT.progress.tasks[id])} → <b>${est(r.ult[id])}</b></li>`).join('')}</ul>
+        <button class="btn primary">${TX('Ponerlas como dice el juego')}</button>`;
+      res.querySelector('button').onclick = () => resync(true);
+    };
+    $('#s-resync').addEventListener('click', () => resync(false));
     const save = async () => {
       const cfg = await TT.remote.postJSON('/api/config', { shotsDir: $('#s-shots-dir').value.trim(), logsDir: $('#s-logs-dir').value.trim(), cellPx: Number($('#s-cell').value) || 0 });
       // El programa corrige la carpeta si se eligió una de al lado (la del juego, Documentos…).

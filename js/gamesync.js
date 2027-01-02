@@ -242,5 +242,22 @@ TT.sync = (() => {
     return changed;
   }
 
-  return { supported, state, init, pick, forget, reconnect, rereadAll, applyEvents, pushEvent };
+  // Cómo quedó cada misión según todos los registros (el último cambio de cada una) y cuáles están distintas aquí.
+  function segunLogs(events) {
+    const ult = {};
+    for (const ev of [...(events || [])].sort((a, b) => a.dt - b.dt || a.type - b.type)) {
+      if (ev.mode !== TT.settings.mode || (ev.dt && ev.dt < TT.desde())) continue;
+      const id = TT.D.tasks[ev.task] ? ev.task : (TT.D.porJuego || {})[ev.task], st = { 10: 'active', 11: 'failed', 12: 'completed' }[ev.type];
+      if (!TT.D.tasks[id] || !st || (st === 'active' && ult[id] === 'completed')) continue;
+      ult[id] = st;
+    }
+    return { total: Object.keys(ult).length, ult, cambios: Object.keys(ult).filter((id) => TT.progress.tasks[id] !== ult[id]) };
+  }
+
+  function ponerSegunLogs(r) {
+    for (const id of r.cambios) TT.logic.setTaskStatus(id, r.ult[id]);
+    for (const id in r.ult) if (TT.progress.tasks[id] !== r.ult[id]) TT.logic.setTaskStatus(id, r.ult[id]); // lo que una cascada haya pisado
+  }
+
+  return { supported, state, init, pick, forget, reconnect, rereadAll, applyEvents, segunLogs, ponerSegunLogs, pushEvent };
 })();
