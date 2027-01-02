@@ -57,6 +57,10 @@ TT.data = (() => {
       return;
     }
     const own = tasksRaw.data.tasks;
+    // Textos que los datos de temporada no traen (los objetivos de «Zona PvP» salían con su código): se buscan en PvP normal.
+    const t0 = tasksRaw.t, en0 = tasksRaw.tEn;
+    tasksRaw.t = (k) => { const v = t0(k); return v === k ? reg.t(k) : v; };
+    tasksRaw.tEn = (k) => { const v = en0(k); return v === k ? reg.tEn(k) : v; };
     const added = Object.values(reg.data.tasks).filter((t) => !own[t.id] && ZONE_TAG.test(reg.tEn(t.name)));
     if (!added.length) return;
     const addedIds = new Set(added.map((t) => t.id));
@@ -68,9 +72,6 @@ TT.data = (() => {
       });
     }
     tasksRaw.data.questItems = Object.assign({}, reg.data.questItems, tasksRaw.data.questItems);
-    // Textos de objetivos de esas misiones: si temporada no los tiene, se buscan en PvP normal.
-    const t0 = tasksRaw.t;
-    tasksRaw.t = (k) => { const v = t0(k); return v === k ? reg.t(k) : v; };
   }
 
   // Lo que desbloquea una misión al aceptarla (start) o al terminarla (finish).
