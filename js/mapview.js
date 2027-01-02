@@ -613,6 +613,7 @@ TT.mapview = (() => {
     if (capaZonas) capaZonas.remove();
     capaZonas = L.layerGroup().addTo(map);
     for (const z of L0 || []) {
+      if (z.o) { L.polygon(z.o.map((q) => [q[1], q[0]]), { color: '#ffc400', weight: 2, opacity: 1, fillColor: '#ff8a00', fillOpacity: 0.4, interactive: false }).addTo(capaZonas); continue; }   // campo minado
       L.circle([z.z, z.x], { radius: z.r, color: '#ff3b30', weight: z.nivel > 1 ? 2 : 1.5, opacity: 0.9, dashArray: z.nivel > 1 ? null : '6 6', fillColor: '#ff2a1f', fillOpacity: z.nivel > 1 ? 0.2 : 0.11, interactive: false }).addTo(capaZonas);
       const alto = [[z.z + z.r, z.x], [z.z - z.r, z.x], [z.z, z.x + z.r], [z.z, z.x - z.r]].reduce((a, b) => (map.project(b, 0).y < map.project(a, 0).y ? b : a));
       L.marker(alto, { interactive: false, keyboard: false, zIndexOffset: -400, icon: L.divIcon({ className: 'pvp-rot', html: `<span class="${z.nivel > 1 ? '' : 'medio'}">PvP</span>`, iconSize: [0, 0] }) }).addTo(capaZonas);

@@ -132,6 +132,8 @@ TT.ruta = (() => {
   const verPasos = () => { const c = $('#m-ruta-panel .panel-body'), f = $('#m-ruta-res'); if (c && f) c.scrollTop += f.getBoundingClientRect().top - c.getBoundingClientRect().top - 8; };
   const decir = (h) => { resultado = h; const r = $('#m-ruta-res'); if (r) r.innerHTML = h; };
 
+  // Campos minados del mapa (contornos en coordenadas del juego): las líneas los rodean y el mapa los pinta de rojo.
+  TT.minas = (c) => { const ids = TT.logic.mapIdsForConfig(c), ya = new Set(), L = []; for (const id of ids) for (const h of (TT.D.maps[id] || {}).hazards || []) { const k = h.pos.map(Math.round).join(); if (h.type !== 'minefield' || !h.outline || h.outline.length < 3 || ya.has(k)) continue; ya.add(k); L.push({ o: h.outline, y: h.pos[1], alto: h.alto || 0 }); } return L; };
   async function trazar() {
     const v = vista();
     if (!v) return;
@@ -147,7 +149,7 @@ TT.ruta = (() => {
     const destinos = D.map((x) => x.p);
     if (!estaba) pintar();
     resumir(TX('Buscando…')); decir(TX('<p>Buscando el mejor camino…</p>'));
-    const r = await v.rutear({ inicio: yo.p, destinos, salida: s && s.p, pasos: s && s.pasos && s.pasos.map((x) => x.p), salidas: E && E.map((x) => x.p), cadenas: E && E.map((x) => (x.pasos ? x.pasos.map((y) => y.p) : null)), valen: E && E.map((x) => (fija ? x.id === fija : x.tipo !== 'transit' && (!x.especial || faciles === 0))), modo: modo() === 'rapida' ? 'rapida' : 'cubierta', zonas: zonas(), evitar: modo() === 'evita' });
+    const r = await v.rutear({ inicio: yo.p, destinos, salida: s && s.p, pasos: s && s.pasos && s.pasos.map((x) => x.p), salidas: E && E.map((x) => x.p), cadenas: E && E.map((x) => (x.pasos ? x.pasos.map((y) => y.p) : null)), valen: E && E.map((x) => (fija ? x.id === fija : x.tipo !== 'transit' && (!x.especial || faciles === 0))), modo: modo() === 'rapida' ? 'rapida' : 'cubierta', zonas: zonas(), evitar: modo() === 'evita', minas: TT.minas(cfg) });
     if (!r || mio !== turno) return;
     if (r.metros) { E.forEach((x, i) => metros.set(x.id, r.metros[i] == null ? null : Math.round(r.metros[i]))); if (r.cual >= 0) s = E[r.cual]; }
     if (r.error) { v.numeros([]); resumir(TX('Sin camino: ver por qué')); return decir(`<p>${esc(TX(r.error))}</p>`); }
@@ -159,6 +161,7 @@ TT.ruta = (() => {
       if (t.falta > 8) av.push(TX`los últimos ${Math.round(t.falta)} m van en línea recta: ahí el mapa no tiene datos del suelo`);
       // El centro de una zona de eliminar puede estar en el aire: ahí la altura no dice nada.
       if (Math.abs(t.sube) > 2.5 && !(d && d.m.kind === 'q_kill')) av.push(TX`está unos ${Math.round(Math.abs(t.sube))} m más ${t.sube > 0 ? TX('arriba') : TX('abajo')} de donde termina el camino`);
+      if (t.minas) av.push(TX('CUIDADO: aquí no hay otro camino y cruza un campo minado'));
       // El puente del faro: se avisa en el tramo que lo cruza.
       if (cfg.key === 'lighthouse') for (let k = 0; k < t.xyz.length; k += 4) if (t.xyz[k] < -190 && t.xyz[k] > -300 && t.xyz[k + 2] > 495) { av.push(TX('Cruza el puente del faro: está minado (91 minas, en rojo en el mapa 3D) y lo vigila Zryachiy. Solo se cruza a salvo con el transmisor DSP codificado (Digital secure DSP radio transmitter).')); break; }
       if (t.salida && s.pide) av.push(esc(s.pide));

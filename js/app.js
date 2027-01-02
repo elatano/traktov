@@ -1036,11 +1036,11 @@ window.TT = window.TT || {};
     { id: 'loot', title: TX('Botín'), keys: ['key'] },
     { id: 'containers', title: TX('Contenedores'), keys: [] },
     { id: 'mechanics', title: TX('Llaves y mecanismos'), keys: ['keyspawn', 'lock', 'switch'] },
-    { id: 'other', title: TX('Peligros y otros'), keys: ['cerrada', 'minefield', 'stationary', 'btr'] },
+    { id: 'other', title: TX('Peligros y otros'), keys: ['cerrada', 'minefield', 'fuego', 'stationary', 'btr'] },
     { id: 'pvp', title: TX('Zonas de PvP'), keys: ['pvp'] },
     { id: 'map', title: TX('Mapa'), keys: ['labels'] },
   ];
-  const LAYER_DEFAULTS = { q_visit: true, q_mark: true, q_plant: true, q_item: true, q_kill: true, q_other: true, expmc: true, exshared: true, extransit: true, labels: true, pvp: true, story: true, keyspawn: true, cerrada: true };
+  const LAYER_DEFAULTS = { q_visit: true, q_mark: true, q_plant: true, q_item: true, q_kill: true, q_other: true, expmc: true, exshared: true, extransit: true, labels: true, pvp: true, story: true, keyspawn: true, cerrada: true, minefield: true };
   const GROUP_COLLAPSED_DEFAULT = { containers: true, mechanics: true, other: true, spawns: true, pvp: true };
   const layerOn = (k) => (k in TT.settings.mapLayers ? !!TT.settings.mapLayers[k] : k.startsWith('h:') || k.startsWith('st:') ? true : !!LAYER_DEFAULTS[k]);
   // Botón PMC / Scav: prende de una vez las salidas que sirven para cada uno. Si el jugador las combinó a mano en la leyenda, no se marca ninguno.
@@ -1251,7 +1251,7 @@ window.TT = window.TT || {};
       }
       for (const sw of m.switches || []) byKind.switch.push({ kind: 'switch', p: sw.pos, tooltip: esc((!TX.en && TT.palancas.es[sw.name]) || sw.name) });
       for (const hz of m.hazards || []) {
-        const k = hz.type === 'sniper' ? 'sniper' : 'minefield';
+        const k = hz.type === 'sniper' ? 'sniper' : hz.type === 'minefield' ? 'minefield' : 'fuego';
         byKind[k].push({ kind: k, p: hz.pos, outline: hz.outline, tooltip: k === 'sniper' ? TX('Zona de francotirador scav') : TX`Peligro: ${esc(hz.type === 'minefield' ? TX('campo minado') : hz.name)}` });
       }
       for (const p of m.cerradas || []) byKind.cerrada.push({ kind: 'cerrada', p, tooltip: TX('<b>Zona cerrada por la UNTAR</b><br>Si te metes, los soldados pasan a ser hostiles y puede caer mortero.') });
@@ -2351,7 +2351,7 @@ window.TT = window.TT || {};
     // Para el modo seguimiento: todo lo visible menos spawns y contenedores (serían demasiados).
     refreshMapMarkers.near = markers.filter((m) => !m.kind.startsWith('spawn') && !m.kind.startsWith('c:'));
     TT.mapview.setLabels(layerOn('labels'));
-    TT.mapview.setZonas(layerOn('pvp') ? TT.pvp.activas(cfg.key) : []);
+    TT.mapview.setZonas([...(layerOn('pvp') ? TT.pvp.activas(cfg.key) : []), ...(layerOn('minefield') ? TT.minas(cfg).map((m) => ({ o: m.o, nivel: 2 })) : [])]);
     renderLegend(byKind, containerKeys, missingNpcs);
     renderPack(cfg, packTasks);
     refreshMapMarkers.side = packTasks;

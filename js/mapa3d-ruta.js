@@ -105,6 +105,7 @@ onmessage = (e) => {
     return;
   }
   if (d.suelo) { const r = pisar(d); postMessage(r, [r.pos.buffer, r.idx.buffer]); return; }
+  if (d.minas && d.minas.length && !N.mina) { minar(d.minas); guardado = { llave: '', K: null, filas: new Map() }; }
   const t0 = performance.now();
   try { postMessage({ id: d.id, ...calcular(d), ms: performance.now() - t0 }); } catch (err) { postMessage({ id: d.id, error: String(err.message || err) }); }
 };
@@ -229,9 +230,23 @@ function acercar(p, tope, zona) {
   return mejor;
 }
 
+// Celdas dentro de un campo minado. «alto»: solo el suelo a esa distancia de la mina (las de Streets no tapan el piso de arriba).
+function minar(minas) {
+  N.mina = new Uint8Array(N.n);
+  for (const { o, y, alto } of minas) {
+    const xs = o.map((p) => p[0]), zs = o.map((p) => p[1]), m = 0.5, c0 = Math.max(0, Math.floor((Math.min(...xs) - m - N.x0) * 2)), c1 = Math.min(N.w - 1, Math.ceil((Math.max(...xs) + m - N.x0) * 2)), r0 = Math.max(0, Math.floor((Math.min(...zs) - m - N.z0) * 2)), r1 = Math.min(N.h - 1, Math.ceil((Math.max(...zs) + m - N.z0) * 2));
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const t = r * N.w + c, x = N.x0 + (c + 0.5) / 2, z = N.z0 + (r + 0.5) / 2; let si = false;
+      if (N.ini[t] === N.ini[t + 1]) continue;
+      for (let i = 0, j = o.length - 1; i < o.length; j = i++) if (o[i][1] > z !== o[j][1] > z && x < ((o[j][0] - o[i][0]) * (z - o[i][1])) / (o[j][1] - o[i][1]) + o[i][0]) si = !si;
+      if (si) for (let k = N.ini[t]; k < N.ini[t + 1]; k++) if (!alto || Math.abs(Y(k) - y) < alto) N.mina[k] = 1;
+    }
+  }
+}
+
 // Costo de pisar cada nodo, en enteros (1 paso recto por terreno limpio = 10).
 function costos(modo, peligros) {
-  const cubierta = modo === 'cubierta', K = new Uint8Array(N.n), pel = new Float32Array(N.ew * N.eh);
+  const cubierta = modo === 'cubierta', K = new Uint16Array(N.n), pel = new Float32Array(N.ew * N.eh);
   if (cubierta) for (const p of peligros || []) {
     const c0 = p.x - N.x0, r0 = p.z - N.z0, R = p.r;
     for (let r = Math.max(0, Math.floor(r0 - R)); r < Math.min(N.eh, r0 + R); r++) for (let c = Math.max(0, Math.floor(c0 - R)); c < Math.min(N.ew, c0 + R); c++) {
@@ -243,7 +258,7 @@ function costos(modo, peligros) {
     let v = 1 + (N.hol[k] === 0 ? 0.8 : N.hol[k] === 1 ? 0.25 : 0);
     if (cubierta) v += 4 * Math.min(1, expo(k) / 0.35) + pel[((N.cel[k] / N.w) >> 1) * N.ew + ((N.cel[k] % N.w) >> 1)];
     if (N.moja && N.moja[k]) v = v * 6 + 6;              // se rodea: solo se entra al agua si el lugar está dentro
-    K[k] = Math.min(250, Math.round(v * 10));
+    K[k] = N.mina && N.mina[k] ? 5000 : Math.min(250, Math.round(v * 10));   // por las minas no se pasa, salvo que no exista otro camino
   }
   return K;
 }
@@ -251,7 +266,7 @@ function costos(modo, peligros) {
 // Dijkstra con cubetas desde un punto; corta cuando ya llegó a todos los destinos.
 function desde(s, metas, K) {
   const G = new Int32Array(N.n).fill(2147483647), de = new Int32Array(N.n).fill(-1), listo = new Uint8Array(N.n);
-  const NB = 512, cub = Array.from({ length: NB }, () => []), falta = new Set(metas), lado = [0, 0, 0, 0];
+  const NB = 8192, cub = Array.from({ length: NB }, () => []), falta = new Set(metas), lado = [0, 0, 0, 0];
   falta.delete(s);
   G[s] = 0; cub[0].push(s);
   let vivos = 1;
@@ -287,7 +302,7 @@ function recta(a, b) {
     if (e2 > -dr) { e -= dr; c0 += sc; }
     if (e2 < dc) { e += dc; r0 += sr; }
     k = nodoEn(r0, c0, N.q[k]);
-    if (k < 0 || (N.hol[k] < 1 && k !== b)) return null;
+    if (k < 0 || (N.hol[k] < 1 && k !== b) || (N.mina && N.mina[k] && !N.mina[a])) return null;
     L.push(k);
   }
   return k === b ? L : null;
@@ -385,7 +400,7 @@ function calcular(d) {
     const recto = [];
     if (!tramos.length && Math.hypot(pts[0].x - X(metas[0]), pts[0].z - Z(metas[0])) > 4) recto.push([pts[0].x, pts[0].y - 0.5, pts[0].z, X(metas[0]), Y(metas[0]), Z(metas[0])]);
     if (Math.hypot(p.x - X(g), p.z - Z(g)) > 4) recto.push([X(g), Y(g), Z(g), p.x, p.y - 0.5, p.z]);
-    tramos.push({ recto, puertas, a: uso[b] - 1, salida: b === iSal, largo, visto, falta: Math.hypot(p.x - X(g), p.z - Z(g)), sube: p.y - 0.5 - Y(g), xyz: new Float32Array(xyz) });
+    tramos.push({ recto, puertas, minas: !!N.mina && cam.some((k) => N.mina[k]), a: uso[b] - 1, salida: b === iSal, largo, visto, falta: Math.hypot(p.x - X(g), p.z - Z(g)), sube: p.y - 0.5 - Y(g), xyz: new Float32Array(xyz) });
     a = b;
   }
   return { tramos, fuera, sinSalida: !!salida && (iSal < 0 || !tramos.some((t) => t.salida)), largo: tramos.reduce((s, t) => s + t.largo, 0), visto: tramos.reduce((s, t) => s + t.visto, 0) };

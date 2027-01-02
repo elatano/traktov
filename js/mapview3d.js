@@ -288,6 +288,9 @@ function zoneMesh(outline, y) {
 const pvpFill = [1, 2].map((n) => new THREE.MeshBasicMaterial({ color: '#ff2a1f', transparent: true, opacity: n > 1 ? 0.28 : 0.15, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
 const pvpMuro = [1, 2].map((n) => new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: n > 1 ? 0.42 : 0.24, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
 const pvpLinea = new THREE.LineBasicMaterial({ color: '#ff5a4f', transparent: true, opacity: 0.9, depthTest: false, toneMapped: false, fog: false });
+// Campos minados: naranja, para que no se confundan con las zonas de PvP.
+const minaFill = pvpFill[1].clone(), minaMuro = pvpMuro[1].clone(), minaLinea = pvpLinea.clone();
+for (const [m, c, o] of [[minaFill, '#ff8a00', 0.45], [minaMuro, '#ff9a1a', 0.6], [minaLinea, '#ffc400', 1]]) { m.color.set(c); m.opacity = o; }
 let zonasPvp = [], grupoPvp = null, rotulosPvp = [];
 function setZonas(L) { zonasPvp = L || []; ponerZonas(); }
 function borrarZonas() {
@@ -298,24 +301,27 @@ function ponerZonas() {
   borrarZonas();
   if (!real || !scene || !mapaListo) return;
   grupoPvp = new THREE.Group();
-  const N = 72, A = 14, bajo = T.mapas3d.numero(currentFloor) < 0;
+  const bajo = T.mapas3d.numero(currentFloor) < 0;
   if (!bajo) for (const z of zonasPvp) {
-    const cx = -z.x, cz = z.z, base = real.suelo(cx, cz), pos = [], idx = [], muro = [], mi = [], borde = [];
+    // Campo minado: el contorno del juego, con puntos cada 5 m para que siga el terreno.
+    const B = z.o && z.o.flatMap((p, i) => { const q = z.o[(i + 1) % z.o.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 5)); return Array.from({ length: n }, (_, k) => [-(p[0] + ((q[0] - p[0]) * k) / n), p[1] + ((q[1] - p[1]) * k) / n]); });
+    const N = B ? B.length : 72, cx = B ? B.reduce((a, p) => a + p[0], 0) / N : -z.x, cz = B ? B.reduce((a, p) => a + p[1], 0) / N : z.z, base = real.suelo(cx, cz), A = B ? Math.max(4, Math.ceil(Math.max(...B.map((p) => Math.hypot(p[0] - cx, p[1] - cz))) / 4)) : 14, pos = [], idx = [], muro = [], mi = [], borde = [];
     // El terreno manda, pero un barranco no arrastra el círculo más de 25 m.
-    const y = (x, q) => Math.max(base - 25, Math.min(base + 25, real.suelo(x, q))) + 0.6;
+    const y = (x, q) => (B ? real.encima(x, q) : Math.max(base - 25, Math.min(base + 25, real.suelo(x, q)))) + (B ? 1.2 : 0.6);
     for (let a = 0; a <= A; a++) for (let i = 0; i < N; i++) {
-      const t = (i / N) * Math.PI * 2, r = (z.r * a) / A, x = cx + Math.cos(t) * r, q = cz + Math.sin(t) * r;
+      const t = (i / N) * Math.PI * 2, r = (z.r * a) / A, x = B ? cx + ((B[i][0] - cx) * a) / A : cx + Math.cos(t) * r, q = B ? cz + ((B[i][1] - cz) * a) / A : cz + Math.sin(t) * r;
       pos.push(x, y(x, q), q);
       if (a) { const p = (a - 1) * N + i, s = (a - 1) * N + ((i + 1) % N); idx.push(p, s, p + N, s, s + N, p + N); }
     }
     for (let i = 0; i < N; i++) {
       const k = (A * N + i) * 3, h = i * 2, s = ((i + 1) % N) * 2;
-      muro.push(pos[k], pos[k + 1] - 1, pos[k + 2], pos[k], pos[k + 1] + Math.max(3, z.r * 0.07), pos[k + 2]); mi.push(h, h + 1, s, h + 1, s + 1, s);
+      muro.push(pos[k], pos[k + 1] - 1, pos[k + 2], pos[k], pos[k + 1] + (B ? 1.5 : Math.max(3, z.r * 0.07)), pos[k + 2]); mi.push(h, h + 1, s, h + 1, s + 1, s);
       borde.push(new THREE.Vector3(pos[k], pos[k + 1], pos[k + 2]));
     }
     const malla = (p, ix, m, orden) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); const o = new THREE.Mesh(g, m); o.renderOrder = orden; grupoPvp.add(o); };
-    malla(pos, idx, pvpFill[z.nivel - 1], 5); malla(muro, mi, pvpMuro[z.nivel - 1], 6);
-    const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(borde), pvpLinea); l.renderOrder = 7; grupoPvp.add(l);
+    malla(pos, idx, B ? minaFill : pvpFill[z.nivel - 1], B ? 6 : 5); malla(muro, mi, B ? minaMuro : pvpMuro[z.nivel - 1], B ? 7 : 6);
+    const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(borde), B ? minaLinea : pvpLinea); l.renderOrder = 7; grupoPvp.add(l);
+    if (B) continue;                                     // los campos minados llevan su ícono, no un rótulo
     const el = document.createElement('div'); el.className = 'pvp-rot'; el.innerHTML = `<span class="${z.nivel > 1 ? '' : 'medio'}">PvP</span>`; el.style.zIndex = '400';
     const alto = borde.reduce((a, b) => (b.z < a.z ? b : a));
     rotulosPvp.push(addItem(el, alto.clone(), 0, 0));
@@ -693,7 +699,7 @@ function cerrarReal() {
   real = null; realKey = ''; ultimoYo = null; espera = [];
   root.classList.remove('caminando');
   // Estos colores son de todos los mapas: si no se sueltan, cada uno retiene en la memoria cada mapa 3D en el que se usó.
-  for (const c of [zoneFill, zoneWall, zoneLine, pvpLinea, ...pvpFill, ...pvpMuro]) c.dispose();
+  for (const c of [zoneFill, zoneWall, zoneLine, pvpLinea, minaFill, minaMuro, minaLinea, ...pvpFill, ...pvpMuro]) c.dispose();
   m.cerrar();
   renderer = scene = camera = controls = null;
   document.dispatchEvent(new Event('tt-mapa-real'));

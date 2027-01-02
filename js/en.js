@@ -440,6 +440,8 @@ TT.en = {
   'Zona de francotirador scav': 'Scav sniper zone',
   'Peligro: {0}': 'Hazard: {0}',
   'campo minado': 'minefield',
+  'Fuego': 'Fire',
+  'CUIDADO: aquí no hay otro camino y cruza un campo minado': 'WARNING: there is no other way here and it crosses a minefield',
   'Parada del BTR': 'BTR stop',
   'Punto fijo: aquí solo puede salir este ítem': 'Fixed point: only this item can spawn here',
   'Puede salir 1 de {0} ítems distintos': '1 of {0} different items can spawn',

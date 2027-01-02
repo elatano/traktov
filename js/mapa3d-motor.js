@@ -131,18 +131,26 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   const sectores = new Map();
   const obrero = new Worker('js/mapa3d-sector.js'), rutas = new Worker('js/mapa3d-ruta.js');
 
+  // La tabla de alturas sin textura solo vale dentro del recorte original: en lo que se abrió después manda el terreno del juego.
+  let recorte = null;
+  const original = (x, z) => { const c = Math.floor(x - D.x0), r = Math.floor(z - D.z0); return c >= 0 && r >= 0 && c < D.w && r < D.h && recorte[r * D.w + c] > 127; };
   function suelo(x, z) {
     if (!D) return 0;
+    const abierto = recorte && D.terreno.some((t) => t.tex && t.h) && !original(x, z), y = abierto ? altura(x, z, true) : null;
+    return y == null ? altura(x, z, false) || 0 : y;
+  }
+  function altura(x, z, conTextura) {
     for (const t of D.terreno) {
-      if (!t.h) continue;                                // todavía cargando
+      if (!t.h || (conTextura && !t.tex)) continue;      // todavía cargando
       const d = t.size / (t.n - 1), u = (-x - t.x0) / d, v = (z - t.z0) / d;
       if (u < 0 || v < 0 || u > t.n - 1 || v > t.n - 1) continue;
       const i = Math.min(t.n - 2, Math.floor(u)), j = Math.min(t.n - 2, Math.floor(v)), fx = u - i, fy = v - j, h = t.h, n = t.n;
       return t.y0 + ((h[j * n + i] * (1 - fx) + h[j * n + i + 1] * fx) * (1 - fy) + (h[(j + 1) * n + i] * (1 - fx) + h[(j + 1) * n + i + 1] * fx) * fy) / 65535 * t.hmax;
     }
-    return 0;
+    return null;
   }
-  const enArea = (x, z) => { const c = Math.floor(x - D.x0), r = Math.floor(z - D.z0); return c >= 0 && r >= 0 && c < D.w && r < D.h && area[r * D.w + c] > 127; };
+  let abiertos = [];                                      // terreno pasado el borde del mapa, debajo de los campos minados
+  const enArea = (x, z) => { const c = Math.floor(x - D.x0), r = Math.floor(z - D.z0); if (c >= D.w || c < 0 || r < 0 || r >= D.h) return abiertos.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]); return c >= 0 && r >= 0 && c < D.w && r < D.h && area[r * D.w + c] > 127; };
   const suelos = [], aguas = [];
   async function armarTerreno(buf) {
     for (const t of D.terreno) {
@@ -577,11 +585,11 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   }
   function borrarRuta() { nRuta++; if (espera) { espera(null); espera = null; } for (const o of grupo.children) { o.geometry.dispose(); o.material.dispose(); } grupo.clear(); dibujar(); }
   // Pide el camino (puntos del juego) y lo dibuja. Devuelve null si llegó otro pedido mientras tanto.
-  function rutear({ inicio, destinos, salida, pasos, salidas, cadenas, valen, modo, zonas, evitar }) {
+  function rutear({ inicio, destinos, salida, pasos, salidas, cadenas, valen, modo, zonas, evitar, minas }) {
     const P = (p) => ({ x: -p[0], y: p[1] == null ? suelo(-p[0], p[2]) + 0.5 : p[1], z: p[2] });
     if (espera) espera(null);
     calientes = zonas || [];
-    rutas.postMessage({ id: ++nRuta, inicio: P(inicio), destinos: destinos.map(P), salida: salida ? P(salida) : null, pasos: pasos ? pasos.map(P) : null, salidas: salidas ? salidas.map(P) : null, cadenas: cadenas ? cadenas.map((L) => L && L.map(P)) : null, valen, modo, peligros: evitar ? calientes.map((z) => ({ x: -z.x, z: z.z, r: z.r + 4, peso: z.nivel > 1 ? 14 : 7 })) : [] });
+    rutas.postMessage({ id: ++nRuta, inicio: P(inicio), destinos: destinos.map(P), salida: salida ? P(salida) : null, pasos: pasos ? pasos.map(P) : null, salidas: salidas ? salidas.map(P) : null, cadenas: cadenas ? cadenas.map((L) => L && L.map(P)) : null, valen, modo, minas: (minas || []).map((m) => ({ o: m.o.map(([x, z]) => [-x, z]), y: m.y, alto: m.alto })), peligros: evitar ? calientes.map((z) => ({ x: -z.x, z: z.z, r: z.r + 4, peso: z.nivel > 1 ? 14 : 7 })) : [] });
     return new Promise((ok) => { espera = ok; });
   }
   rutas.onmessage = ({ data: r }) => {
@@ -629,7 +637,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     // Faro: el mapa estaba recortado a lo largo del puente a la isla. Aquí se abre esa franja y más abajo se pone la mitad que faltaba.
     // Lo mismo en la cornisa de los Rogues y en la playa del Stryker, que tienen misiones y quedaban fuera del recorte.
     // Y en los demás mapas: la aldea del pantano (Shoreline), la zona al sur del centro comercial (Interchange), el borde de los termógrafos (Woods).
-    const CON_AGUA = ['shoreline', 'interchange', 'woods', 'streets', 'lighthouse', 'customs', 'terminal', 'ground-zero'];
+    const CON_AGUA = ['shoreline', 'interchange', 'woods', 'streets', 'lighthouse', 'customs', 'terminal', 'ground-zero', 'reserve'];
     const ABRIR = {
       'shoreline': [[-455, -180, -142, -20], [448, 473, -411, -387], [311, 336, -410, -385], [-532, -455, -160, 15], [-200, -10, -461, -350], [473, 650, -461, -360]],
       'interchange': [[-255, 60, 165, 350], [-185, -140, 80, 165], [-359, -333, 376, 409], [-368, -345, -196, -168], [-650, -530, -435, 70], [-345, -285, -560, -500], [-625, -555, 355, 402], [-530, -330, -270, -15], [262, 471, -325, 128]],
@@ -641,6 +649,8 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
       'lighthouse': [[-300, -40, 490, 556], [345, 458, -345, -185], [-205, -120, -735, -665], [192, 236, -131, -99], [-296, -262, 228, 255], [-6, 20, 640, 672], [274, 340, -752, -590], [340, 612, -920, -590], [340, 612, -590, -345], [458, 612, -345, -275], [262, 340, -590, -484], [262, 274, -604, -590], [245, 340, -920, -832], [262, 340, -484, -478]],
       'reserve': [[-212, 47, -388, -208]],
     };
+    abiertos = ABRIR[mapa] || [];
+    if (ABRIR[mapa]) recorte = area.slice();
     for (const [x0, x1, z0, z1] of ABRIR[mapa] || [])
       for (let z = Math.max(z0, D.z0); z < Math.min(z1, D.z0 + D.h); z++) for (let x = Math.max(x0, D.x0); x < Math.min(x1, D.x0 + D.w); x++) area[(Math.floor(z - D.z0)) * D.w + Math.floor(x - D.x0)] = 255;
     const [ter, lej] = await Promise.all([bin('terreno.bin'), bin('lejos.bin')]);
@@ -672,7 +682,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     controls.dispose(); sol.shadow.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
   }
   return {
-    renderer, scene, camera, controls, suelo, dibujar, medir, verTodo, arriba, caminar, ponerLiviano, ponerPiso, pisoDe, tocar, rutear, borrarRuta, cerrar,
+    renderer, scene, camera, controls, suelo, encima: (x, z) => Math.max(altura(x, z, false) ?? -999, altura(x, z, true) ?? -999), dibujar, medir, verTodo, arriba, caminar, ponerLiviano, ponerPiso, pisoDe, tocar, rutear, borrarRuta, cerrar,
     lista: () => listo, piso: () => nPiso, caminando: () => caminando, liviano: () => liviano, pies: () => pies, niveles, libre: () => !enVuelo && !cola.length,
   };
 }
