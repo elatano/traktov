@@ -258,6 +258,7 @@ TT.en = {
   'objetivo': 'objective',
   'objetivos': 'objectives',
   'Deshacer': 'Undo',
+  'El servidor no responde.': 'The server is not answering.',
   'tarkov.dev no responde: usando los últimos datos guardados.': 'tarkov.dev is not responding: using the last saved data.',
   'No pude descargar los datos de tarkov.dev.': 'I couldn\'t download the tarkov.dev data.',
   'Reintentar': 'Retry',

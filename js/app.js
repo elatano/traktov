@@ -3205,7 +3205,7 @@ window.TT = window.TT || {};
     $('#pmc-volver').addEventListener('click', recuperarPerfil);
     $('#aviso-temporada-ok').addEventListener('click', () => { TT.progress.temporada = TT.temporada.n; TT.saveProgress(); renderCero(); });
     $('#pmc-name').addEventListener('change', (e) => { TT.progress.name = e.target.value.trim(); TT.saveProgress(); });
-    $('#pmc-level').addEventListener('change', (e) => { $('#p-level').value = e.target.value; $('#p-level').dispatchEvent(new Event('change')); });
+    $('#pmc-level').addEventListener('change', (e) => { $('#p-level').value = e.target.value; $('#p-level').dispatchEvent(new Event('change')); e.target.value = TT.progress.level; });
     $('#pmc-faction').addEventListener('change', (e) => { $('#p-faction').value = e.target.value; $('#p-faction').dispatchEvent(new Event('change')); });
     $('#pmc-traders').addEventListener('change', (e) => {
       const id = e.target.dataset.traderLl;
@@ -3318,7 +3318,7 @@ window.TT = window.TT || {};
         const json = JSON.parse(await file.text());
         if (!json.progress || !json.progress.tasks) throw new Error(TX('El archivo no es un progreso válido'));
         if (json.mode && json.mode !== TT.settings.mode && !confirm(TX('Esta copia es de otro modo de juego. ¿Importarla en el modo actual de todas formas?'))) { e.target.value = ''; return; }
-        TT.progress = Object.assign(TT.progress, json.progress);
+        TT.progress = TT.sanear(Object.assign(TT.progress, json.progress));
         TT.saveProgress();
         renderAll();
         toast(TX('Progreso importado.'));
@@ -3345,7 +3345,8 @@ window.TT = window.TT || {};
       if (b) { mapPeek = null; switchView(b.dataset.view); }
     });
     $('#p-level').addEventListener('change', (e) => {
-      TT.progress.level = Math.max(1, Math.min(79, Number(e.target.value) || 1));
+      TT.progress.level = Math.max(1, Math.min(79, Math.floor(Number(e.target.value)) || 1));
+      e.target.value = TT.progress.level;
       TT.saveProgress();
       afterProgressChange();
     });
@@ -3687,7 +3688,7 @@ window.TT = window.TT || {};
   async function syncProgressWithApp() {
     const url = progressUrl(TT.settings.mode), mio = TT.progress;
     try {
-      const remote = await TT.remote.getJSON(url);
+      const remote = TT.sanear(await TT.remote.getJSON(url));
       if (TT.progress !== mio) return; // cambió el modo mientras tanto
       const localT = TT.progress.updated || 0;
       const remoteT = remote.updated || 0;
@@ -3886,7 +3887,7 @@ window.TT = window.TT || {};
           // Otra ventana (por ejemplo la versión anterior en el navegador) guardó un progreso más nuevo.
           progress: async (d) => {
             if (d.mode !== TT.settings.mode || d.updated <= (TT.progress.updated || 0)) return;
-            const remote = await TT.remote.getJSON(progressUrl(d.mode));
+            const remote = TT.sanear(await TT.remote.getJSON(progressUrl(d.mode)));
             if (d.mode !== TT.settings.mode || (remote.updated || 0) <= (TT.progress.updated || 0)) return;
             TT.progress = Object.assign(TT.progress, remote);
             TT.ls.set('tt-progress-' + TT.settings.mode, TT.progress);

@@ -13,16 +13,20 @@ TT.data = (() => {
   const TRADER_ORDER = ['prapor', 'therapist', 'fence', 'skier', 'peacekeeper', 'mechanic', 'ragman', 'jaeger', 'ref', 'lightkeeper', 'btr-driver'];
 
   async function getJSON(url) {
-    const r = await fetch(url, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(TX`${r.status} al descargar ${url}`);
+    const corte = new AbortController(), t = setTimeout(() => corte.abort(new Error(TX('El servidor no responde.'))), 30000); // solo hasta que empiece a responder
+    const r = await fetch(url, { cache: 'no-cache', signal: corte.signal }).finally(() => clearTimeout(t));
+    if (!r.ok) throw Object.assign(new Error(TX`${r.status} al descargar ${url}`), { status: r.status });
     return r.json();
   }
+
+  // Un archivo de nombres que no existe (404) se puede saltar. Si falló la descarga no: se guardarían 12 horas sin nombres.
+  const sinNombres = (e) => { if (e.status === 404) return { data: {} }; throw e; };
 
   async function fetchTranslated(mode, name) {
     const [main, en, es] = await Promise.all([
       getJSON(`${BASE}${mode}/${name}`),
-      getJSON(`${BASE}${mode}/${name}_en`).catch(() => ({ data: {} })),
-      LANG === 'en' ? { data: {} } : getJSON(`${BASE}${mode}/${name}_${LANG}`).catch(() => ({ data: {} })),
+      getJSON(`${BASE}${mode}/${name}_en`).catch(sinNombres),
+      LANG === 'en' ? { data: {} } : getJSON(`${BASE}${mode}/${name}_${LANG}`).catch(sinNombres),
     ]);
     const dict = Object.assign({}, en.data, es.data);
     const t = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(dict, k) ? dict[k] : k);
