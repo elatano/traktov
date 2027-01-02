@@ -66,7 +66,7 @@ TT.mapview = (() => {
     collapse();
     clearHighlight();
     // Si se cambia de mapa en medio de un acercamiento, Leaflet seguiría animando un mapa que ya no existe.
-    if (map) { map.stop(); map._animatingZoom = false; if (map._panAnim) map._panAnim.off(); map.remove(); }
+    if (map) { map.stop(); map._animatingZoom = false; if (map._panAnim) map._panAnim.off(); L.DomEvent.off(map.getContainer(), 'scroll', map._onScroll, map); map.remove(); } // Leaflet no suelta ese "scroll" y el mapa viejo quedaba en la memoria
     capaZonas = null; map = null; baseLayer = null; currentFloor = ''; plano = null; ultimas = []; ultimoYo = null;
   }
 

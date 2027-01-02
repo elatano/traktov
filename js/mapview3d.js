@@ -692,6 +692,8 @@ function cerrarReal() {
   removeItems(lugares.concat(numeros)); lugares = []; numeros = [];
   real = null; realKey = ''; ultimoYo = null; espera = [];
   root.classList.remove('caminando');
+  // Estos colores son de todos los mapas: si no se sueltan, cada uno retiene en la memoria cada mapa 3D en el que se usó.
+  for (const c of [zoneFill, zoneWall, zoneLine, pvpLinea, ...pvpFill, ...pvpMuro]) c.dispose();
   m.cerrar();
   renderer = scene = camera = controls = null;
   document.dispatchEvent(new Event('tt-mapa-real'));
@@ -715,9 +717,9 @@ function destroy() {
   removeItems(items.slice());
   items = []; markerItems = []; markerIndex = {}; playerIt = null;
   if (ro && container) ro.unobserve(container);
+  cerrarReal(); // antes de sacarlo de la página: después, los controles no encuentran el documento y no sueltan el teclado
   if (root && root.parentNode) root.parentNode.removeChild(root);
   if (container) container.classList.remove('focusing', 'picking');
-  cerrarReal();
   container = null;
   cfg = null;
 }
