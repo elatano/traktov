@@ -3114,7 +3114,8 @@ window.TT = window.TT || {};
   async function empezarDeCero() {
     if (!confirm(TX`¿Reiniciar tu perfil ${modoNombre()}? Se guarda una copia y puedes recuperarla en Mi PMC.`)) return;
     const viejo = TT.progress, modo = TT.settings.mode;
-    if (conAvance(viejo)) {
+    // Con solo el nivel puesto no se pisa una copia anterior: ahí puede estar el perfil completo.
+    if (conAvance(viejo) && (conAvance(Object.assign({}, viejo, { level: 1 })) || !TT.ls.get(claveCopia(), null))) {
       TT.ls.set(claveCopia(), { fecha: Date.now(), progress: viejo });
       await guardarEnPrograma(modo + '-antes', viejo); // copia también en la carpeta del programa
     }
@@ -3316,11 +3317,10 @@ window.TT = window.TT || {};
       if (!file) return;
       try {
         const json = JSON.parse(await file.text());
-        if (!json.progress || !json.progress.tasks) throw new Error(TX('El archivo no es un progreso válido'));
+        if (!json || !json.progress || !json.progress.tasks || typeof json.progress.tasks !== 'object') throw new Error(TX('El archivo no es un progreso válido'));
         if (json.mode && json.mode !== TT.settings.mode && !confirm(TX('Esta copia es de otro modo de juego. ¿Importarla en el modo actual de todas formas?'))) { e.target.value = ''; return; }
-        TT.progress = TT.sanear(Object.assign(TT.progress, json.progress));
-        TT.saveProgress();
-        renderAll();
+        // Lo que la copia no trae queda vacío: si no, se mezclaba con el perfil que reemplaza.
+        await ponerPerfil(TT.sanear(Object.assign({ name: '', level: 1, faction: TT.progress.faction, logsByMode: TT.progress.logsByMode }, json.progress)));
         toast(TX('Progreso importado.'));
       } catch (err) { toast(TX('No pude importar: ') + err.message); }
       e.target.value = '';

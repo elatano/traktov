@@ -86,6 +86,7 @@ TT.completar = (base, v) => {
 TT.sanear = (p) => {
   for (const k of ['traders', 'tasks', 'objectives', 'hideout', 'owned', 'story']) if (k in p && (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k]))) p[k] = {};
   if ('appliedEvents' in p && !Array.isArray(p.appliedEvents)) p.appliedEvents = [];
+  if ('level' in p) p.level = Math.max(1, Math.min(79, Math.floor(Number(p.level)) || 1));
   return p;
 };
 
