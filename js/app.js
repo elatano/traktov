@@ -140,8 +140,10 @@ window.TT = window.TT || {};
   function leftOnMap(task, ids) {
     if (!taskTouchesMap(task, ids)) return false;
     const here = task.objectives.filter((o) => objTouchesMap(o, ids));
-    if (!here.length || here.some((o) => !L.objectiveDone(o.id))) return true;
-    return !task.objectives.some((o) => !L.objectiveDone(o.id) && (o.maps || []).concat((o.zones || []).map((z) => z.map), (o.locs || []).map((l) => l.map)).length);
+    // Un opcional sin hacer no la retiene, salvo que en este mapa solo haya opcionales.
+    const serios = here.filter((o) => !o.optional);
+    if (!here.length || (serios.length ? serios : here).some((o) => !L.objectiveDone(o.id))) return true;
+    return !task.objectives.some((o) => !o.optional && !L.objectiveDone(o.id) && (o.maps || []).concat((o.zones || []).map((z) => z.map), (o.locs || []).map((l) => l.map)).length);
   }
 
   // Puntos que el jugador marcó a mano en el mapa para un objetivo (se guardan con el progreso).
