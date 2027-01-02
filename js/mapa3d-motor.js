@@ -595,18 +595,27 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   };
 
   // El puente del faro con todo lo que tiene encima y sus minas: de cerca completo, de lejos simplificado, y el suelo para trazar rutas.
-  async function ponerPuente() {
-    const r = await porfia(() => fetch('js/mapa3d-faro.bin.gz')), buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  let agua = null;
+  async function ponerPuente(que) {
+    const r = await porfia(() => fetch(`js/mapa3d-${que}.bin.gz`)), buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     if (!vivo) return null;
-    const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), lod = new THREE.LOD(); let o = 4 + n;
+    const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
+    for (const z of h.piezas || [h]) { const lod = new THREE.LOD();
     for (const [q, d] of [['cerca', 0], ['lejos', 260]]) {
-      const [nv, ni] = h[q], g = new THREE.BufferGeometry();
+      const [nv, ni] = z[q], g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int16Array(buf, o, nv * 4), 4), 3, 0, false)); o += nv * 8;
       g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf, o, nv * 4), 4, true)); o += nv * 4;
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, o, ni), 1)); o += ni * 4;
       const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(0.01); lod.addLevel(m, d);
     }
-    lod.position.fromArray(h.c); scene.add(lod); lod.updateMatrixWorld(true); dibujar();
+    lod.position.fromArray(z.c); scene.add(lod); lod.updateMatrixWorld(true); }
+    if (h.mar) {                                         // el agua que faltaba, y la altura de toda el agua del mapa para que las rutas la esquiven
+      const [nv, ni] = h.mar, g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(buf.slice(o, o + nv * 8)), 4)); o += nv * 8; g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf.slice(o, o + ni * 4)), 1)); o += ni * 4;
+      if (nv) { const c = new Uint8Array(nv * 4); for (let i = 0; i < c.length; i += 4) c.set([32, 64, 72, 255], i); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; m.scale.set(1 / 30, 0.01, 1 / 30); m.position.fromArray(h.m); scene.add(m); m.updateMatrixWorld(true); }
+      agua = new Int16Array(buf.slice(o, o + h.agua[0] * h.agua[1] * 2));
+    }
+    dibujar();
     return new Uint32Array(buf, o, h.nodos * 3).slice();
   }
 
@@ -619,7 +628,20 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     area = new Uint8Array(D.w * D.h); for (let i = 0; i < area.length; i++) area[i] = mapa === 'end-of-the-line' ? 255 : px[i * 4];
     // Faro: el mapa estaba recortado a lo largo del puente a la isla. Aquí se abre esa franja y más abajo se pone la mitad que faltaba.
     // Lo mismo en la cornisa de los Rogues y en la playa del Stryker, que tienen misiones y quedaban fuera del recorte.
-    if (mapa === 'lighthouse') for (const [x0, x1, z0, z1] of [[-300, -40, 490, 556], [345, 458, -345, -185], [-205, -120, -735, -665]])
+    // Y en los demás mapas: la aldea del pantano (Shoreline), la zona al sur del centro comercial (Interchange), el borde de los termógrafos (Woods).
+    const CON_AGUA = ['shoreline', 'interchange', 'woods', 'streets', 'lighthouse', 'customs', 'terminal', 'ground-zero'];
+    const ABRIR = {
+      'shoreline': [[-455, -180, -142, -20], [448, 473, -411, -387], [311, 336, -410, -385], [-532, -455, -160, 15], [-200, -10, -461, -350], [473, 650, -461, -360]],
+      'interchange': [[-255, 60, 165, 350], [-185, -140, 80, 165], [-359, -333, 376, 409], [-368, -345, -196, -168], [-650, -530, -435, 70], [-345, -285, -560, -500], [-625, -555, 355, 402], [-530, -330, -270, -15], [262, 471, -325, 128]],
+      'woods': [[-450, -300, -680, -420], [-38, -9, 471, 508], [-560, -532, -156, -126], [-30, -5, 547, 572], [631, 654, 43, 68], [-545, -450, -830, -300], [-450, -375, -830, -680], [-595, -450, -300, -50], [620, 665, -190, -115], [-450, -345, -420, -262], [-375, -298, -830, -680]],
+      'streets': [[-345, -285, 330, 470], [202, 232, -70, -43]],
+      'terminal': [[195, 420, -60, 440], [-110, -40, 170, 300], [-190, -85, -525, -435], [-236, -198, -140, -104], [-86, -63, -405, -382]],
+      'customs': [[-123, -80, -239, -206], [-10, 15, -202, -179], [-464, -440, -209, -184], [-80, 62, 125, 368]],
+      'ground-zero': [[28, 50, 165, 189], [-216, -191, 195, 218]],
+      'lighthouse': [[-300, -40, 490, 556], [345, 458, -345, -185], [-205, -120, -735, -665], [192, 236, -131, -99], [-296, -262, 228, 255], [-6, 20, 640, 672], [274, 340, -752, -590], [340, 612, -920, -590], [340, 612, -590, -345], [458, 612, -345, -275], [262, 340, -590, -484], [262, 274, -604, -590], [245, 340, -920, -832], [262, 340, -484, -478]],
+      'reserve': [[-212, 47, -388, -208]],
+    };
+    for (const [x0, x1, z0, z1] of ABRIR[mapa] || [])
       for (let z = Math.max(z0, D.z0); z < Math.min(z1, D.z0 + D.h); z++) for (let x = Math.max(x0, D.x0); x < Math.min(x1, D.x0 + D.w); x++) area[(Math.floor(z - D.z0)) * D.w + Math.floor(x - D.x0)] = 255;
     const [ter, lej] = await Promise.all([bin('terreno.bin'), bin('lejos.bin')]);
     if (!vivo) return;
@@ -629,14 +651,15 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     verTodo(); sombras(true); dibujar();
     avisos.lista(1);
     // El detalle de cerca y la grilla de caminos llegan después: el mapa ya se puede mover.
-    const nodos = mapa === 'lighthouse' ? await ponerPuente() : null; if (!vivo) return;
+    const nodos = mapa === 'lighthouse' ? await ponerPuente('faro') : null; if (!vivo) return;
+    if (CON_AGUA.includes(mapa)) await ponerPuente('extra-' + mapa).catch(() => null); if (!vivo) return;   // sin ese archivo el mapa se abre igual
     const [cer, med, obj, cam, expo] = await Promise.all(['cerca.bin', 'medio.bin', 'objetos.bin', 'caminos.bin', 'exposicion.bin'].map(bin));
     if (D.pisos) capas = new Uint8Array(await bin('pisos.bin'));
     const cor = D.cortes ? await bin('cortes.bin') : null;
     if (!vivo) return;
     if (cor) { cortes = new Uint16Array(cor); marcoCorte.value.set(D.x0, D.z0, D.cortes.w * 2, D.cortes.h * 2); if (mapa === 'interchange') enderezarMall(); if (ENMIENDAS[mapa]) enmendar(ENMIENDAS[mapa]); }
     obrero.postMessage({ datos: { nobj: D.nobj, sectores: D.sectores, libros: { cerca: { meta: D.cerca, buf: cer }, medio: { meta: D.medio, buf: med } }, objetos: obj, area, x0: D.x0, z0: D.z0, w: D.w, h: D.h, minimo: { medio: 0.5 } } }, [cer, med, obj]);
-    rutas.postMessage({ datos: { mapa, nodos, caminos: cam, exposicion: expo, w: D.nav.w, h: D.nav.h, c: D.nav.c, n: D.nav.n, y0: D.nav.y0, p: D.nav.p, x0: D.x0, z0: D.z0, ew: D.w, eh: D.h } }, [cam, expo]);
+    rutas.postMessage({ datos: { mapa, nodos, agua, caminos: cam, exposicion: expo, w: D.nav.w, h: D.nav.h, c: D.nav.c, n: D.nav.n, y0: D.nav.y0, p: D.nav.p, x0: D.x0, z0: D.z0, ew: D.w, eh: D.h } }, [cam, expo]);
     listo = true; niveles(); avisos.lista(2);
   })().catch((e) => { if (vivo) avisos.error(e); });
   function medir(w, h) { ancho = w; alto = h; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); dibujar(); }
