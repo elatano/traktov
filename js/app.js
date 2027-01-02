@@ -3482,8 +3482,8 @@ window.TT = window.TT || {};
     const traderName = it.trader && TT.D.traders[it.trader] ? TT.D.traders[it.trader].name : '';
     let verdict, vclass;
     if (total > have) { verdict = TX`¡Guárdalo! Te ${total - have === 1 ? TX('falta') : TX('faltan')} ${total - have}${firN ? TX(' (encontrado en incursión)') : ''}`; vclass = 'keep'; }
-    else if (perSlot >= 25000) { verdict = TX`Vale la pena: ${fmtR(perSlot)} por casilla`; vclass = 'good'; }
-    else if (perSlot >= 8000) { verdict = TX`Normal: ${fmtR(perSlot)} por casilla`; vclass = 'mid'; }
+    else if (perSlot >= (hudStyle || HUD_STYLE).hi) { verdict = TX`Vale la pena: ${fmtR(perSlot)} por casilla`; vclass = 'good'; }
+    else if (perSlot >= (hudStyle || HUD_STYLE).lo) { verdict = TX`Normal: ${fmtR(perSlot)} por casilla`; vclass = 'mid'; }
     else { verdict = TX`Poco valor: ${fmtR(perSlot)} por casilla`; vclass = 'low'; }
     const uses = need ? need.uses.slice(0, 6).map((u) => `<li>${esc(u)}</li>`).join('') : '';
     return TX`<div class="lc-top"><img src="${esc(it.icon || itemIcon(it.id))}" alt=""><div><div class="loot-name">${esc(it.name || itemName(it.id))}</div>
@@ -3492,7 +3492,7 @@ window.TT = window.TT || {};
       <div class="loot-grid">
         <div><span>Mercado (prom. 24 h)</span><b>${fmtR(it.price)}</b></div>
         <div><span>Mejor comerciante${traderName ? ` · ${esc(traderName)}` : ''}</span><b>${fmtR(it.traderPrice)}</b></div>
-        <div><span>Por casilla (${it.price ? TX('mercado') : TX('comerciante')})</span><b>${fmtR((it.price || it.traderPrice || 0) / slots)}</b></div>
+        <div><span>Por casilla (${(it.price || 0) >= (it.traderPrice || 0) ? TX('mercado') : TX('comerciante')})</span><b>${fmtR(perSlot)}</b></div>
         <div><span>Tamaño</span><b>${it.w || 1}×${it.h || 1} · ${slots} ${slots === 1 ? TX('casilla') : TX('casillas')}</b></div>
         <div><span>Para misiones</span><b>${questN || 0}</b></div>
         <div><span>Para hideout</span><b>${hideN || 0}</b></div>

@@ -348,7 +348,7 @@ class Hud:
             return None, [], [(tr("Escáner apagado", "Scanner off") if scan and not scan.get("enabled") else tr("Esperando un ítem…", "Waiting for an item…"), "", st["text"])]
         slots = (item.get("w") or 1) * (item.get("h") or 1)
         price, tprice = item.get("price") or 0, item.get("traderPrice") or 0
-        per_slot = (price or tprice) / slots   # con el precio del mercado; si no se vende ahí, el del comerciante
+        per_slot = max(price, tprice) / slots   # lo que más paguen: mercado o comerciante
         cls = st["good"] if per_slot >= st["hi"] else st["mid"] if per_slot >= st["lo"] else st["low"]
         names = []   # (texto, color, grande)
         if sh["short"]:
@@ -366,7 +366,7 @@ class Hud:
         if sh["market"]:
             rows.append((tr("Mercado (prom. 24 h)", "Flea market (24 h avg.)"), rub(price), st["text"]))
         if sh["slot"]:
-            rows.append((tr("Por casilla", "Per slot") + ("" if price else tr(" (comerciante)", " (trader)")), rub(per_slot), cls))
+            rows.append((tr("Por casilla", "Per slot") + ("" if price >= tprice else tr(" (comerciante)", " (trader)")), rub(per_slot), cls))
         if sh["size"]:
             rows.append((tr("Tamaño", "Size"), f"{item.get('w') or 1}×{item.get('h') or 1}", st["text"]))
         return (item.get("icon") if sh["icon"] else None), names, rows

@@ -64,7 +64,7 @@ function render() {
   const sh = style.show;
   const it = item || SAMPLE;
   const slots = (it.w || 1) * (it.h || 1);
-  const perSlot = (it.price || it.traderPrice || 0) / slots;
+  const perSlot = Math.max(it.price || 0, it.traderPrice || 0) / slots;   // lo que más paguen: mercado o comerciante
   const cls = perSlot >= style.hi ? 'good' : perSlot >= style.lo ? 'mid' : 'low';
   const names = [];
   if (sh.short) names.push(`<b>${esc(it.shortName || it.name)}</b>`);
@@ -75,7 +75,7 @@ function render() {
   if (sh.need && need) rows.push(TX`<div class="row"><span>Guárdalo: ${[TX('misión'), 'hideout', TX('hideout y misión')][need[1] - 1]}</span><b style="color:var(--good)">${need[0] === 1 ? TX('falta') : TX('faltan')} ${need[0]}${need[2] ? ' FIR' : ''}</b></div>`);
   if (sh.trader) rows.push(`<div class="row"><span>${esc(TRADERS[it.trader] || TX('Comerciante'))}</span><b>${rub(it.traderPrice)}</b></div>`);
   if (sh.market) rows.push(TX`<div class="row"><span>Mercado (prom. 24 h)</span><b>${rub(it.price)}</b></div>`);
-  if (sh.slot) rows.push(TX`<div class="row"><span>Por casilla${it.price ? '' : TX(' (comerciante)')}</span><b class="${cls}">${rub(perSlot)}</b></div>`);
+  if (sh.slot) rows.push(TX`<div class="row"><span>Por casilla${(it.price || 0) >= (it.traderPrice || 0) ? '' : TX(' (comerciante)')}</span><b class="${cls}">${rub(perSlot)}</b></div>`);
   if (sh.size) rows.push(TX`<div class="row"><span>Tamaño</span><b>${it.w || 1}×${it.h || 1}</b></div>`);
   const hud = $('#hud');
   // Dos opacidades, como en la ventana real: el fondo y el texto/imagen por separado.
