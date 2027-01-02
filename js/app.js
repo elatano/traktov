@@ -3385,10 +3385,12 @@ window.TT = window.TT || {};
 
   function renderLootStatus(st) {
     if (!st) return;
-    $('#loot-status').textContent = st.enabled ? TX`Escáner: ${TX(st.status)}` : TX('Escáner apagado');
-    $('#loot-status').classList.toggle('on', !!st.enabled);
-    $('#loot-toggle').textContent = st.enabled ? TX('Apagar escáner') : TX('Activar escáner');
-    $('#loot-toggle').classList.toggle('primary', !st.enabled);
+    for (const q of ['#loot', '#s-loot']) {              // el mismo interruptor en Looteo y en Sincronizar
+      $(q + '-status').textContent = st.enabled ? TX`Escáner: ${TX(st.status)}` : TX('Escáner apagado');
+      $(q + '-status').classList.toggle('on', !!st.enabled);
+      $(q + '-toggle').textContent = st.enabled ? TX('Apagar escáner') : TX('Activar escáner');
+      $(q + '-toggle').classList.toggle('primary', !st.enabled);
+    }
     renderLootStatus.last = st;
   }
 
@@ -3547,7 +3549,7 @@ window.TT = window.TT || {};
   }
 
   function bindLoot() {
-    $('#loot-toggle').addEventListener('click', async () => {
+    for (const q of ['#loot-toggle', '#s-loot-toggle']) $(q).addEventListener('click', async () => {
       const on = !(renderLootStatus.last && renderLootStatus.last.enabled);
       try { renderLootStatus(await TT.remote.postJSON('/api/loot', { enabled: on })); } catch (e) { toast(TX('El escáner necesita el programa Traktov abierto en el PC.')); }
     });
@@ -3933,7 +3935,7 @@ window.TT = window.TT || {};
         }));
       }
     } else {
-      $('#loot-status').textContent = TX('El escáner necesita el programa Traktov (Traktov.exe) abierto.');
+      $('#loot-status').textContent = $('#s-loot-status').textContent = TX('El escáner necesita el programa Traktov (Traktov.exe) abierto.');
     }
     await TT.sync.init(onSyncEvent);
     renderSync();

@@ -147,6 +147,8 @@ TT.en = {
   'Buscar ítem…': 'Search item…',
   'Solo FIR': 'FIR only',
   'Ocultar los que ya tengo': 'Hide the ones I already have',
+  'Escáner de ítems': 'Item scanner',
+  'Es el mismo interruptor de la pestaña Looteo.': 'Same switch as on the Looting tab.',
   'Escáner apagado': 'Scanner off',
   'Activar escáner': 'Turn on scanner',
   'Ventana chica fijada encima de las demás con el ítem escaneado': 'Small window pinned above the others with the scanned item',
