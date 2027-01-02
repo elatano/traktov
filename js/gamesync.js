@@ -137,7 +137,7 @@ TT.sync = (() => {
         const p = /scene preset path:maps\/(\w+?)(?:_preset)?\.bundle/.exec(line);
         const loc = p || (line.includes('TRACE-NetworkGameCreate profileStatus') && /Location: ([^,\s']+)/.exec(line));
         const id = p ? PRESETS[p[1]] || p[1] : loc && loc[1];
-        if (id && id !== state.currentMapNameId) {
+        if (id && (p || id !== state.currentMapNameId)) { // otra partida en el mismo mapa también cuenta
           state.currentMapNameId = id;
           mapChanged = true;
         }

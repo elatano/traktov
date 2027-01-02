@@ -40,6 +40,8 @@ class ShotWatcher(threading.Thread):
                 self._tick()
             except OSError as exc:
                 self.status = f"No pude leer la carpeta de capturas: {exc}"
+            except Exception as exc:
+                self.status = f"No pude leer la carpeta de capturas: {exc!r}"
             time.sleep(0.3)
 
     def _tick(self):
