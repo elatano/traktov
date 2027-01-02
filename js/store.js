@@ -104,6 +104,7 @@ TT.loadProgress = () => {
     { name: '', level: 1, faction: 'USEC', traders: {}, tasks: {}, objectives: {}, hideout: {}, owned: {}, appliedEvents: [] },
     TT.ls.get('tt-progress-' + TT.settings.mode, {})
   );
+  TT.alCargar = JSON.stringify(TT.progress); // para saber qué se marcó antes de que llegara el progreso del programa
 };
 TT.saveProgress = () => {
   TT.progress.updated = Date.now();

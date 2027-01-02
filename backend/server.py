@@ -31,6 +31,7 @@ store = {"state": b"{}", "state_ver": 0, "data": None, "data_time": 0}
 quit_requested = False
 # Ventanas de la app abiertas en este PC (conexiones en vivo locales). Cuando se cierra la última,
 # el programa se apaga solo (ver main.py).
+progress_lock = threading.Lock()   # de a uno: leer o escribir un archivo de progreso
 local_pages = {"open": 0, "seen": False, "last_close": 0.0}
 # Selector de carpetas nativo (lo pone main.py según la ventana que se use).
 pick_folder = None
@@ -269,15 +270,16 @@ def make_handler(root, port):
                 p = os.path.join(config.APP_DIR, f"progreso-{os.path.basename(mode)}.json")
                 if not os.path.isfile(p):
                     return self._json({})
-                with open(p, "rb") as f:
-                    raw = f.read()
-                try:
-                    good = isinstance(json.loads(raw), dict)
-                except ValueError:
-                    good = False
-                if not good:
-                    os.replace(p, p + ".damaged")
-                    return self._json({})
+                with progress_lock:
+                    with open(p, "rb") as f:
+                        raw = f.read()
+                    try:
+                        good = isinstance(json.loads(raw), dict)
+                    except ValueError:
+                        good = False
+                    if not good:
+                        os.replace(p, p + ".damaged")
+                        return self._json({})
                 return self._json(raw)
             return super().do_GET()
 
@@ -430,9 +432,17 @@ def make_handler(root, port):
                 except (ValueError, AttributeError):
                     return self._json({"error": "JSON inválido"}, 400)
                 p = os.path.join(config.APP_DIR, f"progreso-{os.path.basename(mode)}.json")
-                with open(p + ".tmp", "wb") as f:
-                    f.write(body)
-                os.replace(p + ".tmp", p)
+                with progress_lock:
+                    with open(p + ".tmp", "wb") as f:
+                        f.write(body)
+                    for left in range(10, -1, -1):   # el antivirus puede retener el archivo un momento
+                        try:
+                            os.replace(p + ".tmp", p)
+                            break
+                        except PermissionError:
+                            if not left:
+                                raise
+                            time.sleep(0.05)
                 bus.publish("progress", {"mode": mode, "updated": updated})
                 return self._json({"ok": True})
             if path == "/api/pickfolder":

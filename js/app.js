@@ -3680,7 +3680,22 @@ window.TT = window.TT || {};
       const remoteT = remote.updated || 0;
       const MAPS = ['tasks', 'traders', 'objectives', 'hideout', 'owned', 'story'];
       const legacy = !localT && MAPS.some((k) => Object.keys(TT.progress[k] || {}).length);
-      if (legacy && remoteT) {
+      const base = JSON.parse(TT.alCargar || '{}'), baseT = base.updated || 0;
+      if (localT > baseT && remoteT > baseT) {
+        // Se marcó algo antes de que llegara el progreso del programa: manda el del programa, más lo recién marcado.
+        const p = TT.progress, igual = (a, b) => JSON.stringify(a) === JSON.stringify(b), junto = Object.assign({}, p, remote);
+        for (const k of MAPS) {
+          const m = junto[k] = Object.assign({}, remote[k]), antes = base[k] || {}, ahora = p[k] || {};
+          for (const id of new Set([...Object.keys(antes), ...Object.keys(ahora)])) if (!igual(antes[id], ahora[id])) { if (id in ahora) m[id] = ahora[id]; else delete m[id]; }
+        }
+        for (const k of ['name', 'level', 'faction']) if (!igual(base[k], p[k])) junto[k] = p[k];
+        junto.appliedEvents = [...new Set([...(remote.appliedEvents || []), ...(p.appliedEvents || [])])];
+        Object.assign(p, junto);
+        TT.saveProgress();
+        await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+        TT.alCargar = JSON.stringify(p);
+        renderAll();
+      } else if (legacy && remoteT) {
         // Progreso de una versión anterior (sin fecha): se combina con el del programa en vez de perderse.
         const p = TT.progress;
         for (const k of MAPS) p[k] = Object.assign({}, remote[k], p[k]);
