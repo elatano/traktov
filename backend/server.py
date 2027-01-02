@@ -484,6 +484,7 @@ def make_handler(root, port):
 
 
 def serve(root, port):
+    ThreadingHTTPServer.request_queue_size = 128   # la página pide unos 50 archivos a la vez; con 5 (lo normal) alguno se rechazaba
     server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(root, port))
     server.daemon_threads = True
     return server
