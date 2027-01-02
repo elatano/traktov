@@ -85,7 +85,9 @@ const SENDEROS = {
 // Cada sendero es una franja de 2 m de nodos, sumada a los que ya vengan en E.
 function senderos(E) {
   const M = new Map(); for (let e = 0; e < E.length; e += 3) { if (!M.has(E[e])) M.set(E[e], []); M.get(E[e]).push([E[e + 1], E[e + 2]]); }
-  for (const L of SENDEROS[N.mapa] || []) for (let i = 1; i < L.length; i++) {
+  // Los senderos por terreno recortado solo sirven con la pieza extra del mapa; la torre Sordi (x > 700) y estos dos mapas, siempre.
+  const van = (SENDEROS[N.mapa] || []).filter((L) => N.extra || N.mapa === 'lighthouse' || N.mapa === 'streets' || L[0][0] > 700);
+  for (const L of van) for (let i = 1; i < L.length; i++) {
     const [a, b] = [L[i - 1], L[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) * 4);
     for (let s = 0; s <= n; s++) for (let dz = -1; dz <= 1; dz += 0.5) for (let dx = -1; dx <= 1; dx += 0.5) {
       const f = s / n, c = Math.floor((a[0] + (b[0] - a[0]) * f + dx - N.x0) / N.c), r = Math.floor((a[2] + (b[2] - a[2]) * f + dz - N.z0) / N.c), q = Math.round((a[1] + (b[1] - a[1]) * f - N.y0) / N.p);

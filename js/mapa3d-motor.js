@@ -649,9 +649,12 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
       'lighthouse': [[-300, -40, 490, 556], [345, 458, -345, -185], [-205, -120, -735, -665], [192, 236, -131, -99], [-296, -262, 228, 255], [-6, 20, 640, 672], [274, 340, -752, -590], [340, 612, -920, -590], [340, 612, -590, -345], [458, 612, -345, -275], [262, 340, -590, -484], [262, 274, -604, -590], [245, 340, -920, -832], [262, 340, -484, -478]],
       'reserve': [[-212, 47, -388, -208]],
     };
-    abiertos = ABRIR[mapa] || [];
-    if (ABRIR[mapa]) recorte = area.slice();
-    for (const [x0, x1, z0, z1] of ABRIR[mapa] || [])
+    // Las piezas que faltaban van en js/mapa3d-extra-<mapa>.bin.gz. Si el archivo no está, el mapa queda con su recorte de siempre.
+    const extra = CON_AGUA.includes(mapa) && (await fetch(`js/mapa3d-extra-${mapa}.bin.gz`, { method: 'HEAD' }).catch(() => ({}))).ok;
+    if (!vivo) return;
+    abiertos = (extra && ABRIR[mapa]) || [];
+    if (abiertos.length) recorte = area.slice();
+    for (const [x0, x1, z0, z1] of abiertos)
       for (let z = Math.max(z0, D.z0); z < Math.min(z1, D.z0 + D.h); z++) for (let x = Math.max(x0, D.x0); x < Math.min(x1, D.x0 + D.w); x++) area[(Math.floor(z - D.z0)) * D.w + Math.floor(x - D.x0)] = 255;
     const [ter, lej] = await Promise.all([bin('terreno.bin'), bin('lejos.bin')]);
     if (!vivo) return;
@@ -661,15 +664,15 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     verTodo(); sombras(true); dibujar();
     avisos.lista(1);
     // El detalle de cerca y la grilla de caminos llegan después: el mapa ya se puede mover.
-    const nodos = mapa === 'lighthouse' ? await ponerPuente('faro') : null; if (!vivo) return;
-    if (CON_AGUA.includes(mapa)) await ponerPuente('extra-' + mapa).catch(() => null); if (!vivo) return;   // sin ese archivo el mapa se abre igual
+    const nodos = mapa === 'lighthouse' ? await ponerPuente('faro').catch(() => null) : null; if (!vivo) return;
+    if (extra) await ponerPuente('extra-' + mapa).catch(() => null); if (!vivo) return;   // sin ese archivo el mapa se abre igual
     const [cer, med, obj, cam, expo] = await Promise.all(['cerca.bin', 'medio.bin', 'objetos.bin', 'caminos.bin', 'exposicion.bin'].map(bin));
     if (D.pisos) capas = new Uint8Array(await bin('pisos.bin'));
     const cor = D.cortes ? await bin('cortes.bin') : null;
     if (!vivo) return;
     if (cor) { cortes = new Uint16Array(cor); marcoCorte.value.set(D.x0, D.z0, D.cortes.w * 2, D.cortes.h * 2); if (mapa === 'interchange') enderezarMall(); if (ENMIENDAS[mapa]) enmendar(ENMIENDAS[mapa]); }
     obrero.postMessage({ datos: { nobj: D.nobj, sectores: D.sectores, libros: { cerca: { meta: D.cerca, buf: cer }, medio: { meta: D.medio, buf: med } }, objetos: obj, area, x0: D.x0, z0: D.z0, w: D.w, h: D.h, minimo: { medio: 0.5 } } }, [cer, med, obj]);
-    rutas.postMessage({ datos: { mapa, nodos, agua, caminos: cam, exposicion: expo, w: D.nav.w, h: D.nav.h, c: D.nav.c, n: D.nav.n, y0: D.nav.y0, p: D.nav.p, x0: D.x0, z0: D.z0, ew: D.w, eh: D.h } }, [cam, expo]);
+    rutas.postMessage({ datos: { mapa, extra, nodos, agua, caminos: cam, exposicion: expo, w: D.nav.w, h: D.nav.h, c: D.nav.c, n: D.nav.n, y0: D.nav.y0, p: D.nav.p, x0: D.x0, z0: D.z0, ew: D.w, eh: D.h } }, [cam, expo]);
     listo = true; niveles(); avisos.lista(2);
   })().catch((e) => { if (vivo) avisos.error(e); });
   function medir(w, h) { ancho = w; alto = h; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); dibujar(); }
