@@ -2643,11 +2643,7 @@ TT.storySpots = {
     "step": "Audio tape with report",
     "name": "2 cosas aquí: Cinta de audio con informe · Informe de operaciones del escuadrón Bogatyr",
     "kind": "item",
-    "pos": [
-     -338.0,
-     22.0,
-     -64.8
-    ],
+    "pos": [-342.5, 23, -51.8],
     "where": "Puesto Gnezdo, en la loma al este del centro comercial: dentro de la carpa, junto a la radio. | Puesto Gnezdo, en la loma al este del centro comercial: bajo la guitarra, sobre una caja de munición.",
     "img": [
      "https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/4/48/Gnezdo_-_Audio_tape_with_report.png/revision/latest?cb=20260219225636",
@@ -2667,11 +2663,7 @@ TT.storySpots = {
     "step": "Moreman's personnel file",
     "name": "Expediente personal de Moreman",
     "kind": "item",
-    "pos": [
-     -351.6,
-     22.0,
-     -50.1
-    ],
+    "pos": [-345, 23, -48.5],
     "where": "Puesto Gnezdo, en el bosque al este del centro comercial: en la carpa, sobre la cama de la esquina.",
     "img": [
      "https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/b/b7/Gnezdo_-_Moreman%27s_personal_file.png/revision/latest?cb=20260219225651"
@@ -5092,3 +5084,13 @@ TT.storySpots = {
   ]
  }
 };
+
+// Altura del suelo en esos lugares, leída de los pisos del propio mapa 3D: a ojo quedaban hasta 24 m arriba o abajo, y la ruta
+// terminaba al pie del cerro. Los de un piso alto no se tocan.
+{
+  const SUELO = { 'customs|492,97|4': 15.6, 'reserve|-127.9,-142.6|-3.3': -6.9, 'lighthouse|-324.4,-318.9|20': 3.6, 'lighthouse|-318,-322.4|10': 2.2, 'lighthouse|-81.3,459.1|9.9': 34, 'lighthouse|-81.5,458.2|12': 34.1, 'shoreline|-315.7,525.7|-63.7': -67.8, 'shoreline|339.5,320.2|-56': -59.6, 'shoreline|298.4,118.2|-50': -56.2, 'shoreline|-158,-301|-3': -16, 'shoreline|-709,94|-42': -27.6, 'woods|-204.3,221.6|1': -1.7, 'woods|42.3,-336.8|20': 35.5, 'woods|233.2,-71.5|-5.7': -2.2, 'woods|289.9,-442.9|5.8': 22.9, 'woods|-260.7,-50|9.9': 12.3, 'woods|196,-601|15': 11.1, 'woods|38.7,-337.4|12': 35.6, 'woods|-445.4,-41|6': 18.1, 'interchange|472.9,146.9|24': 28.1, 'interchange|66.4,-317.9|28.5': 21.4, 'interchange|98,-285|28.5': 21.4, };
+  for (const [mapa, L] of Object.entries(TT.storySpots.spots)) for (const s of L) {
+    const y = mapa === 'terminal' && s.pos[1] === -58 ? -60.4 : SUELO[`${mapa}|${s.pos[0]},${s.pos[2]}|${s.pos[1]}`];
+    if (y != null) s.pos[1] = y;
+  }
+}

@@ -28,7 +28,31 @@ TT.palancas = {
         { p: [-51.55, 36.86, -125.44], es: TX('Tira la cadena del urinario (Burger Spot)') },
       ], end: TX('Pasa la tarjeta Object #11SR y cierra la puerta con el botón de adentro') },
     },
+    // El interruptor está en la escena del juego (INTERACTIVE_EOL_water); qué hace, en la wiki.
+    'end-of-the-line': {
+      eol_water_exit: { steps: [{ p: [61.51, -10.88, -13.19], es: TX('Baja el agua con el interruptor de la sala de control de la estación') }], end: TX('Baja por la escalera del túnel de carga, sin mochila') },
+    },
   },
+  // Qué pide cada salida, por su nombre en inglés (tablas de extracción de la wiki, 02-01-2027). En la temporada mandan sus propias notas.
+  pide: (() => {
+    const coop = TX('Un PMC y un Scav tienen que salir juntos'), luz = TX('Dispara una bengala verde al cielo dentro de la zona de la salida'), auto = TX('Auto pagado: se paga por persona, hasta 4 jugadores'),
+      verde = TX('No siempre está abierta: bengalas verdes encendidas = abierta'), roca = TX('Pide piolet Red Rebel y paracord, sin chaleco antibalas'), sin = TX('Sin mochila'), llave = (k) => TX`Pide la ${k}`, nota = (k) => TX`Pide la nota con la palabra clave ${k}`, minas = TX('Pide el mapa del campo de minas');
+    return {
+      customs: { 'Boiler Room Basement (Co-op)': coop, 'Dorms V-Ex': auto, 'Old Gas Station': verde, 'Railroad Passage (Flare)': luz, "Smugglers' Boat": nota('Voron'), "Smugglers' Bunker (ZB-1012)": nota('Voron'), 'ZB-1013': llave('ZB-1013 key') },
+      woods: { 'Bridge V-Ex': auto, 'Friendship Bridge (Co-Op)': coop, 'Power Line Passage (Flare)': luz, 'Railway Bridge to Tarkov': minas, 'RUAF Gate': verde, 'ZB-014': verde, 'ZB-016': verde },
+      factory: { Cellars: llave('Factory emergency exit key'), 'Med Tent Gate': llave('Factory emergency exit key'), "Smugglers' Passage": nota('Ark') },
+      interchange: { 'Path to River (Flare)': luz, 'Power Station V-Ex': auto, 'Scav Camp (Co-Op)': coop },
+      shoreline: { "Climber's Trail": roca, 'Mountain Bunker': nota('Heartbeat'), 'Pier Boat': verde, 'Road to North V-Ex': auto, "Smugglers' Path (Co-op)": coop },
+      reserve: { 'Armored Train': TX('El tren llega cuando quedan entre 16 y 12 minutos y se va a los 7'), 'Cliff Descent': roca, 'Exit to Woods': minas, 'Scav Lands (Co-Op)': coop, 'Sewer Manhole': sin },
+      lighthouse: { 'Armored Train': TX('El tren llega cuando quedan entre 20 y 15 minutos y se va a los 7'), 'Mountain Pass': roca, 'Passage by the Lake': minas, 'Road to Reserve V-Ex': auto, 'Side Tunnel (Co-Op)': coop },
+      'streets-of-tarkov': { Courtyard: verde, 'Klimov Street (Flare)': luz, 'Pinewood Basement (Co-Op)': coop, 'Primorsky Ave Taxi V-Ex': auto, "Smugglers' Basement": nota('Onyx') },
+      'ground-zero': { 'Mira Ave (Flare)': luz, 'Police Cordon V-Ex': auto, 'Scav Checkpoint (Co-op)': coop, 'Tartowers Sales Office': nota('Adaptation') },
+      'the-lab': { 'Ventilation Shaft': sin },
+      'the-labyrinth': { "Ariadne's Path": llave('Ariadne symbol key'), 'The Way Up': TX('Se abre a los 15 minutos de empezar') },
+      icebreaker: { Helicopter: TX('Dispara una bengala verde al cielo dentro de la zona de la salida y espera el helicóptero') },
+      'end-of-the-line': { "Povodyr's Path": TX('Pide el mapa de Povodyr') },
+    };
+  })(),
   // Nombres de los interruptores (tarkov.dev solo los tiene en inglés).
   es: {
     'Med Elevator Power Button': 'Energía del Ascensor del Bloque Médico',

@@ -179,9 +179,9 @@ class Hud:
         return {"open": self.is_open, "locked": self.locked}
 
     def open(self):
+        self._want_close = False
         if self.is_open:
             return
-        self._want_close = False
         self._thread = threading.Thread(target=self._run, daemon=True, name="hud")
         self._thread.start()
 
@@ -207,9 +207,10 @@ class Hud:
 
     def set_locked(self, on):
         self.locked = bool(on)
-        cfg = config.load()
-        cfg["hudLocked"] = self.locked
-        config.save(cfg)
+        with config.LOCK:
+            cfg = config.load()
+            cfg["hudLocked"] = self.locked
+            config.save(cfg)
         bus.publish("hud", self.state())
 
     # ---------------------------------------------------------------- hilo de la ventana
@@ -324,7 +325,7 @@ class Hud:
                         self._icons[url] = urllib.request.urlopen(req, timeout=15).read()
                         self._new_icon = True
                     except Exception:
-                        pass
+                        self._icons.pop(url, None)   # try again the next time it is drawn
                 threading.Thread(target=fetch, daemon=True).start()
             return None
         try:
@@ -347,7 +348,7 @@ class Hud:
             return None, [], [(tr("Escáner apagado", "Scanner off") if scan and not scan.get("enabled") else tr("Esperando un ítem…", "Waiting for an item…"), "", st["text"])]
         slots = (item.get("w") or 1) * (item.get("h") or 1)
         price, tprice = item.get("price") or 0, item.get("traderPrice") or 0
-        per_slot = (price or tprice) / slots   # con el precio del mercado; si no se vende ahí, el del comerciante
+        per_slot = max(price, tprice) / slots   # lo que más paguen: mercado o comerciante
         cls = st["good"] if per_slot >= st["hi"] else st["mid"] if per_slot >= st["lo"] else st["low"]
         names = []   # (texto, color, grande)
         if sh["short"]:
@@ -365,7 +366,7 @@ class Hud:
         if sh["market"]:
             rows.append((tr("Mercado (prom. 24 h)", "Flea market (24 h avg.)"), rub(price), st["text"]))
         if sh["slot"]:
-            rows.append((tr("Por casilla", "Per slot") + ("" if price else tr(" (comerciante)", " (trader)")), rub(per_slot), cls))
+            rows.append((tr("Por casilla", "Per slot") + ("" if price >= tprice else tr(" (comerciante)", " (trader)")), rub(per_slot), cls))
         if sh["size"]:
             rows.append((tr("Tamaño", "Size"), f"{item.get('w') or 1}×{item.get('h') or 1}", st["text"]))
         return (item.get("icon") if sh["icon"] else None), names, rows
@@ -385,6 +386,7 @@ class Hud:
         icon_url, names, rows = self._content()
         f_big, f_small = font(fs + 1, True), font(max(6, fs - 2))
         f_row, f_val = font(fs), font(fs, True)
+        width = max([width] + [round(f_val.getlength(right)) + pad * 2 + 2 for _, right, _ in rows])
         row_h = round(fs * 1.5)
         icon_px = round(fs * 2.6) if icon_url else 0
         name_h = [round((fs + 1 if big else fs - 2) * 1.45) for _, _, big in names]
@@ -451,6 +453,10 @@ class Hud:
             x, y = r.left, r.top
         else:
             x, y = self._xy
+            area = work_area(wt.POINT(x + width // 2, y + height // 2))   # always whole on a monitor that is there
+            x = max(area.left, min(x, area.right - width))
+            y = max(area.top, min(y, area.bottom - height))
+            self._xy = (x, y)
         # La ventana de Tk recibe el mouse (para arrastrarla); el dibujo lo pone blit.
         root.geometry(f"{width}x{height}+{x}+{y}")
         root.update_idletasks()
@@ -481,9 +487,10 @@ class Hud:
         if self.follows_cursor:
             return
         self._drag = None
-        cfg = config.load()
-        cfg["hud"] = {"x": self._xy[0], "y": self._xy[1]}
-        config.save(cfg)
+        with config.LOCK:
+            cfg = config.load()
+            cfg["hud"] = {"x": self._xy[0], "y": self._xy[1]}
+            config.save(cfg)
 
 
 hud = Hud()

@@ -40,8 +40,14 @@ def foreground_title():
 
 
 def is_tarkov_foreground():
-    t = foreground_title().lower()
-    return "escapefromtarkov" in t.replace(" ", "") or t.startswith("escape from tarkov")
+    return foreground_title().lower().replace(" ", "") in ("escapefromtarkov", "escapefromtarkovarena")
+
+
+def _game_size():
+    """Width and height of the window in front (the game's, when this is asked)."""
+    r = wt.RECT()
+    user32.GetClientRect(user32.GetForegroundWindow(), ctypes.byref(r))
+    return r.right, r.bottom
 
 
 # ---------------------------------------------------------------- detección del ítem bajo el mouse
@@ -179,6 +185,11 @@ def _ocr(img):
 
 def _ocr_lines(img):
     """Renglones leídos y dónde está cada uno en `img`: [(texto, (x1, y1, x2, y2))]."""
+    return [(t, b) for t, b, _ in _ocr_words(img)]
+
+
+def _ocr_words(img):
+    """Lo mismo, y además las palabras de cada renglón: [(texto, caja, [(palabra, caja)])]."""
     global _engine
     from winsdk.windows.media.ocr import OcrEngine
     from winsdk.windows.graphics.imaging import SoftwareBitmap, BitmapPixelFormat, BitmapAlphaMode
@@ -197,16 +208,33 @@ def _ocr_lines(img):
         res = await eng.recognize_async(sb)
         out = []
         for line in res.lines:
-            rs = [wd.bounding_rect for wd in line.words]
-            box = (min(b.x for b in rs), min(b.y for b in rs), max(b.x + b.width for b in rs), max(b.y + b.height for b in rs)) if rs else (0, 0, 0, 0)
-            out.append((line.text, box))
+            ws = [(wd.text, (b.x, b.y, b.x + b.width, b.y + b.height)) for wd in line.words for b in [wd.bounding_rect]]
+            out.append((line.text, _around([b for _, b in ws]), ws))
         return out
 
     return asyncio.run(run())
 
 
+def _around(boxes):
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)) if boxes else (0, 0, 0, 0)
+
+
+def _split_labels(words, cell):
+    """Separa dos etiquetas leídas como un solo renglón. Toda etiqueta termina en el borde derecho de una casilla, así que
+    se corta después de cada palabra que termina un número entero de casillas antes que la última."""
+    end, parts, cur = words[-1][1][2], [], []
+    for word in words:
+        cur.append(word)
+        off = (end - word[1][2]) / cell
+        if off > 0.5 and abs(off - round(off)) < 0.08:
+            parts.append(cur)
+            cur = []
+    parts.append(cur)
+    return [(" ".join(t for t, _ in p), _around([b for _, b in p])) for p in parts] if len(parts) > 1 else []
+
+
 def _norm(s):
-    return "".join(ch for ch in s.lower() if ch.isalnum() or ch == " ").strip()
+    return "".join(ch for ch in s.lower().replace("ø", "0") if ch.isalnum() or ch == " ").strip()
 
 
 _names = {"items": None, "list": [], "exact": {}, "words": {}}
@@ -236,7 +264,7 @@ _SKELETON = str.maketrans({"l": "i", "1": "i", "|": "i", "!": "i", "f": "i", "t"
 
 
 def _skel(s):
-    return s.translate(_SKELETON)
+    return s.replace(" ", "").translate(_SKELETON)
 
 
 def match_short(text, w, h, prefer=()):
@@ -284,9 +312,7 @@ def match_short(text, w, h, prefer=()):
         return None
     if top == 0.96 and len(best_names) > 1:   # trozo que calza en dos nombres distintos: no se sabe cuál
         return None
-    tied = [iid for sc, iid, n in scored if n in best_names]
-    rank = {iid: i for i, iid in enumerate(prefer)}
-    return min(tied, key=lambda i: rank.get(i, 999))
+    return {iid for sc, iid, n in scored if n in best_names}
 
 
 def _short_set():
@@ -310,16 +336,41 @@ def _short_index():
     return _shorts["exact"], _shorts["skel"]
 
 
-def read_labels(img, cx, cy, cell, scale=2.5):
+LOOKS_LIKE, TWINS = 0.50, 0.04
+
+
+def by_picture(img, shapes):
+    """Which of the items in `shapes` {id: [(box, rotated), ...]} is the one in the picture: (id, box, doubtful).
+    (None, None, False) if it looks like none of them; doubtful if two look the same and sell for different prices."""
+    seen = []
+    for iid, boxes in shapes.items():
+        sc, box = max(((db.alike(img, iid, b, r), b) for b, r in boxes), key=lambda t: t[0])
+        if sc >= LOOKS_LIKE:
+            seen.append((sc, iid, box))
+    if not seen:
+        return None, None, False, 0
+    seen.sort(key=lambda t: -t[0])
+    worth = lambda i: (db.items[i].get("price") or 0, db.items[i].get("traderPrice") or 0)
+    if any(seen[0][0] - sc < TWINS and worth(i) != worth(seen[0][1]) for sc, i, _ in seen[1:]):
+        return None, seen[0][2], True, seen[0][0]
+    return seen[0][1], seen[0][2], False, seen[0][0]
+
+
+def read_labels(img, cx, cy, cell, scale=None):
     """Lee los textos de la zona donde puede estar la etiqueta del ítem bajo el mouse: arriba y a la
     derecha del mouse (la etiqueta va en la esquina de arriba a la derecha del ítem). Devuelve
     [(texto, (x1, y1, x2, y2))] en píxeles de `img`."""
+    scale = scale or 2.5 * 63 / cell   # the letters always the same size, whatever the screen
     L, T = max(0, cx - 2 * cell), max(0, cy - 6 * cell)
     R, B = min(img.width, cx + 6 * cell), min(img.height, cy + cell // 3)
     reg = img.crop((L, T, R, B))
     big = reg.resize((int(reg.width * scale), int(reg.height * scale)), Image.LANCZOS)
     try:
-        lines = _ocr_lines(big)
+        exact, skel = _short_index()
+        lines = []
+        for t, b, ws in _ocr_words(big):
+            n = _norm(t)
+            lines += [(t, b)] if n in exact or _skel(n) in skel or not ws else _split_labels(ws, cell * scale) or [(t, b)]
     except Exception:
         return []
     return [(t, (L + b[0] / scale, T + b[1] / scale, L + b[2] / scale, T + b[3] / scale)) for t, b in lines]
@@ -331,7 +382,7 @@ def match_label(img, lines, cx, cy, cell):
     cercana. Si el nombre corto lo comparten varios ítems, decide la imagen.
     Devuelve (id, rect, texto, cuántas etiquetas parecían de ítems) o (None, None, None, n)."""
     exact, skel = _short_index()
-    best = None
+    found = []
     n_labels = 0
     for text, (x1, y1, x2, y2) in lines:
         if y2 - y1 > 0.35 * cell:          # letra grande: no es una etiqueta de casilla
@@ -343,36 +394,26 @@ def match_label(img, lines, cx, cy, cell):
         if not ids:
             continue
         n_labels += 1
-        right, top = x2 + 4, y1 - 3        # esquina del ítem: la etiqueta va pegada arriba a la derecha
+        s = cell / 63
+        right, top = x2 + 3 * s, y1 - 4 * s   # esquina del ítem: la etiqueta va pegada arriba a la derecha
+        shapes = {}
         for iid in ids:
             it = db.items.get(iid) or {}
-            w, h = it.get("w") or 1, it.get("h") or 1
-            for ww, hh in {(w, h), (h, w)}:
-                if right - ww * cell - 6 <= cx <= right + 6 and top - 6 <= cy <= top + hh * cell + 6:
-                    d = (right - cx) + (cy - top)
-                    if best is None or d < best[0] - 1:
-                        best = (d, {iid: (ww, hh)}, right, top, text)
-                    elif abs(d - best[0]) <= 1 and best[2] == right and best[3] == top:
-                        best[1][iid] = (ww, hh)
-    if not best:
-        return None, None, None, n_labels
-    _, ids, right, top, text = best
-    if len(ids) > 1:
-        # Mismo nombre corto (p. ej. dos "Tornillos"): la imagen del ítem decide entre ellos.
-        scores = {}
-        for iid, (ww, hh) in ids.items():
-            it = db.items[iid]
-            crop = img.crop((int(right - ww * cell) + 1, int(top) + 1, int(right), int(top + hh * cell)))
-            rotated = (ww, hh) != (it.get("w") or 1, it.get("h") or 1)
-            cands = db.identify(crop.transpose(Image.ROTATE_90) if rotated else crop, it.get("w") or 1, it.get("h") or 1)
-            scores[iid] = next((sc for i, sc in cands if i == iid), 1e9)
-        iid = min(scores, key=scores.get)
-    else:
-        iid = next(iter(ids))
-    ww, hh = ids[iid]
-    return iid, (right - ww * cell, top, right, top + hh * cell), text, n_labels
-
-
+            sizes = it.get("sizes") or [(it.get("w") or 1, it.get("h") or 1)]
+            for w, h in sizes:
+                for ww, hh in {(w, h), (h, w)}:
+                    if right - ww * cell - 3 * s <= cx <= right + 3 * s and top - 3 * s <= cy <= top + hh * cell + 3 * s:
+                        shapes.setdefault(iid, []).append(((right - ww * cell, top, right, top + hh * cell), (ww, hh) != (w, h)))
+        if shapes:
+            found.append(((right - cx) + (cy - top), shapes, text))
+    best = None
+    for _, shapes, text in sorted(found, key=lambda t: t[0]):
+        iid, box, doubtful, score = by_picture(img, shapes)
+        if iid or doubtful:   # primero el que está de verdad bajo el mouse, después el más parecido
+            rank = (box[0] <= cx < box[2] and box[1] <= cy < box[3], score)
+            if best is None or rank > best[0]:
+                best = (rank, iid, box, text)
+    return (*best[1:], n_labels) if best else (None, None, None, n_labels)
 def match_name_ex(lines):
     """Ítem cuyo nombre completo calza con algún renglón leído (o 2-3 renglones unidos, porque el juego
     parte los nombres largos). Devuelve (id, parecido, renglón dudoso). Si dos ítems distintos quedan
@@ -396,6 +437,8 @@ def match_name_ex(lines):
             continue
         if ln in idx["exact"]:
             return idx["exact"][ln], 1.0, None
+        if len(ln) < 10:
+            continue
         # Solo se compara con los nombres que comparten alguna palabra con el renglón (no con todos).
         cand = set()
         for w in _words(ln):
@@ -406,10 +449,10 @@ def match_name_ex(lines):
             if abs(len(n) - len(ln)) > 0.31 * max(len(n), len(ln)):
                 continue
             m = difflib.SequenceMatcher(None, ln, n)
-            if m.quick_ratio() < 0.82:
+            if m.quick_ratio() < 0.86:
                 continue
             sc = m.ratio()
-            if sc > 0.82 and sc > scores.get(iid, (0, ""))[0]:
+            if sc > 0.86 and sc > scores.get(iid, (0, ""))[0]:
                 scores[iid] = (sc, line)
     if not scores:
         return None, 0, None
@@ -470,7 +513,15 @@ class LootScanner(threading.Thread):
             # Preparar el lector de texto y la lista de nombres ahora y no en la primera lectura.
             threading.Thread(target=self._warm_up, daemon=True, name="loot-warmup").start()
         self.status = "Activo" if self.enabled else "Apagado"
+        if not self.enabled:
+            self._forget()
         bus.publish("lootstatus", self.state())
+
+    def _forget(self):
+        """No item under the mouse any more (scanner off, or another program in front)."""
+        if self.last:
+            self.last = None
+            bus.publish("loot", {"id": None})
 
     def state(self):
         return {"enabled": self.enabled, "status": self.status, "db": db.status, "ready": db.icons_ready}
@@ -490,6 +541,7 @@ class LootScanner(threading.Thread):
                 if not self.enabled:
                     continue
                 try:
+                    db.freshen()
                     self._tick(sct)
                 except Exception as exc:  # nunca dejar caer el hilo
                     self.status = f"Error: {exc}"
@@ -504,15 +556,22 @@ class LootScanner(threading.Thread):
         cfg = config.load()
         if cfg.get("cellPx"):
             return int(cfg["cellPx"])
-        mon = sct.monitors[1]
-        return max(40, round(63 * mon["height"] / 1080))
+        w, h = _game_size()
+        if w < 800 or h < 600:
+            mon = sct.monitors[1]
+            w, h = mon["width"], mon["height"]
+        return max(35, round(63 * min(w / 1920, h / 1080)))
 
     def _tick(self, sct):
         if not db.icons_ready:
             self.status = db.status
+            if not db._loading and time.time() - getattr(self, "_last_try", 0) > 20:
+                self._last_try = time.time()
+                db.ensure_icons()
             return
         if not is_tarkov_foreground():
             self.status = "Esperando a que Tarkov esté al frente"
+            self._forget()
             return
         self.status = "Activo"
         cell = self._cell(sct)
@@ -540,9 +599,13 @@ class LootScanner(threading.Thread):
         # mueva: en la incursión el cursor queda fijo y si no, se analizaría sin parar.
         still_for = now - self._still_since
         if self._rest_tries and (still_for > 3.0 or now - last_check < 0.25):
+            if not inside:
+                self._publish(None, (x, y), True)
             return
         # Lo que no es un inventario (escena, menús) se mira dos veces como mucho por lugar.
-        if self._rest_tries >= 2 and not getattr(self, "_rest_grid", False):
+        if self._rest_tries >= 2 and not getattr(self, "_rest_grid", False) and (still_for < 0.8 or self._rest_tries >= 3):
+            if not inside:
+                self._publish(None, (x, y), True)
             return
         self._rest_tries += 1
         self._last_check = now
@@ -558,8 +621,7 @@ class LootScanner(threading.Thread):
         text = ""
         lines = []
         # Bajo el mouse no hay nada (fondo parejo, como una casilla vacía): no hay qué reconocer.
-        patch = gray[half - 10:half + 11, half - 10:half + 11]
-        if float(patch.std()) < 4.0:
+        if float(gray.std()) < 4.0:
             self._analysis_ms = round((time.time() - t_start) * 1000)
             self._publish(None, (x, y), True)
             return
@@ -576,7 +638,7 @@ class LootScanner(threading.Thread):
                       "rect": [box["left"] + int(lx1), box["top"] + int(ly1), box["left"] + int(lx2), box["top"] + int(ly2)]}
             text = ltext
         g = Grid(gray, cell)
-        found = locate(img, gray, half, half, cell, g=g) if not result and self._rest_grid else None
+        found = locate(img, gray, half, half, cell, g=g) if not result and not lrect and self._rest_grid else None   # lrect sin ítem: gemelos, solo el nombre completo los distingue
         if found:
             rect, cands, score = found
             x1, y1, x2, y2, w, h = rect
@@ -589,12 +651,14 @@ class LootScanner(threading.Thread):
             # entre ítems parecidos con puntajes que parecen buenos, así que solo vale si coincide con
             # lo que dice la casilla (o, si no se pudo leer nada, con una imagen casi idéntica).
             text = read_short_name(img.crop((x1 + 1, y1 + 1, x2, y2)), cell)
-            iid = match_short(text, w, h, [c[0] for c in cands])
+            tied = match_short(text, w, h) or ()
+            turned = lambda i: w != h and (w, h) not in [tuple(z) for z in db.items[i].get("sizes") or [(db.items[i]["w"], db.items[i]["h"])]]
+            iid, _, doubtful, _ = by_picture(img, {i: [((x1, y1, x2, y2), turned(i))] for i in tied})
             img_short = _norm(db.items.get(top[0], {}).get("s", ""))
             agrees = bool(text) and difflib.SequenceMatcher(None, _norm(text), img_short).ratio() >= 0.6
             if iid:
                 result = {"id": iid, "method": "nombre corto", "score": round(score, 1), "rect": screen_rect}
-            elif score < 20 and not close and (agrees or (not _norm(text) and score < 4.5)):
+            elif not doubtful and score < 20 and not close and (agrees or (not _norm(text) and score < 4.5)):
                 result = {"id": top[0], "method": "imagen", "score": round(score, 1), "rect": screen_rect}
             self._debug(img, rect, cands)
         # Respaldo: leer el texto alrededor del mouse. Sin grilla (listas del mercado o de comerciantes)
@@ -603,7 +667,8 @@ class LootScanner(threading.Thread):
         if not result and (not found or still_for >= 0.3):
             ox, oy = max(0, half - cell * 3), max(0, half - cell * 3)
             tip = img.crop((ox, oy, min(img.width, half + cell * 6), min(img.height, half + cell * 4)))
-            tip = tip.resize((tip.width * 2, tip.height * 2))
+            zoom = 2.5 * 63 / cell
+            tip = tip.resize((round(tip.width * zoom), round(tip.height * zoom)), Image.LANCZOS)
             lines = _ocr_lines(tip)
             # (match_name descarta los renglones que son etiquetas de casillas vecinas.)
             iid, score, doubtful = match_name_ex([t for t, _ in lines])
@@ -629,6 +694,8 @@ class LootScanner(threading.Thread):
 
     def _publish(self, result, xy, steady):
         now = time.time()
+        if not self.enabled:   # switched off while it was looking
+            return
         if result is None:
             if self.last and now - self._since_none > 1.5:
                 self.last = None

@@ -66,7 +66,7 @@ TT.mapview = (() => {
     collapse();
     clearHighlight();
     // Si se cambia de mapa en medio de un acercamiento, Leaflet seguiría animando un mapa que ya no existe.
-    if (map) { map.stop(); map._animatingZoom = false; map.remove(); }
+    if (map) { map.stop(); map._animatingZoom = false; if (map._panAnim) map._panAnim.off(); L.DomEvent.off(map.getContainer(), 'scroll', map._onScroll, map); map.remove(); } // Leaflet no suelta ese "scroll" y el mapa viejo quedaba en la memoria
     capaZonas = null; map = null; baseLayer = null; currentFloor = ''; plano = null; ultimas = []; ultimoYo = null;
   }
 
@@ -613,6 +613,7 @@ TT.mapview = (() => {
     if (capaZonas) capaZonas.remove();
     capaZonas = L.layerGroup().addTo(map);
     for (const z of L0 || []) {
+      if (z.o) { L.polygon(z.o.map((q) => [q[1], q[0]]), { color: '#ffc400', weight: 2, opacity: 1, fillColor: '#ff8a00', fillOpacity: 0.4, interactive: false }).addTo(capaZonas); continue; }   // campo minado
       L.circle([z.z, z.x], { radius: z.r, color: '#ff3b30', weight: z.nivel > 1 ? 2 : 1.5, opacity: 0.9, dashArray: z.nivel > 1 ? null : '6 6', fillColor: '#ff2a1f', fillOpacity: z.nivel > 1 ? 0.2 : 0.11, interactive: false }).addTo(capaZonas);
       const alto = [[z.z + z.r, z.x], [z.z - z.r, z.x], [z.z, z.x + z.r], [z.z, z.x - z.r]].reduce((a, b) => (map.project(b, 0).y < map.project(a, 0).y ? b : a));
       L.marker(alto, { interactive: false, keyboard: false, zIndexOffset: -400, icon: L.divIcon({ className: 'pvp-rot', html: `<span class="${z.nivel > 1 ? '' : 'medio'}">PvP</span>`, iconSize: [0, 0] }) }).addTo(capaZonas);
@@ -753,7 +754,7 @@ TT.mapview = (() => {
   function cancelPick() {
     if (map) { map.off('click', onPickClick); map.getContainer().classList.remove('picking'); }
     document.removeEventListener('keydown', onPickKey);
-    if (pickCb) { pickCb = null; return true; }
+    if (pickCb) { pickCb = null; document.dispatchEvent(new Event('tt-marca-fin')); return true; }
     return false;
   }
   // Para ubicar puntos desde una captura del propio mapa: píxel del contenedor -> posición del juego.

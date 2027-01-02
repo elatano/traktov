@@ -86,14 +86,15 @@ TT.sync = (() => {
   }
 
   function applyTaskEvent(msg, when) {
-    const taskId = String(msg.templateId || '').split(' ')[0];
+    const delJuego = String(msg.templateId || '').split(' ')[0];
+    const taskId = TT.D.tasks[delJuego] ? delJuego : ((TT.D.porJuego || {})[delJuego] || delJuego);
     const task = TT.D.tasks[taskId];
     if (!task) return false;
     if (msg.dt && msg.dt < TT.desde()) return false; // de una temporada anterior o de antes de empezar de cero
     const key = msg._id || `${taskId}-${msg.type}-${msg.dt}`;
     if (TT.progress.appliedEvents.includes(key)) return false;
     TT.progress.appliedEvents.push(key);
-    if (TT.progress.appliedEvents.length > 3000) TT.progress.appliedEvents.splice(0, 1000);
+    if (TT.progress.appliedEvents.length > 30000) TT.progress.appliedEvents.splice(0, 1000);
     const status = { 10: 'active', 11: 'failed', 12: 'completed' }[msg.type];
     if (!status) return false;
     const prev = TT.progress.tasks[taskId];
@@ -136,7 +137,7 @@ TT.sync = (() => {
         const p = /scene preset path:maps\/(\w+?)(?:_preset)?\.bundle/.exec(line);
         const loc = p || (line.includes('TRACE-NetworkGameCreate profileStatus') && /Location: ([^,\s']+)/.exec(line));
         const id = p ? PRESETS[p[1]] || p[1] : loc && loc[1];
-        if (id && id !== state.currentMapNameId) {
+        if (id && (p || id !== state.currentMapNameId)) { // otra partida en el mismo mapa también cuenta
           state.currentMapNameId = id;
           mapChanged = true;
         }
@@ -241,5 +242,22 @@ TT.sync = (() => {
     return changed;
   }
 
-  return { supported, state, init, pick, forget, reconnect, rereadAll, applyEvents, pushEvent };
+  // Cómo quedó cada misión según todos los registros (el último cambio de cada una) y cuáles están distintas aquí.
+  function segunLogs(events) {
+    const ult = {};
+    for (const ev of [...(events || [])].sort((a, b) => a.dt - b.dt || a.type - b.type)) {
+      if (ev.mode !== TT.settings.mode || (ev.dt && ev.dt < TT.desde())) continue;
+      const id = TT.D.tasks[ev.task] ? ev.task : (TT.D.porJuego || {})[ev.task], st = { 10: 'active', 11: 'failed', 12: 'completed' }[ev.type];
+      if (!TT.D.tasks[id] || !st || (st === 'active' && ult[id] === 'completed')) continue;
+      ult[id] = st;
+    }
+    return { total: Object.keys(ult).length, ult, cambios: Object.keys(ult).filter((id) => TT.progress.tasks[id] !== ult[id]) };
+  }
+
+  function ponerSegunLogs(r) {
+    for (const id of r.cambios) TT.logic.setTaskStatus(id, r.ult[id]);
+    for (const id in r.ult) if (TT.progress.tasks[id] !== r.ult[id]) TT.logic.setTaskStatus(id, r.ult[id]); // lo que una cascada haya pisado
+  }
+
+  return { supported, state, init, pick, forget, reconnect, rereadAll, applyEvents, segunLogs, ponerSegunLogs, pushEvent };
 })();

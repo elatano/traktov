@@ -72,7 +72,25 @@ TT.ls = {
   },
 };
 
-TT.settings = Object.assign({
+// Pone lo que falta o no es del tipo esperado (ajustes de otra versión o dañados) y respeta lo demás.
+TT.completar = (base, v) => {
+  const r = Object.assign({}, v);
+  for (const k of Object.keys(base)) {
+    const b = base[k], x = r[k];
+    if (b && typeof b === 'object') r[k] = TT.completar(b, x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+    else if (typeof x !== typeof b) r[k] = b;
+  }
+  return r;
+};
+// Partes dañadas del progreso: se vacían para que la página abra igual.
+TT.sanear = (p) => {
+  for (const k of ['traders', 'tasks', 'objectives', 'hideout', 'owned', 'story']) if (k in p && (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k]))) p[k] = {};
+  if ('appliedEvents' in p && !Array.isArray(p.appliedEvents)) p.appliedEvents = [];
+  if ('level' in p) p.level = Math.max(1, Math.min(79, Math.floor(Number(p.level)) || 1));
+  return p;
+};
+
+TT.settings = TT.completar({
   mode: 'regular',          // regular (PvP) | pve
   mapKey: 'customs',
   mapStyle: 'svg',          // svg (Abstracto) | 3d
@@ -100,10 +118,11 @@ TT.desde = () => Math.max((TT.progress && TT.progress.desde) || 0, TT.settings.m
 
 TT.progress = null;
 TT.loadProgress = () => {
-  TT.progress = Object.assign(
+  TT.progress = TT.sanear(Object.assign(
     { name: '', level: 1, faction: 'USEC', traders: {}, tasks: {}, objectives: {}, hideout: {}, owned: {}, appliedEvents: [] },
     TT.ls.get('tt-progress-' + TT.settings.mode, {})
-  );
+  ));
+  TT.alCargar = JSON.stringify(TT.progress); // para saber qué se marcó antes de que llegara el progreso del programa
 };
 TT.saveProgress = () => {
   TT.progress.updated = Date.now();

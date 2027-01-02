@@ -8,7 +8,7 @@ window.TT = window.TT || {};
 
 TT.questfix = (() => {
   const API = 'https://escapefromtarkov.fandom.com/api.php';
-  const CACHE_KEY = 'wiki-objectives';
+  const CACHE_KEY = 'wiki-objectives-3';
   const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
   const clean = (l) => l.replace(/<[^>]+>/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, '$1').replace(/\{\{[^}]*\}\}/g, '')
@@ -25,7 +25,9 @@ TT.questfix = (() => {
 
   function objectivesFrom(wikitext) {
     const sec = (wikitext.split(/==\s*Objectives\s*==/i)[1] || '').split(/\n==[^=]/)[0];
-    return sec.split('\n').filter((l) => /^\*[^*]/.test(l)).map(clean).filter(Boolean);
+    const main = sec.split('\n').filter((l) => /^\*[^*]/.test(l)).map(clean).filter(Boolean);
+    // Los opcionales van en renglones "** (Optional)": el juego también los muestra. Se guardan con "?" delante.
+    return main.length ? main.concat(sec.split('\n').map(clean).filter((l) => /^\(optional\)/i.test(l)).map((l) => '?' + l.replace(/^\(optional\)\s*/i, ''))) : main;
   }
 
   // Objetivos de la wiki para cada misión (por nombre en inglés), de 50 páginas por consulta.
@@ -44,7 +46,9 @@ TT.questfix = (() => {
         if (!p.revisions) continue;
         let title = p.title;
         while (back[title] && !batch.includes(title)) title = back[title];
-        const objs = objectivesFrom(p.revisions[0].slots.main['*']);
+        const texto = p.revisions[0].slots.main['*'];
+        if (/^\s*\{\{\s*historical/i.test(texto)) { (out['*retiradas'] = out['*retiradas'] || []).push(title); continue; }
+        const objs = objectivesFrom(texto);
         if (objs.length) out[title] = objs;
       }
     }
@@ -56,7 +60,10 @@ TT.questfix = (() => {
 
   function fixTask(t, wiki) {
     const objs = t.objectives;
-    if (!wiki || wiki.length >= objs.length) return false;
+    if (!wiki) return false;
+    const opcionales = wiki.filter((w) => w[0] === '?');
+    wiki = wiki.filter((w) => w[0] !== '?');
+    if (wiki.length >= objs.length) return false;
     // Emparejamiento uno a uno por parecido; lo que sobra se funde (si la wiki dice "any") o se oculta.
     const pairs = [];
     objs.forEach((o, i) => wiki.forEach((w, j) => pairs.push({ i, j, s: sim(o.descEn, w) })));
@@ -77,7 +84,10 @@ TT.questfix = (() => {
       if (i in byObj) { keep.push(o); return; }
       let best = -1, bs = 0;
       wiki.forEach((w, j) => { const s = sim(o.descEn, w); if (s > bs) { bs = s; best = j; } });
-      if (bs < 0.6 || !(best in byWiki) || !/\bany\b/i.test(wiki[best])) return; // no está en la wiki: se oculta
+      if (bs < 0.6 || !(best in byWiki) || !/\bany\b/i.test(wiki[best])) {
+        if (opcionales.some((w) => sim(o.descEn, w) >= 0.6)) keep.push(o); // la wiki lo trae como opcional: se queda
+        return; // no está en la wiki: se oculta
+      }
       const main = objs[byWiki[best]];
       main.zones = [...(main.zones || []), ...(o.zones || [])];
       main.locs = [...(main.locs || []), ...(o.locs || [])];
@@ -92,6 +102,8 @@ TT.questfix = (() => {
 
   function applyAll(D, wiki) {
     let n = 0;
+    const fuera = new Set(wiki['*retiradas'] || []);   // ya no están en el juego; si algo vigente las pide, se quedan
+    for (const t of Object.values(D.tasks)) if (!t.extra && fuera.has(t.nameEn) && !Object.values(D.tasks).some((x) => !fuera.has(x.nameEn) && x.prereqs.some((r) => r.task === t.id))) { delete D.tasks[t.id]; n++; }
     for (const t of Object.values(D.tasks)) if (!t.extra && fixTask(t, wiki[t.nameEn])) n++;
     return n;
   }

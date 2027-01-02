@@ -56,6 +56,8 @@ class LogWatcher(threading.Thread):
                 self._tick()
             except OSError as exc:
                 self.status = f"No pude leer los logs: {exc}"
+            except Exception as exc:   # algo inesperado en un registro no puede detener la lectura para siempre
+                self.status = f"No pude leer los logs: {exc!r}"
             time.sleep(2)
 
     def snapshot(self):
@@ -70,14 +72,19 @@ class LogWatcher(threading.Thread):
         if not folder or not os.path.isdir(folder):
             self.status = "No encontré la carpeta Logs de Tarkov. Elígela en Sincronizar."
             return
+        os.scandir(folder).close()   # no permission: say so (run() shows it), not "there are no logs"
         if not folders.last_session(folder):
             self.status = f"Todavía no hay registros en {folder}. Abre el juego una vez." if folders.is_game_logs(folder) else \
                 f"Aquí no hay registros de Tarkov: {folder}. Elige la carpeta Logs, dentro de la del juego."
             return
         sessions = sorted((e for e in os.scandir(folder) if e.is_dir() and e.name.startswith("log_")), key=lambda e: folders.session_key(e.name))
-        new_events, new_map, map_ts, files = [], None, None, 0
+        new_events, new_map, map_ts, files, raid = [], None, None, 0, False
         for s in sessions:
-            for f in sorted(os.scandir(s.path), key=lambda e: e.name):
+            try:
+                inside = sorted(os.scandir(s.path), key=lambda e: e.name)
+            except OSError:   # deleted meanwhile, or no permission: the other sessions go on
+                continue
+            for f in inside:
                 low = f.name.lower()
                 is_notif = "notifications" in low and low.endswith(".log")
                 is_app = "application" in low and low.endswith(".log")
@@ -86,17 +93,29 @@ class LogWatcher(threading.Thread):
                 files += 1
                 # os.stat y no f.stat(): en Windows el tamaño que da el listado de la carpeta no se
                 # actualiza mientras el juego tiene el archivo abierto (el mapa llegaba minutos tarde).
-                size = os.stat(f.path).st_size
+                try:
+                    size = os.stat(f.path).st_size
+                except OSError:   # the rest of this session waits for the next look (its game mode is in the first file)
+                    break
                 off = self._offsets.get(f.path, 0)
                 if size == off:
                     continue
                 if size < off:
                     off = 0
-                with open(f.path, "rb") as fh:
-                    fh.seek(off)
-                    chunk = fh.read(size - off)
+                try:
+                    with open(f.path, "rb") as fh:
+                        fh.seek(off)
+                        chunk = fh.read(size - off)
+                except OSError:
+                    break
                 # Solo hasta el último salto de línea (un bloque podría estar a medio escribir).
                 cut = chunk.rfind(b"\n")
+                if is_notif and cut >= 0:
+                    open_ = chunk.rfind(b"\n{", 0, cut)
+                    if open_ >= 0 and chunk.find(b"\n}", open_, cut) < 0:
+                        cut = chunk.rfind(b"\n", 0, open_)
+                    elif b"Got notification" in chunk[chunk.rfind(b"\n", 0, cut) + 1: cut]:
+                        cut = chunk.rfind(b"\n", 0, cut)
                 if cut < 0:
                     continue
                 self._offsets[f.path] = off + cut + 1
@@ -109,6 +128,7 @@ class LogWatcher(threading.Thread):
                         bisect.insort(self._modes, (m.group(1), mode))
                     for m in MAP_RE.finditer(text):
                         new_map = m.group(2) or PRESETS.get(m.group(1), m.group(1))
+                        raid = raid or bool(m.group(1))   # la carga del mapa: empieza una partida, aunque sea en el mismo mapa
                         start = text.rfind("\n", 0, m.start()) + 1
                         map_ts = text[start:start + 19]
         with self._lock:
@@ -118,9 +138,9 @@ class LogWatcher(threading.Thread):
                 self.events.append(e)
             if new_map:
                 self.map_time = _ms(map_ts)
-            if new_map and new_map != self.map:
+            if new_map and (raid or new_map != self.map):
                 self.map = new_map
-                bus.publish("map", {"nameId": new_map})
+                bus.publish("map", {"nameId": new_map, "time": self.map_time})
             mode = self._modes[-1][1] if self._modes else None
             if mode != self.game_mode:
                 self.game_mode = mode
@@ -146,8 +166,10 @@ class LogWatcher(threading.Thread):
             if end == -1:
                 continue
             try:
-                msg = json.loads(text[start + 1: end + 2]).get("message", {})
+                msg = json.loads(text[start + 1: end + 2]).get("message")
             except ValueError:
+                continue
+            if not isinstance(msg, dict):
                 continue
             kind = msg.get("type")
             if kind not in (10, 11, 12):

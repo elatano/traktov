@@ -205,7 +205,7 @@ TT.goals = (() => {
       const t = task(stack.pop());
       if (!t) continue;
       for (const r of t.prereqs) {
-        if (r.anyOf || !r.status.includes('complete') || out.has(r.task)) continue;
+        if (r.anyOf || !r.status.includes('complete') || out.has(r.task) || (r.status.length > 1 && L().prereqMet(r))) continue;
         out.add(r.task);
         stack.push(r.task);
       }

@@ -61,18 +61,39 @@ window.TT = window.TT || {};
   const mapName = (id) => (TT.D.maps[id] ? TT.D.maps[id].name : '');
 
   // ---------- Carga ----------
+  // Lo que se le agrega y corrige a los datos recién leídos.
+  function preparar() {
+    TT.extraquests.apply(TT.D, TT.settings.mode);
+    TT.aldia.apply(TT.D);
+    if (TT.progress && TT.aldia.relevar(TT.D, TT.progress)) { if (TT.onProgressSaved) TT.saveProgress(); else TT.ls.set('tt-progress-' + TT.settings.mode, TT.progress); } // sin fecha nueva: si no, le ganaba a la copia del programa
+    TT.lealtad.apply(TT.D);
+    // Objetivos desactualizados en tarkov.dev, corregidos con la wiki (lo guardado se aplica al instante).
+    const D = TT.D;
+    TT.questfix.run(D, () => { if (TT.D !== D) return; TT.remote.publishData(TT.D); renderAll(); });
+  }
+  const infoDatos = () => { $('#s-data-info').textContent = TX`Datos de tarkov.dev (${({ regular: 'PvP', pve: 'PvE', 'pvp-season': TX('PvP Temporada') })[TT.settings.mode] || TT.settings.mode}) descargados el ${new Date(TT.D.time).toLocaleString(TX.local)} · ${Object.keys(TT.D.tasks).length} misiones.`; };
+  // Los datos guardados tenían más de 12 horas: se bajan los nuevos sin tapar la página.
+  async function renovarDatos(D) {
+    await new Promise((r) => setTimeout(r, 1500));
+    if (TT.D !== D) return;
+    let nuevo;
+    try { nuevo = await TT.data.renovar(TT.settings.mode); } catch (e) { if (TT.D === D) toast(TX('tarkov.dev no responde: usando los últimos datos guardados.')); return; }
+    if (TT.D !== D) return; // cambió el modo mientras tanto
+    TT.D = nuevo;
+    preparar();
+    TT.remote.publishData(TT.D);
+    infoDatos();
+    renderAll();
+    if (currentView === 'map') refreshMapMarkers();
+  }
+
   async function loadData(force) {
     const overlay = $('#loading');
     overlay.classList.remove('done');
     try {
       TT.D = await TT.data.load({ mode: TT.settings.mode, force, onStatus: (s) => ($('#loading-text').textContent = s) });
-      TT.extraquests.apply(TT.D, TT.settings.mode);
-      TT.aldia.apply(TT.D);
-      if (TT.progress && TT.aldia.relevar(TT.D, TT.progress)) TT.saveProgress();
-      TT.lealtad.apply(TT.D);
-      // Objetivos desactualizados en tarkov.dev, corregidos con la wiki (lo guardado se aplica al instante).
-      const D = TT.D;
-      TT.questfix.run(D, () => { if (TT.D !== D) return; TT.remote.publishData(TT.D); renderAll(); });
+      preparar();
+      if (TT.D.viejo) renovarDatos(TT.D);
       if (TT.D.stale) toast(TX('tarkov.dev no responde: usando los últimos datos guardados.'));
     } catch (e) {
       $('#loading-text').innerHTML = TX`No pude descargar los datos de tarkov.dev.<br><span class="muted">${esc(e.message)}</span><br><br><button class="btn primary" data-recargar>Reintentar</button>`;
@@ -82,7 +103,7 @@ window.TT = window.TT || {};
     overlay.classList.add('done');
     mapRenderedKey = null;
     TT.remote.publishData(TT.D);
-    $('#s-data-info').textContent = TX`Datos de tarkov.dev (${({ regular: 'PvP', pve: 'PvE', 'pvp-season': TX('PvP Temporada') })[TT.settings.mode] || TT.settings.mode}) descargados el ${new Date(TT.D.time).toLocaleString(TX.local)} · ${Object.keys(TT.D.tasks).length} misiones.`;
+    infoDatos();
   }
 
   function renderAll() {
@@ -106,13 +127,23 @@ window.TT = window.TT || {};
   }
 
   // ---------- Misiones ----------
+  const objTouchesMap = (o, ids) =>
+    (o.maps || []).some((m) => ids.includes(m)) ||
+    (o.zones || []).some((z) => ids.includes(z.map)) ||
+    (o.locs || []).some((l) => ids.includes(l.map)) ||
+    userPoints(o.id).some((u) => ids.includes(u.map));
   function taskTouchesMap(task, ids) {
     if (task.map && ids.includes(task.map)) return true;
-    return task.objectives.some((o) =>
-      (o.maps || []).some((m) => ids.includes(m)) ||
-      (o.zones || []).some((z) => ids.includes(z.map)) ||
-      (o.locs || []).some((l) => ids.includes(l.map)) ||
-      userPoints(o.id).some((u) => ids.includes(u.map)));
+    return task.objectives.some((o) => objTouchesMap(o, ids));
+  }
+  // Misión de varios mapas: cuando todo lo de este ya está hecho, lo que falta es en otro y deja de salir aquí.
+  function leftOnMap(task, ids) {
+    if (!taskTouchesMap(task, ids)) return false;
+    const here = task.objectives.filter((o) => objTouchesMap(o, ids));
+    // Un opcional sin hacer no la retiene, salvo que en este mapa solo haya opcionales.
+    const serios = here.filter((o) => !o.optional);
+    if (!here.length || (serios.length ? serios : here).some((o) => !L.objectiveDone(o.id))) return true;
+    return !task.objectives.some((o) => !o.optional && !L.objectiveDone(o.id) && (o.maps || []).concat((o.zones || []).map((z) => z.map), (o.locs || []).map((l) => l.map)).length);
   }
 
   // Puntos que el jugador marcó a mano en el mapa para un objetivo (se guardan con el progreso).
@@ -418,9 +449,9 @@ window.TT = window.TT || {};
   async function renderStory(force) {
     $('#quest-count').textContent = '';
     if (!storyChapters || force) {
+      $('#quest-list').innerHTML = TX('<div class="empty">Cargando la Historia desde la wiki…</div>');
       if (storyLoading) return;
       storyLoading = true;
-      $('#quest-list').innerHTML = TX('<div class="empty">Cargando la Historia desde la wiki…</div>');
       try {
         storyChapters = await TT.story.load({ force, onStatus: (m) => { if (TT.settings.questKind === 'story') $('#quest-list').innerHTML = `<div class="empty">${esc(m)}</div>`; } });
       } catch (e) {
@@ -716,6 +747,7 @@ window.TT = window.TT || {};
       const card = e.target.closest('[data-task]');
       if (!card) return;
       const taskId = card.dataset.task;
+      if (!TT.D.tasks[taskId]) return; // de antes de cambiar de modo
       if (e.target.closest('[data-expand]') && !e.target.closest('button, a, input')) {
         if (expandedRows.has(taskId)) expandedRows.delete(taskId); else expandedRows.add(taskId);
         return refreshQuestCard(taskId);
@@ -732,7 +764,8 @@ window.TT = window.TT || {};
       const act = e.target.closest('[data-act]');
       if (act) {
         const cascaded = L.setTaskStatus(taskId, act.dataset.act || null);
-        if (cascaded) toast(TX`También marqué ${cascaded} misiones previas como completadas.`);
+        if (cascaded > 0) toast(TX`También marqué ${cascaded} misiones previas como completadas.`);
+        if (cascaded < 0) toast(TX`También deshice ${-cascaded} misiones previas que se habían marcado con ella.`);
         afterProgressChange();
         refreshQuestCard(taskId);
       }
@@ -1003,11 +1036,11 @@ window.TT = window.TT || {};
     { id: 'loot', title: TX('Botín'), keys: ['key'] },
     { id: 'containers', title: TX('Contenedores'), keys: [] },
     { id: 'mechanics', title: TX('Llaves y mecanismos'), keys: ['keyspawn', 'lock', 'switch'] },
-    { id: 'other', title: TX('Peligros y otros'), keys: ['cerrada', 'minefield', 'stationary', 'btr'] },
+    { id: 'other', title: TX('Peligros y otros'), keys: ['cerrada', 'minefield', 'fuego', 'stationary', 'btr'] },
     { id: 'pvp', title: TX('Zonas de PvP'), keys: ['pvp'] },
     { id: 'map', title: TX('Mapa'), keys: ['labels'] },
   ];
-  const LAYER_DEFAULTS = { q_visit: true, q_mark: true, q_plant: true, q_item: true, q_kill: true, q_other: true, expmc: true, exshared: true, extransit: true, labels: true, pvp: true, story: true, keyspawn: true, cerrada: true };
+  const LAYER_DEFAULTS = { q_visit: true, q_mark: true, q_plant: true, q_item: true, q_kill: true, q_other: true, expmc: true, exshared: true, extransit: true, labels: true, pvp: true, story: true, keyspawn: true, cerrada: true, minefield: true };
   const GROUP_COLLAPSED_DEFAULT = { containers: true, mechanics: true, other: true, spawns: true, pvp: true };
   const layerOn = (k) => (k in TT.settings.mapLayers ? !!TT.settings.mapLayers[k] : k.startsWith('h:') || k.startsWith('st:') ? true : !!LAYER_DEFAULTS[k]);
   // Botón PMC / Scav: prende de una vez las salidas que sirven para cada uno. Si el jugador las combinó a mano en la leyenda, no se marca ninguno.
@@ -1114,7 +1147,7 @@ window.TT = window.TT || {};
       const working = L.isWorkingTask(t, onlyActive);
       const peek = t.id === mapPeek;
       if (!working && !peek) continue;
-      if (!taskTouchesMap(t, ids)) continue;
+      if (!(peek || s.mapShowDone ? taskTouchesMap : leftOnMap)(t, ids)) continue;
       if (!peek && s.mapTrader && s.mapTrader !== 'all' && t.trader !== s.mapTrader) continue;
       const showDone = s.mapShowDone || peek;
       const tr = traderOf(t);
@@ -1157,6 +1190,7 @@ window.TT = window.TT || {};
       }
       for (const mk of mergeTaskMarks(taskMarks)) {
         // Varios objetivos en un solo ícono: su nombre para la lista del panel Ruta.
+        if (mk.objectiveIds) for (const g of mk.group) { const o = t.objectives.find((x) => x.id === g.objectiveId); g.que = o ? objDesc(o) : ''; }
         if (mk.objectiveIds) mk.ruta = [t.name, t.objectives.filter((o) => mk.objectiveIds.includes(o.id) && !L.objectiveDone(o.id)).map(objDesc).join(' · ')];
         byKind[mk.kind].push(mk);
       }
@@ -1217,7 +1251,7 @@ window.TT = window.TT || {};
       }
       for (const sw of m.switches || []) byKind.switch.push({ kind: 'switch', p: sw.pos, tooltip: esc((!TX.en && TT.palancas.es[sw.name]) || sw.name) });
       for (const hz of m.hazards || []) {
-        const k = hz.type === 'sniper' ? 'sniper' : 'minefield';
+        const k = hz.type === 'sniper' ? 'sniper' : hz.type === 'minefield' ? 'minefield' : 'fuego';
         byKind[k].push({ kind: k, p: hz.pos, outline: hz.outline, tooltip: k === 'sniper' ? TX('Zona de francotirador scav') : TX`Peligro: ${esc(hz.type === 'minefield' ? TX('campo minado') : hz.name)}` });
       }
       for (const p of m.cerradas || []) byKind.cerrada.push({ kind: 'cerrada', p, tooltip: TX('<b>Zona cerrada por la UNTAR</b><br>Si te metes, los soldados pasan a ser hostiles y puede caer mortero.') });
@@ -1480,6 +1514,7 @@ window.TT = window.TT || {};
     TT.story.load({}).then((chs) => { storyChapters = chs; }).catch(() => {}).finally(() => {
       storyLoading = false;
       if (currentView === 'map' && storyChapters) refreshMapMarkers();
+      if (TT.settings.questKind === 'story') renderStory(); // se abrió Historia mientras el mapa la estaba cargando
     });
   }
 
@@ -1620,7 +1655,8 @@ window.TT = window.TT || {};
       glyph: prev ? prev.glyph : 'target',
       conts: prev ? prev.conts || [] : [],
       useConts: prev ? !!(prev.conts && prev.conts.length) : true,
-      wiki: prev ? { types: prev.conts || [], other: prev.other || [] } : null,
+      // Sin contenedores guardados y sin saber cuáles decía la wiki: se vuelve a preguntar al abrir.
+      wiki: prev && (prev.wikiConts || (prev.conts || []).length) ? { types: prev.wikiConts || prev.conts, other: prev.other || [] } : null,
     };
     const all = Object.entries(cat).map(([id, c]) => ({ id, name: c[0], short: c[1], wiki: c[2], loose: stats.get(lootIdx.get(id)) || null }));
     body.innerHTML = TX`<h3>🎯 ${editId ? TX('Cambiar símbolo y color') : TX('Buscar un ítem')}</h3>
@@ -1633,7 +1669,9 @@ window.TT = window.TT || {};
     const curMap = () => Object.values(TT.D.maps).find((x) => x.normalizedName === TT.settings.mapKey);
     const here = (x) => { const m = curMap(); return m && x.loose ? x.loose.maps[m.name] || 0 : 0; };
     const mapsTxt = (x) => (x.loose ? Object.entries(x.loose.maps).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n} (${c})`).join(', ') : '');
+    const caja = $('#hd-sel');
     const drawSel = () => {
+      if (!caja.isConnected) return; // la ventana ya muestra otra cosa
       const x = st.id && all.find((a) => a.id === st.id);
       let wikiHtml = '';
       if (x) {
@@ -1671,7 +1709,7 @@ window.TT = window.TT || {};
         if (st.id !== x.id) return;
         st.wiki = { types: [], other: [], error: true };
       }
-      st.useConts = true;
+      if (!editId) st.useConts = true;
       drawSel();
     };
     body.onclick = (e) => {
@@ -1688,7 +1726,7 @@ window.TT = window.TT || {};
       if (e.target.closest('#hd-ok') && st.id && st.wiki) {
         const list = huntList();
         const conts = st.useConts ? st.wiki.types : [];
-        const entry = { id: st.id, color: st.color, glyph: st.glyph, conts, other: (st.wiki.other || []).slice(0, 6) };
+        const entry = { id: st.id, color: st.color, glyph: st.glyph, conts, wikiConts: st.wiki.error ? undefined : st.wiki.types, other: (st.wiki.other || []).slice(0, 6) };
         const cur = list.find((h) => h.id === st.id);
         if (cur) Object.assign(cur, entry); else list.push(entry);
         TT.settings.mapLayers['h:' + st.id] = true;
@@ -1706,6 +1744,7 @@ window.TT = window.TT || {};
     }
     drawSel();
     $('#modal').classList.remove('hidden');
+    if (editId && !st.wiki) loadWiki(all.find((a) => a.id === editId) || { id: editId });
     if (!editId) $('#hd-q').focus();
   }
 
@@ -1819,13 +1858,16 @@ window.TT = window.TT || {};
     const body = $('#modal-body');
     body.innerHTML = TX`<h3>${esc(task.name)}</h3><p class="muted">Buscando imágenes en la wiki…</p>`;
     $('#modal').classList.remove('hidden');
+    const espera = body.firstElementChild; // si al llegar ya no está, la ventana muestra otra cosa
     try {
       const r = await TT.wiki.images(task);
+      if (!espera.isConnected) return;
       body.innerHTML = TX`<h3>${esc(task.name)}</h3>
         <p class="muted small">Imágenes de la <a href="${esc(r.url)}" target="_blank" rel="noopener">wiki de Escape from Tarkov</a> (CC BY-SA). Haz clic en una para ampliarla.</p>
         ${r.images.length ? `<div class="ref-grid">${r.images.map((im) => `<figure><div class="img-load"><img src="${esc(im.src)}" alt="" referrerpolicy="no-referrer"></div>${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
           : TX('<p>La wiki no tiene imágenes para esta misión.</p>')}`;
     } catch (e) {
+      if (!espera.isConnected) return;
       body.innerHTML = TX`<h3>${esc(task.name)}</h3><p>No pude cargar la wiki: ${esc(e.message)}</p><a class="btn" href="${esc(task.wiki)}" target="_blank" rel="noopener">Abrir la wiki</a>`;
     }
   }
@@ -2014,7 +2056,7 @@ window.TT = window.TT || {};
     const onlyActive = effectiveOnlyActive();
     let n = 0;
     for (const t of Object.values(TT.D.tasks)) {
-      if (!L.isWorkingTask(t, onlyActive) || !taskTouchesMap(t, ids)) continue;
+      if (!L.isWorkingTask(t, onlyActive) || !leftOnMap(t, ids)) continue;
       n += t.objectives.filter((o) => !L.objectiveDone(o.id)).length ? 1 : 0;
     }
     return n;
@@ -2128,7 +2170,7 @@ window.TT = window.TT || {};
       if (TT.mapview.can3d && TT.mapview.can3d(cfg)) styles.push(['3d', '3D']);
       else if (TT.mapas3d.falta(cfg.key)) styles.push(['falta3d', '3D']);
       $('#m-styles').innerHTML = styles.length > 1
-        ? styles.map(([k, t]) => `<button data-style="${k}" class="${info.style === k ? 'active' : ''}"${k === 'falta3d' ? TX(' title="Falta bajar los mapas 3D"') : k === '3d' ? TX(' title="Vista 3D. Arrastrar: mover · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"') : ''}>${t}</button>`).join('')
+        ? styles.map(([k, t]) => `<button data-style="${k}" class="${info.style === k ? 'active' : ''}"${k === 'falta3d' ? TX(' title="Falta bajar los mapas 3D"') : k === '3d' ? TX(' title="Vista 3D. Arrastrar o W A S D: mover · Shift: más rápido · Clic derecho: girar · Rueda: acercar · E / Q: subir o bajar de piso"') : ''}>${t}</button>`).join('')
         : `<button class="active" disabled>${info.style === '3d' ? '3D' : TX('Abstracto')}</button>`;
       refreshMapMarkers();
       drawPlayer();
@@ -2279,8 +2321,14 @@ window.TT = window.TT || {};
   function routeExits(cfg) {
     const m = Object.values(TT.D.maps).find((x) => x.normalizedName === cfg.key);
     if (!m) return [];
-    return [...m.extracts.map((e) => ({ tipo: e.faction === 'pmc' || e.faction === 'scav' ? e.faction : 'shared', nombre: e.name, p: e.pos })),
-      ...m.transits.map((t) => ({ tipo: 'transit', nombre: t.name, p: t.pos }))].filter((s) => s.p);
+    const palancas = TT.palancas.exits[cfg.key] || {}, vista = { pmc: 'expmc', scav: 'exscav', shared: 'exshared', transit: 'extransit' };
+    const suyas = TT.palancas.pide[cfg.key.replace(/-21$|-dark$|^night-/, '')] || {};
+    const pide = (e) => [e.nota || suyas[e.faction === 'scav' ? '' : e.nameEn], palancas[e.key] && palancas[e.key].end].filter(Boolean).join('. ');
+    // id: dos salidas pueden llamarse igual (la de PMC y la de Scav de Outskirts están en lugares distintos).
+    const usados = new Set(), L = [...m.extracts.map((e) => ({ tipo: e.faction === 'pmc' || e.faction === 'scav' ? e.faction : 'shared', nombre: e.name, p: e.pos, pide: pide(e), especial: !!(e.nota || suyas[e.faction === 'scav' ? '' : e.nameEn]), pasos: palancas[e.key] && palancas[e.key].steps })),
+      ...m.transits.map((t) => ({ tipo: 'transit', nombre: t.name, p: t.pos, pide: '' }))].filter((s) => s.p);
+    for (const s of L) { s.id = usados.has(s.nombre) ? s.nombre + '|' + s.tipo : s.nombre; usados.add(s.id); s.seVe = layerOn(vista[s.tipo]); }
+    return L;
   }
 
   let avisoSinScav = '';
@@ -2303,7 +2351,7 @@ window.TT = window.TT || {};
     // Para el modo seguimiento: todo lo visible menos spawns y contenedores (serían demasiados).
     refreshMapMarkers.near = markers.filter((m) => !m.kind.startsWith('spawn') && !m.kind.startsWith('c:'));
     TT.mapview.setLabels(layerOn('labels'));
-    TT.mapview.setZonas(layerOn('pvp') ? TT.pvp.activas(cfg.key) : []);
+    TT.mapview.setZonas([...(layerOn('pvp') ? TT.pvp.activas(cfg.key) : []), ...(layerOn('minefield') ? TT.minas(cfg).map((m) => ({ o: m.o, nivel: 2 })) : [])]);
     renderLegend(byKind, containerKeys, missingNpcs);
     renderPack(cfg, packTasks);
     refreshMapMarkers.side = packTasks;
@@ -2332,7 +2380,7 @@ window.TT = window.TT || {};
     const onlyActive = effectiveOnlyActive();
     const counts = {};
     for (const t of Object.values(TT.D.tasks)) {
-      if (L.isWorkingTask(t, onlyActive) && taskTouchesMap(t, ids)) counts[t.trader] = (counts[t.trader] || 0) + 1;
+      if (L.isWorkingTask(t, onlyActive) && (TT.settings.mapShowDone ? taskTouchesMap : leftOnMap)(t, ids)) counts[t.trader] = (counts[t.trader] || 0) + 1;
     }
     const cur = TT.settings.mapTrader || 'all';
     const traders = Object.values(TT.D.traders).filter((t) => counts[t.id] || t.id === cur).sort((a, b) => a.order - b.order);
@@ -2411,14 +2459,23 @@ window.TT = window.TT || {};
       const word = Math.abs(ang) <= 30 ? TX('adelante') : Math.abs(ang) >= 150 ? TX('atrás') : ang > 0 ? TX('a tu derecha') : TX('a tu izquierda');
       return TX`${word} (las ${hour})`;
     };
-    const clean = (t) => String(t || '').replace(/<br>/g, ' · ').replace(/<[^>]+>/g, '');
+    const clean = (t) => { const d = document.createElement('div'); d.innerHTML = String(t || '').replace(/<br>/g, ' · '); return d.textContent; };
     // Las marcas agrupadas de misión no traen tooltip: se usa la misión y su objetivo (campo ruta).
     const label = (m) => clean(m.tooltip || (m.ruta && m.ruta.filter(Boolean).join(': ')) || (m.group && m.group.map((g) => g.tooltip).find(Boolean)));
-    const list = (refreshMapMarkers.near || []).map((m) => ({ m, d: Math.hypot(m.p[0] - shot.pos[0], m.p[2] - shot.pos[2]) }))
+    // Un ícono que agrupa varios lugares: cuenta el más cercano que no se haya descartado en el panel Ruta.
+    const lejos = (p) => Math.hypot(p[0] - shot.pos[0], p[2] - shot.pos[2]);
+    const list = (refreshMapMarkers.near || []).map((m) => {
+      const P = (m.group || []).map((g) => g.p).filter((p) => !TT.ruta.vacio(p)), p = P.length ? P.reduce((a, b) => (lejos(b) < lejos(a) ? b : a)) : m.p;
+      return { m, p, d: lejos(p) };
+    })
       .sort((a, b) => a.d - b.d);
     // Zona: el nombre de lugar más cercano del mapa (Water Treatment, Dorms…).
     let zone = '', zd = Infinity;
+    const piso = TT.mapview.floorFor(shot.pos);
     for (const lb of cfg.labels || []) {
+      // En un mapa de varias plantas, el nombre de otra planta no es donde estás.
+      const pisos = TT.planos.pisosDeNombre(lb, TT.mapview.floorFor), y = shot.pos[1];
+      if (pisos && !pisos.has(piso) && (y < lb.bottom - 2 || y > lb.top + 2)) continue;
       const d = Math.hypot(lb.position[0] - shot.pos[0], lb.position[1] - shot.pos[2]);
       if (d < zd) { zd = d; zone = lb.text; }
     }
@@ -2427,11 +2484,11 @@ window.TT = window.TT || {};
     if (track) {
       const close = list.filter((x) => x.d <= R * 1.3).slice(0, 5);
       box.innerHTML = head + (close.length
-        ? `<div class="near-list">${close.map(({ m, d }) => `<div class="near-row">${TT.icons.chip(m.kind)}<span class="nr-t">${esc(label(m).slice(0, 60))}</span><b>${Math.round(d)} m</b><span class="muted">${side(m.p[0] - shot.pos[0], m.p[2] - shot.pos[2])}</span></div>`).join('')}</div>`
+        ? `<div class="near-list">${close.map(({ m, p, d }) => `<div class="near-row">${TT.icons.chip(m.kind)}<span class="nr-t">${esc(label(m).slice(0, 60))}</span><b>${Math.round(d)} m</b><span class="muted">${side(p[0] - shot.pos[0], p[2] - shot.pos[2])}</span></div>`).join('')}</div>`
         : TX('<div class="muted">Nada de interés cerca.</div>'));
     } else {
       const poi = list.find((x) => x.m.kind.startsWith('q_'));
-      box.innerHTML = head + (poi ? TX`<br>➜ Más cercano: ${esc(label(poi.m).slice(0, 80))} · <b>${Math.round(poi.d)} m</b> ${side(poi.m.p[0] - shot.pos[0], poi.m.p[2] - shot.pos[2])}` : '');
+      box.innerHTML = head + (poi ? TX`<br>➜ Más cercano: ${esc(label(poi.m).slice(0, 80))} · <b>${Math.round(poi.d)} m</b> ${side(poi.p[0] - shot.pos[0], poi.p[2] - shot.pos[2])}` : '');
     }
   }
 
@@ -2470,6 +2527,7 @@ window.TT = window.TT || {};
       mapPeek = null;
       TT.settings.mapKey = e.target.value;
       TT.saveSettings();
+      if (TT.settings.mapStyle === '3d') e.target.blur(); // si no, W A S D cambiarían de mapa
       renderMap();
     });
     // Al girar el celular (o cambiar mucho el tamaño), reajustar el mapa a la pantalla nueva.
@@ -2497,6 +2555,7 @@ window.TT = window.TT || {};
     document.addEventListener('tt-floor', () => renderFloorButtons(renderMap.floors || []));
     document.addEventListener('tt-mapa-modo', () => renderFloorButtons(renderMap.floors || []));
     // Falló o falta el mapa 3D: se vuelve a abrir con el plano abstracto.
+    document.addEventListener('tt-lugar-vacio', () => { if (currentView === 'map') drawPlayer(); });
     document.addEventListener('tt-mapa-cambio', () => { mapRenderedKey = null; if (currentView === 'map') renderMap(); });
     $('#m-vista3d').addEventListener('click', (e) => {
       const b = e.target.closest('[data-v3]');
@@ -2595,6 +2654,12 @@ window.TT = window.TT || {};
       TT.settings.mapOnlyFloor = e.target.checked;
       TT.saveSettings();
       renderFloorButtons(renderMap.floors || []);
+    });
+    // Se terminó de marcar en el mapa (clic, Esc u otra marca en su lugar): el botón vuelve a su texto.
+    document.addEventListener('tt-marca-fin', () => {
+      const b = $('#m-legend [data-pvp-mas].active');
+      if (b) { b.textContent = TX('＋ Agregar zona…'); b.classList.remove('active'); }
+      $('#m-pick-note').classList.add('hidden');
     });
     $('#m-legend').addEventListener('input', (e) => {
       if (!e.target.matches('[data-nombres-talla]')) return;
@@ -2953,8 +3018,8 @@ window.TT = window.TT || {};
     const { need, fir } = itemTotals(n);
     const have = TT.progress.owned[n.id] || 0;
     const parts = [];
-    if (TT.settings.itemFilters.source !== 'hideout' && n.quest + n.questFir) parts.push(TX`Misiones: ${n.quest + n.questFir}${n.questFir ? ` (${n.questFir} FIR)` : ''}`);
-    if (TT.settings.itemFilters.source !== 'quest' && n.hideout + n.hideoutFir) parts.push(`Hideout: ${n.hideout + n.hideoutFir}${n.hideoutFir ? ` (${n.hideoutFir} FIR)` : ''}`);
+    if (TT.settings.itemFilters.source !== 'hideout' && n.quest + n.questFir) parts.push(TX`Misiones: ${(n.quest + n.questFir).toLocaleString(TX.local)}${n.questFir ? ` (${n.questFir.toLocaleString(TX.local)} FIR)` : ''}`);
+    if (TT.settings.itemFilters.source !== 'quest' && n.hideout + n.hideoutFir) parts.push(`Hideout: ${(n.hideout + n.hideoutFir).toLocaleString(TX.local)}${n.hideoutFir ? ` (${n.hideoutFir} FIR)` : ''}`);
     return `<div class="it ${have >= need ? 'complete' : ''}" data-item="${n.id}">
       <img src="${esc(itemIcon(n.id))}" alt="" loading="lazy">
       <div class="it-body"><div class="it-name" title="${esc(itemName(n.id))}">${esc(itemName(n.id))}${fir ? '<span class="tag fir">FIR</span>' : ''}</div>
@@ -2993,7 +3058,7 @@ window.TT = window.TT || {};
     $('#i-search').addEventListener('input', onFilter);
     const setOwned = (card, value) => {
       const id = card.dataset.item;
-      TT.progress.owned[id] = Math.max(0, value | 0);
+      TT.progress.owned[id] = Math.max(0, Math.min(1e12, Math.trunc(value) || 0));
       TT.saveProgress();
       const n = L.neededItems().find((x) => x.id === id);
       if (n) {
@@ -3033,7 +3098,7 @@ window.TT = window.TT || {};
   const enTemporada = () => TT.settings.mode === 'pvp-season';
   const modoNombre = () => (enTemporada() ? TX('PvP Temporada') : TT.settings.mode === 'pve' ? 'PvE' : 'PvP');
   const claveCopia = () => 'tt-respaldo-' + TT.settings.mode;
-  const conAvance = (p) => !!p && (p.level > 1 || ['tasks', 'objectives', 'traders', 'hideout', 'owned', 'story'].some((k) => Object.keys(p[k] || {}).length));
+  const conAvance = (p) => !!p && (p.level > 1 || ['tasks', 'objectives', 'traders', 'hideout', 'owned', 'story'].some((k) => Object.keys(p[k] || {}).some((id) => k !== 'tasks' || !(TT.D.tasks[id] || {}).prestigio)));
 
   function renderCero() {
     const copia = TT.ls.get(claveCopia(), null);
@@ -3064,14 +3129,20 @@ window.TT = window.TT || {};
 
   async function empezarDeCero() {
     if (!confirm(TX`¿Reiniciar tu perfil ${modoNombre()}? Se guarda una copia y puedes recuperarla en Mi PMC.`)) return;
-    const viejo = TT.progress;
-    if (conAvance(viejo)) {
+    const viejo = TT.progress, modo = TT.settings.mode;
+    // Con solo el nivel puesto no se pisa una copia anterior: ahí puede estar el perfil completo.
+    if (conAvance(viejo) && (conAvance(Object.assign({}, viejo, { level: 1 })) || !TT.ls.get(claveCopia(), null))) {
       TT.ls.set(claveCopia(), { fecha: Date.now(), progress: viejo });
-      await guardarEnPrograma(TT.settings.mode + '-antes', viejo); // copia también en la carpeta del programa
+      await guardarEnPrograma(modo + '-antes', viejo); // copia también en la carpeta del programa
     }
+    if (TT.settings.mode !== modo) return;
     const nuevo = { name: viejo.name || '', level: 1, faction: viejo.faction, traders: {}, tasks: {}, objectives: {}, hideout: {}, owned: {}, story: {}, appliedEvents: [], points: viejo.points || {}, logsByMode: true };
     if (enTemporada()) nuevo.temporada = TT.temporada.n;
-    else nuevo.desde = Math.floor(Date.now() / 1000);
+    else {
+      nuevo.desde = Math.floor(Date.now() / 1000);
+      // Los prestigios ya logrados no se pierden al reiniciar el perfil del juego.
+      for (const t of Object.values(TT.D.tasks)) if (t.prestigio && viejo.tasks[t.id] === 'completed') nuevo.tasks[t.id] = 'completed';
+    }
     await ponerPerfil(nuevo);
     toast(TX`Listo: tu perfil ${modoNombre()} empieza de cero. Pon tu nivel en Mi PMC.`);
   }
@@ -3090,10 +3161,11 @@ window.TT = window.TT || {};
   // auto: captura hecha con la tecla del juego. Puede ser de cualquier menú: solo se cambia de pestaña si trae algo nuevo.
   async function runScan(blobs, auto) {
     if (!blobs.length) return;
-    const status = $('#scan-status');
+    const status = $('#scan-status'), modo = TT.settings.mode;
     try {
       for (let i = 0; i < blobs.length; i++) {
         const found = await TT.scanner.scan([blobs[i]], (m) => (status.textContent = blobs.length > 1 ? TX`Imagen ${i + 1} de ${blobs.length}: ${m}` : m));
+        if (TT.settings.mode !== modo) { status.textContent = ''; return; } // cambió el perfil mientras se leía
         if (auto && currentView !== 'pmc') {
           const nuevas = found.filter((f) => !['active', 'completed'].includes(L.taskStatus(TT.D.tasks[f.id])));
           if (!nuevas.length) {
@@ -3150,7 +3222,7 @@ window.TT = window.TT || {};
     $('#pmc-volver').addEventListener('click', recuperarPerfil);
     $('#aviso-temporada-ok').addEventListener('click', () => { TT.progress.temporada = TT.temporada.n; TT.saveProgress(); renderCero(); });
     $('#pmc-name').addEventListener('change', (e) => { TT.progress.name = e.target.value.trim(); TT.saveProgress(); });
-    $('#pmc-level').addEventListener('change', (e) => { $('#p-level').value = e.target.value; $('#p-level').dispatchEvent(new Event('change')); });
+    $('#pmc-level').addEventListener('change', (e) => { $('#p-level').value = e.target.value; $('#p-level').dispatchEvent(new Event('change')); e.target.value = TT.progress.level; });
     $('#pmc-faction').addEventListener('change', (e) => { $('#p-faction').value = e.target.value; $('#p-faction').dispatchEvent(new Event('change')); });
     $('#pmc-traders').addEventListener('change', (e) => {
       const id = e.target.dataset.traderLl;
@@ -3215,6 +3287,7 @@ window.TT = window.TT || {};
       afterProgressChange();
     } else if (ev.type === 'map' || ev.type === 'map-initial') {
       const cfg = shotMapConfig();
+      if (ev.type === 'map') TT.ruta.partida();
       if (cfg && ev.type === 'map' && TT.settings.autoMapFromLogs) {
         TT.settings.mapKey = cfg.key;
         TT.saveSettings();
@@ -3261,15 +3334,15 @@ window.TT = window.TT || {};
       if (!file) return;
       try {
         const json = JSON.parse(await file.text());
-        if (!json.progress || !json.progress.tasks) throw new Error(TX('El archivo no es un progreso válido'));
-        TT.progress = Object.assign(TT.progress, json.progress);
-        TT.saveProgress();
-        renderAll();
+        if (!json || !json.progress || !json.progress.tasks || typeof json.progress.tasks !== 'object') throw new Error(TX('El archivo no es un progreso válido'));
+        if (json.mode && json.mode !== TT.settings.mode && !confirm(TX('Esta copia es de otro modo de juego. ¿Importarla en el modo actual de todas formas?'))) { e.target.value = ''; return; }
+        // Lo que la copia no trae queda vacío: si no, se mezclaba con el perfil que reemplaza.
+        await ponerPerfil(TT.sanear(Object.assign({ name: '', level: 1, faction: TT.progress.faction, logsByMode: TT.progress.logsByMode }, json.progress)));
         toast(TX('Progreso importado.'));
       } catch (err) { toast(TX('No pude importar: ') + err.message); }
       e.target.value = '';
     });
-    $('#s-refresh').addEventListener('click', async () => { await loadData(true); renderAll(); toast(TX('Datos actualizados.')); });
+    $('#s-refresh').addEventListener('click', async () => { await loadData(true); renderAll(); if (!TT.D.stale) toast(TX('Datos actualizados.')); });
     $('#s-reset').addEventListener('click', empezarDeCero);
   }
 
@@ -3279,6 +3352,8 @@ window.TT = window.TT || {};
     $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
     if (view === 'map') renderMap();
+    if (view === 'quests') renderGoals(); // el hideout o los ítems pudieron cambiar en otra pestaña
+    if (view === 'loot') renderLoot();
   }
 
   function bindProfile() {
@@ -3287,7 +3362,8 @@ window.TT = window.TT || {};
       if (b) { mapPeek = null; switchView(b.dataset.view); }
     });
     $('#p-level').addEventListener('change', (e) => {
-      TT.progress.level = Math.max(1, Math.min(79, Number(e.target.value) || 1));
+      TT.progress.level = Math.max(1, Math.min(79, Math.floor(e.target.value === '' ? TT.progress.level : Number(e.target.value)) || 1));   // vacío: se queda el que había
+      e.target.value = TT.progress.level;
       TT.saveProgress();
       afterProgressChange();
     });
@@ -3310,10 +3386,12 @@ window.TT = window.TT || {};
 
   function renderLootStatus(st) {
     if (!st) return;
-    $('#loot-status').textContent = st.enabled ? TX`Escáner: ${TX(st.status)}` : TX('Escáner apagado');
-    $('#loot-status').classList.toggle('on', !!st.enabled);
-    $('#loot-toggle').textContent = st.enabled ? TX('Apagar escáner') : TX('Activar escáner');
-    $('#loot-toggle').classList.toggle('primary', !st.enabled);
+    for (const q of ['#loot', '#s-loot']) {              // el mismo interruptor en Looteo y en Sincronizar
+      $(q + '-status').textContent = st.enabled ? TX`Escáner: ${TX(st.status)}` : TX('Escáner apagado');
+      $(q + '-status').classList.toggle('on', !!st.enabled);
+      $(q + '-toggle').textContent = st.enabled ? TX('Apagar escáner') : TX('Activar escáner');
+      $(q + '-toggle').classList.toggle('primary', !st.enabled);
+    }
     renderLootStatus.last = st;
   }
 
@@ -3421,8 +3499,8 @@ window.TT = window.TT || {};
     const traderName = it.trader && TT.D.traders[it.trader] ? TT.D.traders[it.trader].name : '';
     let verdict, vclass;
     if (total > have) { verdict = TX`¡Guárdalo! Te ${total - have === 1 ? TX('falta') : TX('faltan')} ${total - have}${firN ? TX(' (encontrado en incursión)') : ''}`; vclass = 'keep'; }
-    else if (perSlot >= 25000) { verdict = TX`Vale la pena: ${fmtR(perSlot)} por casilla`; vclass = 'good'; }
-    else if (perSlot >= 8000) { verdict = TX`Normal: ${fmtR(perSlot)} por casilla`; vclass = 'mid'; }
+    else if (perSlot >= (hudStyle || HUD_STYLE).hi) { verdict = TX`Vale la pena: ${fmtR(perSlot)} por casilla`; vclass = 'good'; }
+    else if (perSlot >= (hudStyle || HUD_STYLE).lo) { verdict = TX`Normal: ${fmtR(perSlot)} por casilla`; vclass = 'mid'; }
     else { verdict = TX`Poco valor: ${fmtR(perSlot)} por casilla`; vclass = 'low'; }
     const uses = need ? need.uses.slice(0, 6).map((u) => `<li>${esc(u)}</li>`).join('') : '';
     return TX`<div class="lc-top"><img src="${esc(it.icon || itemIcon(it.id))}" alt=""><div><div class="loot-name">${esc(it.name || itemName(it.id))}</div>
@@ -3431,7 +3509,7 @@ window.TT = window.TT || {};
       <div class="loot-grid">
         <div><span>Mercado (prom. 24 h)</span><b>${fmtR(it.price)}</b></div>
         <div><span>Mejor comerciante${traderName ? ` · ${esc(traderName)}` : ''}</span><b>${fmtR(it.traderPrice)}</b></div>
-        <div><span>Por casilla (${it.price ? TX('mercado') : TX('comerciante')})</span><b>${fmtR((it.price || it.traderPrice || 0) / slots)}</b></div>
+        <div><span>Por casilla (${(it.price || 0) >= (it.traderPrice || 0) ? TX('mercado') : TX('comerciante')})</span><b>${fmtR(perSlot)}</b></div>
         <div><span>Tamaño</span><b>${it.w || 1}×${it.h || 1} · ${slots} ${slots === 1 ? TX('casilla') : TX('casillas')}</b></div>
         <div><span>Para misiones</span><b>${questN || 0}</b></div>
         <div><span>Para hideout</span><b>${hideN || 0}</b></div>
@@ -3472,7 +3550,7 @@ window.TT = window.TT || {};
   }
 
   function bindLoot() {
-    $('#loot-toggle').addEventListener('click', async () => {
+    for (const q of ['#loot-toggle', '#s-loot-toggle']) $(q).addEventListener('click', async () => {
       const on = !(renderLootStatus.last && renderLootStatus.last.enabled);
       try { renderLootStatus(await TT.remote.postJSON('/api/loot', { enabled: on })); } catch (e) { toast(TX('El escáner necesita el programa Traktov abierto en el PC.')); }
     });
@@ -3539,11 +3617,26 @@ window.TT = window.TT || {};
       $('#s-cell').value = cfg.cellPx || '';
       renderAppStatus(await TT.remote.getJSON('/api/status'));
     } catch (e) { return; }
+    // Volver a poner las misiones como dicen los registros: primero muestra qué cambiaría.
+    const resync = async (poner) => {
+      const res = $('#s-resync-res');
+      let r;
+      try { r = TT.sync.segunLogs((await TT.remote.getJSON('/api/logs')).events); } catch (e) { res.textContent = TX('No pude leer los registros.'); return; }
+      if (poner) { const n = r.cambios.length; TT.sync.ponerSegunLogs(r); afterProgressChange(); res.textContent = TX`Listo: ${n} misiones corregidas.`; return; }
+      if (!r.total) { res.textContent = TX('Los registros no nombran ninguna misión de este modo de juego.'); return; }
+      if (!r.cambios.length) { res.textContent = TX`Todo coincide: ${r.total} misiones comparadas.`; return; }
+      const est = (s) => (s ? L.STATUS_LABEL[s] : TX('Sin marcar'));
+      res.innerHTML = `<b>${TX`${r.cambios.length} misiones están distintas:`}</b><ul>${r.cambios.map((id) => `<li>${esc(TT.D.tasks[id].name)}: ${est(TT.progress.tasks[id])} → <b>${est(r.ult[id])}</b></li>`).join('')}</ul>
+        <button class="btn primary">${TX('Ponerlas como dice el juego')}</button>`;
+      res.querySelector('button').onclick = () => resync(true);
+    };
+    $('#s-resync').addEventListener('click', () => resync(false));
     const save = async () => {
       const cfg = await TT.remote.postJSON('/api/config', { shotsDir: $('#s-shots-dir').value.trim(), logsDir: $('#s-logs-dir').value.trim(), cellPx: Number($('#s-cell').value) || 0 });
       // El programa corrige la carpeta si se eligió una de al lado (la del juego, Documentos…).
       const r = cfg.folders || {};
       const notas = [];
+      if (r.logsDir === 'away' || r.shotsDir === 'away') notas.push(TX('Ese disco no está conectado ahora. La carpeta queda guardada; mientras tanto uso la que encuentre sola.'));
       if (r.logsDir === 'fixed') notas.push(TX`Esa no era la carpeta Logs, pero la encontré: ${cfg.logsDir}`);
       if (r.logsDir === 'auto') notas.push(TX('En esa carpeta no hay registros de Tarkov. Uso la que encontré sola.'));
       if (r.logsDir === 'bad') notas.push(TX('En esa carpeta no hay registros de Tarkov. Elige la que se llama Logs, dentro de la del juego.'));
@@ -3579,11 +3672,18 @@ window.TT = window.TT || {};
 
   // Cambia de modo. Con el programa: primero trae el progreso guardado de ese modo (así nunca se
   // pisa con uno vacío), le aplica lo leído en los logs y avisa al programa del modo elegido.
-  async function setMode(mode, fromApp) {
+  let turno = Promise.resolve(), pedido = null; // un cambio de modo a la vez: el siguiente espera, y solo cuenta el último pedido
+  function setMode(mode, fromApp) {
+    pedido = mode;
+    return (turno = turno.catch(() => {}).then(() => (mode === pedido ? cambiarModo(mode, fromApp) : undefined)));
+  }
+  async function cambiarModo(mode, fromApp) {
     const app = TT.remote.hasBackend() && !TT.remote.isRemote;
     if (app) TT.onProgressSaved = null; // hasta traer el progreso del programa, nada se sube
     TT.settings.mode = mode;
     TT.saveSettings();
+    $('#modal').classList.add('hidden'); // la misión abierta era del otro modo
+    scanFound = []; scanLog = []; renderScanResults(); $('#scan-status').textContent = ''; // la lista leída era del otro perfil
     TT.loadProgress();
     await loadData(false);
     if (app) {
@@ -3598,6 +3698,7 @@ window.TT = window.TT || {};
   async function applyLogSnapshot() {
     let snap;
     try { snap = await TT.remote.getJSON('/api/logs'); } catch (e) { return; }
+    if (enTemporada() && !conAvance(TT.progress)) TT.progress.temporada = TT.temporada.n; // estaba vacío: lo que se marque ya es de esta temporada
     if (!TT.progress.logsByMode) {
       // Antes se aplicaban las misiones de los tres modos juntas: se rehacen solo con las de este modo.
       TT.progress.tasks = {};
@@ -3618,14 +3719,30 @@ window.TT = window.TT || {};
 
   // ---------- Progreso guardado en el programa (no depende del navegador) ----------
   async function syncProgressWithApp() {
-    const url = progressUrl(TT.settings.mode);
+    const url = progressUrl(TT.settings.mode), mio = TT.progress;
     try {
-      const remote = await TT.remote.getJSON(url);
+      const remote = TT.sanear(await TT.remote.getJSON(url));
+      if (TT.progress !== mio) return; // cambió el modo mientras tanto
       const localT = TT.progress.updated || 0;
       const remoteT = remote.updated || 0;
       const MAPS = ['tasks', 'traders', 'objectives', 'hideout', 'owned', 'story'];
       const legacy = !localT && MAPS.some((k) => Object.keys(TT.progress[k] || {}).length);
-      if (legacy && remoteT) {
+      const base = JSON.parse(TT.alCargar || '{}'), baseT = base.updated || 0;
+      if (localT > baseT && remoteT > baseT) {
+        // Se marcó algo antes de que llegara el progreso del programa: manda el del programa, más lo recién marcado.
+        const p = TT.progress, igual = (a, b) => JSON.stringify(a) === JSON.stringify(b), junto = Object.assign({}, p, remote);
+        for (const k of MAPS) {
+          const m = junto[k] = Object.assign({}, remote[k]), antes = base[k] || {}, ahora = p[k] || {};
+          for (const id of new Set([...Object.keys(antes), ...Object.keys(ahora)])) if (!igual(antes[id], ahora[id])) { if (id in ahora) m[id] = ahora[id]; else delete m[id]; }
+        }
+        for (const k of ['name', 'level', 'faction']) if (!igual(base[k], p[k])) junto[k] = p[k];
+        junto.appliedEvents = [...new Set([...(remote.appliedEvents || []), ...(p.appliedEvents || [])])];
+        Object.assign(p, junto);
+        TT.saveProgress();
+        await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+        TT.alCargar = JSON.stringify(p);
+        renderAll();
+      } else if (legacy && remoteT) {
         // Progreso de una versión anterior (sin fecha): se combina con el del programa en vez de perderse.
         const p = TT.progress;
         for (const k of MAPS) p[k] = Object.assign({}, remote[k], p[k]);
@@ -3644,9 +3761,11 @@ window.TT = window.TT || {};
     } catch (e) { return; }
     // De aquí en adelante, cada cambio se guarda también en el programa (agrupado cada 1,5 s).
     TT.onProgressSaved = () => {
-      clearTimeout(syncProgressWithApp.t);
-      syncProgressWithApp.t = setTimeout(() => {
-        fetch(progressUrl(TT.settings.mode), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(TT.progress) }).catch(() => {});
+      const url = progressUrl(TT.settings.mode), p = TT.progress; // los de ahora: al guardar puede haber otro modo puesto
+      const espera = syncProgressWithApp.t || (syncProgressWithApp.t = {}); // una espera por modo: guardar en uno no cancela la del otro
+      clearTimeout(espera[url]);
+      espera[url] = setTimeout(() => {
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }).catch(() => {});
       }, 1500);
     };
     if (TT.D && TT.aldia.relevar(TT.D, TT.progress)) { TT.saveProgress(); renderAll(); }
@@ -3775,29 +3894,34 @@ window.TT = window.TT || {};
         // Si el juego dice en qué modo estás jugando, se usa ese.
         const cfg = await TT.remote.getJSON('/api/config').catch(() => ({}));
         const game = await TT.remote.getJSON('/api/logs').then((s) => s.gameMode).catch(() => null);
-        const want = game || cfg.mode;
+        let antes = null;
+        try { antes = sessionStorage.getItem('tt-game-mode'); if (game) sessionStorage.setItem('tt-game-mode', game); } catch (e) { /* sin almacenamiento */ }
+        const want = (game && game !== antes ? game : null) || cfg.mode || game;
         if (cfg.lang !== TX.lang) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { lang: TX.lang }).catch(() => {}); // para la HUD
-        if (want && want !== TT.settings.mode) await setMode(want, !game);
-        else if (game && cfg.mode !== game) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { mode: game }).catch(() => {});
-        else { await syncProgressWithApp(); await applyLogSnapshot(); }
+        if (want && want !== TT.settings.mode) await setMode(want, want === cfg.mode);
+        else {
+          if (want && cfg.mode !== want) TT.remote.postJSON('/api/config?v=' + WEB_VERSION, { mode: want }).catch(() => {});
+          await syncProgressWithApp(); await applyLogSnapshot();
+        }
         bindAppSettings();
         TT.actualizar.iniciar();
         TT.remote.events(liveHandlers({
-          position: (shot) => {
+          position: (shot, old) => {
             const s = Object.assign({}, shot, { time: new Date(shot.time) });
             TT.sync.state.lastShot = s;
+            if (old) { if (currentView === 'map') drawPlayer(); renderSync(); return; }
             onSyncEvent({ type: 'position', shot: s });
             TT.remote.publishNow();
           },
-          menushot: (m) => {
-            if (!TT.settings.scanAuto) return;
+          menushot: (m, old) => {
+            if (!TT.settings.scanAuto || old) return;
             fetch('/api/shot?name=' + encodeURIComponent(m.name)).then((r) => (r.ok ? r.blob() : null)).then((b) => b && runScan([b], true));
           },
           // Otra ventana (por ejemplo la versión anterior en el navegador) guardó un progreso más nuevo.
           progress: async (d) => {
             if (d.mode !== TT.settings.mode || d.updated <= (TT.progress.updated || 0)) return;
-            const remote = await TT.remote.getJSON(progressUrl(d.mode));
-            if ((remote.updated || 0) <= (TT.progress.updated || 0)) return;
+            const remote = TT.sanear(await TT.remote.getJSON(progressUrl(d.mode)));
+            if (d.mode !== TT.settings.mode || (remote.updated || 0) <= (TT.progress.updated || 0)) return;
             TT.progress = Object.assign(TT.progress, remote);
             TT.ls.set('tt-progress-' + TT.settings.mode, TT.progress);
             renderAll();
@@ -3809,12 +3933,15 @@ window.TT = window.TT || {};
             if (info.web && info.web !== WEB_VERSION) location.reload();
           },
           gamemode: (d) => {
-            if (!d.mode || d.mode === TT.settings.mode) return;
+            let antes = null;
+            try { antes = sessionStorage.getItem('tt-game-mode'); if (d.mode) sessionStorage.setItem('tt-game-mode', d.mode); } catch (e) { /* sin almacenamiento */ }
+            if (!d.mode || d.mode === antes || d.mode === TT.settings.mode) return;
             toast(TX`El juego cambió a ${$('#p-mode option[value="' + d.mode + '"]').textContent}: muestro ese progreso.`);
             setMode(d.mode);
           },
-          map: (d) => { TT.sync.state.currentMapNameId = d.nameId; onSyncEvent({ type: 'map', nameId: d.nameId }); },
-          owned: (ch) => {
+          map: (d, old) => { TT.sync.state.currentMapNameId = d.nameId; onSyncEvent({ type: old ? 'map-initial' : 'map', nameId: d.nameId }); },
+          owned: (ch, old) => {
+            if (old) return;
             TT.progress.owned[ch.id] = Math.max(0, (TT.progress.owned[ch.id] || 0) + ch.delta);
             TT.saveProgress();
             renderItems();
@@ -3823,7 +3950,7 @@ window.TT = window.TT || {};
         }));
       }
     } else {
-      $('#loot-status').textContent = TX('El escáner necesita el programa Traktov (Traktov.exe) abierto.');
+      $('#loot-status').textContent = $('#s-loot-status').textContent = TX('El escáner necesita el programa Traktov (Traktov.exe) abierto.');
     }
     await TT.sync.init(onSyncEvent);
     renderSync();

@@ -6,23 +6,27 @@ TT.data = (() => {
   const BASE = 'https://json.tarkov.dev/';
   const MAP_CONFIG_URL = 'https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json';
   const LANG = TX.lang; // en español, los nombres en inglés quedan de respaldo
-  const VERSION = 18;
+  const VERSION = 20;
   const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
   // Orden habitual de los comerciantes en el juego.
   const TRADER_ORDER = ['prapor', 'therapist', 'fence', 'skier', 'peacekeeper', 'mechanic', 'ragman', 'jaeger', 'ref', 'lightkeeper', 'btr-driver'];
 
   async function getJSON(url) {
-    const r = await fetch(url, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(TX`${r.status} al descargar ${url}`);
+    const corte = new AbortController(), t = setTimeout(() => corte.abort(new Error(TX('El servidor no responde.'))), 30000); // solo hasta que empiece a responder
+    const r = await fetch(url, { cache: 'no-cache', signal: corte.signal }).finally(() => clearTimeout(t));
+    if (!r.ok) throw Object.assign(new Error(TX`${r.status} al descargar ${url}`), { status: r.status });
     return r.json();
   }
+
+  // Un archivo de nombres que no existe (404) se puede saltar. Si falló la descarga no: se guardarían 12 horas sin nombres.
+  const sinNombres = (e) => { if (e.status === 404) return { data: {} }; throw e; };
 
   async function fetchTranslated(mode, name) {
     const [main, en, es] = await Promise.all([
       getJSON(`${BASE}${mode}/${name}`),
-      getJSON(`${BASE}${mode}/${name}_en`).catch(() => ({ data: {} })),
-      LANG === 'en' ? { data: {} } : getJSON(`${BASE}${mode}/${name}_${LANG}`).catch(() => ({ data: {} })),
+      getJSON(`${BASE}${mode}/${name}_en`).catch(sinNombres),
+      LANG === 'en' ? { data: {} } : getJSON(`${BASE}${mode}/${name}_${LANG}`).catch(sinNombres),
     ]);
     const dict = Object.assign({}, en.data, es.data);
     const t = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(dict, k) ? dict[k] : k);
@@ -53,6 +57,10 @@ TT.data = (() => {
       return;
     }
     const own = tasksRaw.data.tasks;
+    // Textos que los datos de temporada no traen (los objetivos de «Zona PvP» salían con su código): se buscan en PvP normal.
+    const t0 = tasksRaw.t, en0 = tasksRaw.tEn;
+    tasksRaw.t = (k) => { const v = t0(k); return v === k ? reg.t(k) : v; };
+    tasksRaw.tEn = (k) => { const v = en0(k); return v === k ? reg.tEn(k) : v; };
     const added = Object.values(reg.data.tasks).filter((t) => !own[t.id] && ZONE_TAG.test(reg.tEn(t.name)));
     if (!added.length) return;
     const addedIds = new Set(added.map((t) => t.id));
@@ -64,9 +72,6 @@ TT.data = (() => {
       });
     }
     tasksRaw.data.questItems = Object.assign({}, reg.data.questItems, tasksRaw.data.questItems);
-    // Textos de objetivos de esas misiones: si temporada no los tiene, se buscan en PvP normal.
-    const t0 = tasksRaw.t;
-    tasksRaw.t = (k) => { const v = t0(k); return v === k ? reg.t(k) : v; };
   }
 
   // Lo que desbloquea una misión al aceptarla (start) o al terminarla (finish).
@@ -83,11 +88,9 @@ TT.data = (() => {
 
   async function download(mode, onStatus) {
     onStatus(TX('Descargando ítems (el archivo más pesado)…'));
-    const itemsRaw = await fetchTranslated(mode, 'items');
-    onStatus(TX('Descargando misiones…'));
-    const tasksRaw = await fetchTranslated(mode, 'tasks');
-    onStatus(TX('Descargando mapas, comerciantes y hideout…'));
-    const [mapsRaw, tradersRaw, hideoutRaw, mapConfig] = await Promise.all([
+    const [itemsRaw, tasksRaw, mapsRaw, tradersRaw, hideoutRaw, mapConfig] = await Promise.all([
+      fetchTranslated(mode, 'items'),
+      fetchTranslated(mode, 'tasks'),
       fetchTranslated(mode, 'maps'),
       fetchTranslated(mode, 'traders'),
       fetchTranslated(mode, 'hideout'),
@@ -126,6 +129,7 @@ TT.data = (() => {
         unlocks: unlocksOf(task, useItem),
         prereqs: (task.taskRequirements || []).map((r) => ({ task: r.task, status: r.status || ['complete'] })),
         traderReqs: (task.traderRequirements || []).map((r) => ({ trader: r.trader, type: r.requirementType, value: r.value })),
+        fails: (task.failConditions || []).filter((f) => f.type === 'taskStatus' && f.task && f.task !== task.id && [].concat(f.status || 'complete').includes('complete')).map((f) => f.task),
         neededKeys: (task.neededKeys || []).map((nk) => ({ map: nk.map, keys: nk.keys.map(useItem) })),
         objectives: task.objectives.map((o) => {
           const obj = {
@@ -154,7 +158,7 @@ TT.data = (() => {
           if (o.possibleLocations && o.possibleLocations.length) {
             obj.locs = o.possibleLocations.map((l) => ({ map: l.map, positions: l.positions.map(p3) }));
           }
-          if (o.exitName) obj.exitName = t(o.exitName);
+          if (o.exitName) { obj.exitName = t(o.exitName); obj.exitKey = o.exitName; }
           return obj;
         }),
       };
@@ -182,11 +186,11 @@ TT.data = (() => {
       return 'loot';
     };
     // Soldados y jefe del parche 1.4.0.0: tarkov.dev todavía no trae su nombre.
-    const MOBS = { untarPatrolman: TX('Patrulla de la UNTAR'), untarSecurity: TX('Guardia de la UNTAR'), untarSniper: TX('Francotirador de la UNTAR'), untarQRF: TX('Reacción rápida de la UNTAR'), bossPovadyr: 'Povodyr' };
-    const mobName = (mob) => { const n = mapsRaw.t((mapsRaw.data.mobs[mob] || {}).name || mob); return n === mob && MOBS[mob] ? MOBS[mob] : n; };
+    const MOBS = { untarPatrolman: TX('Patrulla de la UNTAR'), untarSecurity: TX('Guardia de la UNTAR'), untarSniper: TX('Francotirador de la UNTAR'), untarQRF: TX('Reacción rápida de la UNTAR'), bossPovadyr: 'Povodyr', followerPovadyr: TX('Seguidor de Povodyr') };
+    const mobName = (mob) => { const n = mapsRaw.t((mapsRaw.data.mobs[mob] || {}).name || mob); return (n === mob || /bossPovadyr/.test(n)) && MOBS[mob] ? MOBS[mob] : n; };
     // Tipo de enemigo según el "mob" del juego.
     const npcCat = (mob) => {
-      if (/sectant/i.test(mob)) return 'cultist';
+      if (/sectant|^followerPovadyr/i.test(mob)) return 'cultist';   // la wiki pone a Povodyr y los suyos entre los sectarios
       if (/blackdiv/i.test(mob)) return 'blackdiv';
       if (/^untar/i.test(mob)) return 'untar';
       if (/exusec/i.test(mob)) return 'rogue';
@@ -197,6 +201,8 @@ TT.data = (() => {
     const containerTypes = mapsRaw.data.lootContainers || {};
     const stationaryTypes = mapsRaw.data.stationaryWeapons || {};
     const itemName = (id) => itemsRaw.t((itemsRaw.data.items[id] || {}).name) || id;
+    // El nombre de un arma fija viene con los mapas, no con los ítems; sin traducción, t devuelve la misma clave.
+    const armaFija = (k) => [mapsRaw.t(k), itemsRaw.t(k)].find((n) => n && n !== k) || TX('Arma fija');
     const maps = {};
     for (const m of Object.values(mapsRaw.data.maps)) {
       const t = mapsRaw.t;
@@ -221,8 +227,8 @@ TT.data = (() => {
         normalizedName: m.normalizedName,
         nameId: m.nameId,
         access: (m.accessKeys || []).map(useItem),
-        extracts: (m.extracts || []).filter((e) => e.position).map((e) => ({ key: e.name, name: t(e.name), faction: e.faction || 'shared', pos: p3(e.position) })),
-        transits: (m.transits || []).filter((e) => e.position).map((e) => ({ key: e.description, name: t(e.description), pos: p3(e.position) })),
+        extracts: (m.extracts || []).filter((e) => e.position).map((e) => ({ key: e.name, name: t(e.name), nameEn: mapsRaw.tEn(e.name), faction: e.faction || 'shared', pos: p3(e.position) })),
+        transits: (m.transits || []).filter((e) => e.position).map((e) => ({ key: e.description, name: t(e.description), nameEn: mapsRaw.tEn(e.description), pos: p3(e.position) })),
         spawns: spawns.filter((s) => (s.categories || []).includes('player')).map((s) => ({
           side: (s.sides || []).some((x) => x === 'pmc' || x === 'all') ? 'pmc' : 'scav', pos: p3(s.position),
         })),
@@ -234,13 +240,14 @@ TT.data = (() => {
           const ct = containerTypes[c.lootContainer] || {};
           return { type: ct.normalizedName || 'container', name: t(ct.name) || TX('Contenedor'), pos: p3(c.position) };
         }),
-        locks: (m.locks || []).filter((l) => l.position).map((l) => ({ key: useItem(l.key), keyName: itemName(l.key), type: l.lockType, power: !!l.needsPower, pos: p3(l.position) })),
+        locks: (m.locks || []).filter((l) => l.position && !(l.lockType === 'trunk' && l.key === '5448ba0b4bdc2d02308b456c')) // tarkov.dev pone la llave de salida de Factory en 4 autos de Streets; esa llave solo abre en Factory
+          .map((l) => ({ key: useItem(l.key), keyName: itemName(l.key), type: l.lockType, power: !!l.needsPower, pos: p3(l.position) })),
         switches: (m.switches || []).filter((s) => s.position).map((s) => ({ name: t(s.name), pos: p3(s.position) })),
         hazards: (m.hazards || []).filter((h) => h.position).map((h) => ({
           type: h.hazardType, name: t(h.name), pos: p3(h.position), outline: (h.outline || []).map((o) => [round(o.x), round(o.z)]),
         })),
         stationary: (m.stationaryWeapons || []).filter((w) => w.position).map((w) => ({
-          name: itemsRaw.t((stationaryTypes[w.stationaryWeapon] || {}).name) || t((stationaryTypes[w.stationaryWeapon] || {}).name) || TX('Arma fija'), pos: p3(w.position),
+          name: armaFija((stationaryTypes[w.stationaryWeapon] || {}).name), pos: p3(w.position),
         })),
         btr: (m.btrStops || []).filter((x) => typeof x.x === 'number').map((x) => ({ name: t(x.name), pos: [round(x.x), round(x.y), round(x.z)] })),
       };
@@ -315,7 +322,7 @@ TT.data = (() => {
     const key = `data-${mode}-${LANG}`;
     const cached = await TT.idb.get(key);
     const fresh = cached && cached.version === VERSION && Date.now() - cached.time < MAX_AGE_MS;
-    if (cached && cached.version === VERSION && !force && fresh) return cached;
+    if (cached && cached.version === VERSION && !force) { cached.viejo = !fresh; return cached; } // vieja: se muestra ya y renovar() trae la nueva
     try {
       const data = await download(mode, onStatus);
       await TT.idb.set(key, data);
@@ -331,5 +338,12 @@ TT.data = (() => {
     }
   }
 
-  return { load };
+  // Baja los datos nuevos mientras la página sigue en uso.
+  async function renovar(mode) {
+    const data = await download(mode, () => {});
+    await TT.idb.set(`data-${mode}-${LANG}`, data);
+    return data;
+  }
+
+  return { load, renovar };
 })();

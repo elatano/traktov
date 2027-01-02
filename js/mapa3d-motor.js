@@ -13,7 +13,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   let vivo = true;
   const fin = new AbortController();
   const BASE = `mapa3d/datos/${mapa}/`;
-  const cercaM = () => (liviano ? 35 : 75), medioM = () => (liviano ? 120 : 210);                       // metros desde la cámara al sector
+  const cercaM = () => (liviano ? 35 : 75), medioM = () => (mapa === 'end-of-the-line' ? 1e6 : liviano ? 120 : 210);                       // metros desde la cámara al sector
   // Un corte pasajero al leer un archivo no debe dejar sin mapa 3D: se intenta hasta 4 veces.
   const porfia = async (leer) => {
     for (let i = 0; ; i++) {
@@ -131,18 +131,26 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   const sectores = new Map();
   const obrero = new Worker('js/mapa3d-sector.js'), rutas = new Worker('js/mapa3d-ruta.js');
 
+  // La tabla de alturas sin textura solo vale dentro del recorte original: en lo que se abrió después manda el terreno del juego.
+  let recorte = null;
+  const original = (x, z) => { const c = Math.floor(x - D.x0), r = Math.floor(z - D.z0); return c >= 0 && r >= 0 && c < D.w && r < D.h && recorte[r * D.w + c] > 127; };
   function suelo(x, z) {
     if (!D) return 0;
+    const abierto = recorte && D.terreno.some((t) => t.tex && t.h) && !original(x, z), y = abierto ? altura(x, z, true) : null;
+    return y == null ? altura(x, z, false) || 0 : y;
+  }
+  function altura(x, z, conTextura) {
     for (const t of D.terreno) {
-      if (!t.h) continue;                                // todavía cargando
+      if (!t.h || (conTextura && !t.tex)) continue;      // todavía cargando
       const d = t.size / (t.n - 1), u = (-x - t.x0) / d, v = (z - t.z0) / d;
       if (u < 0 || v < 0 || u > t.n - 1 || v > t.n - 1) continue;
       const i = Math.min(t.n - 2, Math.floor(u)), j = Math.min(t.n - 2, Math.floor(v)), fx = u - i, fy = v - j, h = t.h, n = t.n;
       return t.y0 + ((h[j * n + i] * (1 - fx) + h[j * n + i + 1] * fx) * (1 - fy) + (h[(j + 1) * n + i] * (1 - fx) + h[(j + 1) * n + i + 1] * fx) * fy) / 65535 * t.hmax;
     }
-    return 0;
+    return null;
   }
-  const enArea = (x, z) => { const c = Math.floor(x - D.x0), r = Math.floor(z - D.z0); return c >= 0 && r >= 0 && c < D.w && r < D.h && area[r * D.w + c] > 127; };
+  let abiertos = [];                                      // terreno pasado el borde del mapa, debajo de los campos minados
+  const enArea = (x, z) => { const c = Math.floor(x - D.x0), r = Math.floor(z - D.z0); if (c >= D.w || c < 0 || r < 0 || r >= D.h) return abiertos.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]); return c >= 0 && r >= 0 && c < D.w && r < D.h && area[r * D.w + c] > 127; };
   const suelos = [], aguas = [];
   async function armarTerreno(buf) {
     for (const t of D.terreno) {
@@ -477,7 +485,11 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     camera.updateProjectionMatrix(); movio(); avisos.caminar(si);
   }
   addEventListener('keydown', (e) => {
-    if (!caminando || !canvas.offsetParent || e.ctrlKey || e.altKey || e.metaKey || /input|select|textarea/i.test(e.target.tagName)) return;
+    if (!canvas.offsetParent || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!caminando) {                                    // desde arriba, W A S D mueven la vista
+      if (!listo || !/^(Key[WASD]|Shift)/.test(e.code) || e.target.closest?.('select, textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range])')) return;
+      if (!e.code.startsWith('Shift')) avisos.mueve?.();
+    } else if (/input|select|textarea/i.test(e.target.tagName)) return;
     if (e.code === 'Escape') { caminar(false); return; }
     if (e.code === 'KeyE' || e.code === 'KeyQ') { camera.position.y = alturaOjos(e.code === 'KeyE' ? 1 : -1); movio(); return; }
     if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) { e.preventDefault(); teclas.add(e.code); if (!andando) { andando = true; antes = performance.now(); requestAnimationFrame(paso); } }
@@ -485,10 +497,22 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
   addEventListener('keyup', (e) => teclas.delete(e.code), { signal: fin.signal });
   addEventListener('blur', () => teclas.clear(), { signal: fin.signal });
   let antes = 0, andando = false, ultNiv = 0;
+  // Mueve la cámara y el punto que mira a la vez, a ras del suelo: no cambia ni el giro ni la distancia.
+  function sobrevolar(f, l, dt) {
+    if (!f && !l) return;
+    const o = controls.target, p = camera.position, der = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).setY(0).normalize();
+    const v = p.distanceTo(o) * (teclas.has('ShiftLeft') || teclas.has('ShiftRight') ? 2 : 0.8) * dt / Math.hypot(f, l);
+    const entre = (a, d, x0, n) => Math.max(Math.min(a, x0), Math.min(Math.max(a, x0 + n), a + d));   // sin salirse del mapa
+    const dx = entre(o.x, (der.x * l + der.z * f) * v, D.x0, D.w) - o.x, dz = entre(o.z, (der.z * l - der.x * f) * v, D.z0, D.h) - o.z;
+    const libre = p.y - suelo(p.x, p.z), sube = nPiso < 0 ? 0 : Math.max(0, Math.min(2, libre) + suelo(p.x + dx, p.z + dz) - p.y);   // sin meterse en un cerro
+    o.x += dx; o.z += dz; p.x += dx; p.z += dz; o.y += sube; p.y += sube;
+    controls.update();
+  }
   function paso(t) {
-    if (!vivo || !caminando || ![...teclas].some((k) => !k.startsWith('Shift'))) { andando = false; return; }
+    if (!vivo || ![...teclas].some((k) => !k.startsWith('Shift'))) { andando = false; return; }
     const dt = Math.max(0, Math.min(0.1, (t - antes) / 1000)); antes = t;
     const T = (a, b) => teclas.has(a) || teclas.has(b), f = (T('KeyW', 'ArrowUp') ? 1 : 0) - (T('KeyS', 'ArrowDown') ? 1 : 0), l = (T('KeyD', 'ArrowRight') ? 1 : 0) - (T('KeyA', 'ArrowLeft') ? 1 : 0);
+    if (!caminando) { sobrevolar(f, l, dt); if (t - ultNiv > 400) { ultNiv = t; niveles(); } requestAnimationFrame(paso); return; }
     const v = (teclas.has('ShiftLeft') ? 11 : 4.5) * dt / (Math.hypot(f, l) || 1), x = camera.position.x - (Math.sin(guino) * f - Math.cos(guino) * l) * v, z = camera.position.z - (Math.cos(guino) * f + Math.sin(guino) * l) * v;
     if (enArea(x, z)) { camera.position.x = x; camera.position.z = z; camera.position.y += (alturaOjos() - camera.position.y) * Math.min(1, dt * 12); }
     movio();
@@ -542,7 +566,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
       const a = Math.max(0, i - 1) * 4, b = Math.min(n - 1, i + 1) * 4, k = i * 4;
       let dx = xyz[b] - xyz[a], dz = xyz[b + 2] - xyz[a + 2];
       const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      const x = xyz[k], z = xyz[k + 2], y = xyz[k + 1] + 0.35, c = colorExp(calor(x, z, xyz[k + 3]));
+      const x = xyz[k], z = xyz[k + 2], y = xyz[k + 1] + 0.35, c = xyz[k + 3] < 0 ? { r: 0.3, g: 0.75, b: 1 } : colorExp(calor(x, z, xyz[k + 3]));
       pos.push(x, y, z, x, y, z); lado.push(-dz, dx, dz, -dx); col.push(c.r, c.g, c.b, c.r, c.g, c.b);
       if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
     }
@@ -554,13 +578,18 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     capa(tinta({ vertexColors: true, transparent: true, opacity: 0.72, depthTest: false, depthWrite: false }, 1.1, 3.2), 11);
     capa(tinta({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }, 1.1, 3.2), 12);
   }
+  // Tramo sin datos del suelo: rayas celestes en línea recta, para que no se confunda con el camino.
+  function rayas([x0, y0, z0, x1, y1, z1]) {
+    const l = Math.hypot(x1 - x0, y1 - y0, z1 - z0), n = Math.max(1, Math.round(l / 3)), q = (f) => [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, z0 + (z1 - z0) * f, -1];
+    for (let i = 0; i < n; i++) cinta(new Float32Array([...q((i + 0.2) / n), ...q((i + 0.8) / n)]));
+  }
   function borrarRuta() { nRuta++; if (espera) { espera(null); espera = null; } for (const o of grupo.children) { o.geometry.dispose(); o.material.dispose(); } grupo.clear(); dibujar(); }
   // Pide el camino (puntos del juego) y lo dibuja. Devuelve null si llegó otro pedido mientras tanto.
-  function rutear({ inicio, destinos, salida, modo, zonas, evitar }) {
+  function rutear({ inicio, destinos, salida, pasos, salidas, cadenas, valen, modo, zonas, evitar, minas }) {
     const P = (p) => ({ x: -p[0], y: p[1] == null ? suelo(-p[0], p[2]) + 0.5 : p[1], z: p[2] });
     if (espera) espera(null);
     calientes = zonas || [];
-    rutas.postMessage({ id: ++nRuta, inicio: P(inicio), destinos: destinos.map(P), salida: salida ? P(salida) : null, modo, peligros: evitar ? calientes.map((z) => ({ x: -z.x, z: z.z, r: z.r + 4, peso: z.nivel > 1 ? 14 : 7 })) : [] });
+    rutas.postMessage({ id: ++nRuta, inicio: P(inicio), destinos: destinos.map(P), salida: salida ? P(salida) : null, pasos: pasos ? pasos.map(P) : null, salidas: salidas ? salidas.map(P) : null, cadenas: cadenas ? cadenas.map((L) => L && L.map(P)) : null, valen, modo, minas: (minas || []).map((m) => ({ o: m.o.map(([x, z]) => [-x, z]), y: m.y, alto: m.alto })), peligros: evitar ? calientes.map((z) => ({ x: -z.x, z: z.z, r: z.r + 4, peso: z.nivel > 1 ? 14 : 7 })) : [] });
     return new Promise((ok) => { espera = ok; });
   }
   rutas.onmessage = ({ data: r }) => {
@@ -569,9 +598,34 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     const ok = espera; espera = null;
     for (const o of grupo.children) { o.geometry.dispose(); o.material.dispose(); }
     grupo.clear();
-    for (const t of r.tramos || []) cinta(t.xyz);
+    for (const t of r.tramos || []) { cinta(t.xyz); for (const q of t.recto || []) rayas(q); }
     dibujar(); ok(r);
   };
+
+  // El puente del faro con todo lo que tiene encima y sus minas: de cerca completo, de lejos simplificado, y el suelo para trazar rutas.
+  let agua = null;
+  async function ponerPuente(que) {
+    const r = await porfia(() => fetch(`js/mapa3d-${que}.bin.gz`)), buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    if (!vivo) return null;
+    const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
+    for (const z of h.piezas || [h]) { const lod = new THREE.LOD();
+    for (const [q, d] of [['cerca', 0], ['lejos', 260]]) {
+      const [nv, ni] = z[q], g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int16Array(buf, o, nv * 4), 4), 3, 0, false)); o += nv * 8;
+      g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf, o, nv * 4), 4, true)); o += nv * 4;
+      g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, o, ni), 1)); o += ni * 4;
+      const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.scale.setScalar(0.01); lod.addLevel(m, d);
+    }
+    lod.position.fromArray(z.c); scene.add(lod); lod.updateMatrixWorld(true); }
+    if (h.mar) {                                         // el agua que faltaba, y la altura de toda el agua del mapa para que las rutas la esquiven
+      const [nv, ni] = h.mar, g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(buf.slice(o, o + nv * 8)), 4)); o += nv * 8; g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf.slice(o, o + ni * 4)), 1)); o += ni * 4;
+      if (nv) { const c = new Uint8Array(nv * 4); for (let i = 0; i < c.length; i += 4) c.set([32, 64, 72, 255], i); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; m.scale.set(1 / 30, 0.01, 1 / 30); m.position.fromArray(h.m); scene.add(m); m.updateMatrixWorld(true); }
+      agua = new Int16Array(buf.slice(o, o + h.agua[0] * h.agua[1] * 2));
+    }
+    dibujar();
+    return new Uint32Array(buf, o, h.nodos * 3).slice();
+  }
 
   // ---------------------------------------------------------------- arranque
   (async () => {
@@ -579,7 +633,29 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     const bmp = await createImageBitmap(await porfia(() => fetch(BASE + 'area.png').then((r) => r.blob())), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cx = new OffscreenCanvas(D.w, D.h).getContext('2d'); cx.drawImage(bmp, 0, 0);
     const px = cx.getImageData(0, 0, D.w, D.h).data;
-    area = new Uint8Array(D.w * D.h); for (let i = 0; i < area.length; i++) area[i] = px[i * 4];
+    area = new Uint8Array(D.w * D.h); for (let i = 0; i < area.length; i++) area[i] = mapa === 'end-of-the-line' ? 255 : px[i * 4];
+    // Faro: el mapa estaba recortado a lo largo del puente a la isla. Aquí se abre esa franja y más abajo se pone la mitad que faltaba.
+    // Lo mismo en la cornisa de los Rogues y en la playa del Stryker, que tienen misiones y quedaban fuera del recorte.
+    // Y en los demás mapas: la aldea del pantano (Shoreline), la zona al sur del centro comercial (Interchange), el borde de los termógrafos (Woods).
+    const CON_AGUA = ['shoreline', 'interchange', 'woods', 'streets', 'lighthouse', 'customs', 'terminal', 'ground-zero', 'reserve'];
+    const ABRIR = {
+      'shoreline': [[-455, -180, -142, -20], [448, 473, -411, -387], [311, 336, -410, -385], [-532, -455, -160, 15], [-200, -10, -461, -350], [473, 650, -461, -360]],
+      'interchange': [[-255, 60, 165, 350], [-185, -140, 80, 165], [-359, -333, 376, 409], [-368, -345, -196, -168], [-650, -530, -435, 70], [-345, -285, -560, -500], [-625, -555, 355, 402], [-530, -330, -270, -15], [262, 471, -325, 128]],
+      'woods': [[-450, -300, -680, -420], [-38, -9, 471, 508], [-560, -532, -156, -126], [-30, -5, 547, 572], [631, 654, 43, 68], [-545, -450, -830, -300], [-450, -375, -830, -680], [-595, -450, -300, -50], [620, 665, -190, -115], [-450, -345, -420, -262], [-375, -298, -830, -680]],
+      'streets': [[-345, -285, 330, 470], [202, 232, -70, -43]],
+      'terminal': [[195, 420, -60, 440], [-110, -40, 170, 300], [-190, -85, -525, -435], [-236, -198, -140, -104], [-86, -63, -405, -382]],
+      'customs': [[-123, -80, -239, -206], [-10, 15, -202, -179], [-464, -440, -209, -184], [-80, 62, 125, 368]],
+      'ground-zero': [[28, 50, 165, 189], [-216, -191, 195, 218]],
+      'lighthouse': [[-300, -40, 490, 556], [345, 458, -345, -185], [-205, -120, -735, -665], [192, 236, -131, -99], [-296, -262, 228, 255], [-6, 20, 640, 672], [274, 340, -752, -590], [340, 612, -920, -590], [340, 612, -590, -345], [458, 612, -345, -275], [262, 340, -590, -484], [262, 274, -604, -590], [245, 340, -920, -832], [262, 340, -484, -478]],
+      'reserve': [[-212, 47, -388, -208]],
+    };
+    // Las piezas que faltaban van en js/mapa3d-extra-<mapa>.bin.gz. Si el archivo no está, el mapa queda con su recorte de siempre.
+    const extra = CON_AGUA.includes(mapa) && (await fetch(`js/mapa3d-extra-${mapa}.bin.gz`, { method: 'HEAD' }).catch(() => ({}))).ok;
+    if (!vivo) return;
+    abiertos = (extra && ABRIR[mapa]) || [];
+    if (abiertos.length) recorte = area.slice();
+    for (const [x0, x1, z0, z1] of abiertos)
+      for (let z = Math.max(z0, D.z0); z < Math.min(z1, D.z0 + D.h); z++) for (let x = Math.max(x0, D.x0); x < Math.min(x1, D.x0 + D.w); x++) area[(Math.floor(z - D.z0)) * D.w + Math.floor(x - D.x0)] = 255;
     const [ter, lej] = await Promise.all([bin('terreno.bin'), bin('lejos.bin')]);
     if (!vivo) return;
     await armarTerreno(ter); if (!vivo) return;
@@ -588,13 +664,15 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     verTodo(); sombras(true); dibujar();
     avisos.lista(1);
     // El detalle de cerca y la grilla de caminos llegan después: el mapa ya se puede mover.
+    const nodos = mapa === 'lighthouse' ? await ponerPuente('faro').catch(() => null) : null; if (!vivo) return;
+    if (extra) await ponerPuente('extra-' + mapa).catch(() => null); if (!vivo) return;   // sin ese archivo el mapa se abre igual
     const [cer, med, obj, cam, expo] = await Promise.all(['cerca.bin', 'medio.bin', 'objetos.bin', 'caminos.bin', 'exposicion.bin'].map(bin));
     if (D.pisos) capas = new Uint8Array(await bin('pisos.bin'));
     const cor = D.cortes ? await bin('cortes.bin') : null;
     if (!vivo) return;
     if (cor) { cortes = new Uint16Array(cor); marcoCorte.value.set(D.x0, D.z0, D.cortes.w * 2, D.cortes.h * 2); if (mapa === 'interchange') enderezarMall(); if (ENMIENDAS[mapa]) enmendar(ENMIENDAS[mapa]); }
     obrero.postMessage({ datos: { nobj: D.nobj, sectores: D.sectores, libros: { cerca: { meta: D.cerca, buf: cer }, medio: { meta: D.medio, buf: med } }, objetos: obj, area, x0: D.x0, z0: D.z0, w: D.w, h: D.h, minimo: { medio: 0.5 } } }, [cer, med, obj]);
-    rutas.postMessage({ datos: { mapa, caminos: cam, exposicion: expo, w: D.nav.w, h: D.nav.h, c: D.nav.c, n: D.nav.n, y0: D.nav.y0, p: D.nav.p, x0: D.x0, z0: D.z0, ew: D.w, eh: D.h } }, [cam, expo]);
+    rutas.postMessage({ datos: { mapa, extra, nodos, agua, caminos: cam, exposicion: expo, w: D.nav.w, h: D.nav.h, c: D.nav.c, n: D.nav.n, y0: D.nav.y0, p: D.nav.p, x0: D.x0, z0: D.z0, ew: D.w, eh: D.h } }, [cam, expo]);
     listo = true; niveles(); avisos.lista(2);
   })().catch((e) => { if (vivo) avisos.error(e); });
   function medir(w, h) { ancho = w; alto = h; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); dibujar(); }
@@ -607,7 +685,7 @@ export function abrirMotor(mapa, ancho, alto, avisos) {
     controls.dispose(); sol.shadow.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
   }
   return {
-    renderer, scene, camera, controls, suelo, dibujar, medir, verTodo, arriba, caminar, ponerLiviano, ponerPiso, pisoDe, tocar, rutear, borrarRuta, cerrar,
+    renderer, scene, camera, controls, suelo, encima: (x, z) => Math.max(altura(x, z, false) ?? -999, altura(x, z, true) ?? -999), dibujar, medir, verTodo, arriba, caminar, ponerLiviano, ponerPiso, pisoDe, tocar, rutear, borrarRuta, cerrar,
     lista: () => listo, piso: () => nPiso, caminando: () => caminando, liviano: () => liviano, pies: () => pies, niveles, libre: () => !enVuelo && !cola.length,
   };
 }

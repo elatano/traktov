@@ -40,6 +40,14 @@ def alert(text):
 
 
 def port_in_use(port):
+    try:
+        for host in ("0.0.0.0", "127.0.0.1"):
+            with socket.socket() as s:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                s.bind((host, port))
+        return False
+    except OSError:
+        pass   # ocupado, o eso parece: se pregunta como siempre
     with socket.socket() as s:
         s.settimeout(0.3)
         return s.connect_ex(("127.0.0.1", port)) == 0

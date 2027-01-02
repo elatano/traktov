@@ -288,6 +288,9 @@ function zoneMesh(outline, y) {
 const pvpFill = [1, 2].map((n) => new THREE.MeshBasicMaterial({ color: '#ff2a1f', transparent: true, opacity: n > 1 ? 0.28 : 0.15, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
 const pvpMuro = [1, 2].map((n) => new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: n > 1 ? 0.42 : 0.24, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
 const pvpLinea = new THREE.LineBasicMaterial({ color: '#ff5a4f', transparent: true, opacity: 0.9, depthTest: false, toneMapped: false, fog: false });
+// Campos minados: naranja, para que no se confundan con las zonas de PvP.
+const minaFill = pvpFill[1].clone(), minaMuro = pvpMuro[1].clone(), minaLinea = pvpLinea.clone();
+for (const [m, c, o] of [[minaFill, '#ff8a00', 0.45], [minaMuro, '#ff9a1a', 0.6], [minaLinea, '#ffc400', 1]]) { m.color.set(c); m.opacity = o; }
 let zonasPvp = [], grupoPvp = null, rotulosPvp = [];
 function setZonas(L) { zonasPvp = L || []; ponerZonas(); }
 function borrarZonas() {
@@ -298,24 +301,27 @@ function ponerZonas() {
   borrarZonas();
   if (!real || !scene || !mapaListo) return;
   grupoPvp = new THREE.Group();
-  const N = 72, A = 14, bajo = T.mapas3d.numero(currentFloor) < 0;
+  const bajo = T.mapas3d.numero(currentFloor) < 0;
   if (!bajo) for (const z of zonasPvp) {
-    const cx = -z.x, cz = z.z, base = real.suelo(cx, cz), pos = [], idx = [], muro = [], mi = [], borde = [];
+    // Campo minado: el contorno del juego, con puntos cada 5 m para que siga el terreno.
+    const B = z.o && z.o.flatMap((p, i) => { const q = z.o[(i + 1) % z.o.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 5)); return Array.from({ length: n }, (_, k) => [-(p[0] + ((q[0] - p[0]) * k) / n), p[1] + ((q[1] - p[1]) * k) / n]); });
+    const N = B ? B.length : 72, cx = B ? B.reduce((a, p) => a + p[0], 0) / N : -z.x, cz = B ? B.reduce((a, p) => a + p[1], 0) / N : z.z, base = real.suelo(cx, cz), A = B ? Math.max(4, Math.ceil(Math.max(...B.map((p) => Math.hypot(p[0] - cx, p[1] - cz))) / 4)) : 14, pos = [], idx = [], muro = [], mi = [], borde = [];
     // El terreno manda, pero un barranco no arrastra el círculo más de 25 m.
-    const y = (x, q) => Math.max(base - 25, Math.min(base + 25, real.suelo(x, q))) + 0.6;
+    const y = (x, q) => (B ? real.encima(x, q) : Math.max(base - 25, Math.min(base + 25, real.suelo(x, q)))) + (B ? 1.2 : 0.6);
     for (let a = 0; a <= A; a++) for (let i = 0; i < N; i++) {
-      const t = (i / N) * Math.PI * 2, r = (z.r * a) / A, x = cx + Math.cos(t) * r, q = cz + Math.sin(t) * r;
+      const t = (i / N) * Math.PI * 2, r = (z.r * a) / A, x = B ? cx + ((B[i][0] - cx) * a) / A : cx + Math.cos(t) * r, q = B ? cz + ((B[i][1] - cz) * a) / A : cz + Math.sin(t) * r;
       pos.push(x, y(x, q), q);
       if (a) { const p = (a - 1) * N + i, s = (a - 1) * N + ((i + 1) % N); idx.push(p, s, p + N, s, s + N, p + N); }
     }
     for (let i = 0; i < N; i++) {
       const k = (A * N + i) * 3, h = i * 2, s = ((i + 1) % N) * 2;
-      muro.push(pos[k], pos[k + 1] - 1, pos[k + 2], pos[k], pos[k + 1] + Math.max(3, z.r * 0.07), pos[k + 2]); mi.push(h, h + 1, s, h + 1, s + 1, s);
+      muro.push(pos[k], pos[k + 1] - 1, pos[k + 2], pos[k], pos[k + 1] + (B ? 1.5 : Math.max(3, z.r * 0.07)), pos[k + 2]); mi.push(h, h + 1, s, h + 1, s + 1, s);
       borde.push(new THREE.Vector3(pos[k], pos[k + 1], pos[k + 2]));
     }
     const malla = (p, ix, m, orden) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); const o = new THREE.Mesh(g, m); o.renderOrder = orden; grupoPvp.add(o); };
-    malla(pos, idx, pvpFill[z.nivel - 1], 5); malla(muro, mi, pvpMuro[z.nivel - 1], 6);
-    const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(borde), pvpLinea); l.renderOrder = 7; grupoPvp.add(l);
+    malla(pos, idx, B ? minaFill : pvpFill[z.nivel - 1], B ? 6 : 5); malla(muro, mi, B ? minaMuro : pvpMuro[z.nivel - 1], B ? 7 : 6);
+    const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(borde), B ? minaLinea : pvpLinea); l.renderOrder = 7; grupoPvp.add(l);
+    if (B) continue;                                     // los campos minados llevan su ícono, no un rótulo
     const el = document.createElement('div'); el.className = 'pvp-rot'; el.innerHTML = `<span class="${z.nivel > 1 ? '' : 'medio'}">PvP</span>`; el.style.zIndex = '400';
     const alto = borde.reduce((a, b) => (b.z < a.z ? b : a));
     rotulosPvp.push(addItem(el, alto.clone(), 0, 0));
@@ -458,15 +464,15 @@ function focusObjective(objId) {
   if (real && !real.lista()) { espera.push(() => focusObjective(objId)); return true; }
   const its = markerIndex[objId];
   if (!its || !its.length || !cfg) return false;
-  const it = its[0];
+  const it = its[0], mio = token, sigue = () => (mio === token && markerIndex[objId] || [])[0]; // null si ya se abrió otro mapa
   if (it.rec.group) {
     framePoints(it.rec.group.map((g) => g.p));
-    setTimeout(() => expand(it, true), 520);
+    setTimeout(() => { const x = sigue(); if (x && x.rec.group) expand(x, true); }, 520);
     return true;
   }
   if (it.floor !== currentFloor) setFloor(it.floor);
   framePoints(its.map((x) => x.rec.p), 45);
-  setTimeout(() => { render(); requestAnimationFrame(() => openPopup(it, true)); }, 540);
+  setTimeout(() => { if (!sigue()) return; render(); requestAnimationFrame(() => { const x = sigue(); if (x) openPopup(x, true); }); }, 540);
   return true;
 }
 
@@ -492,7 +498,7 @@ function highlight(d) {
     const floor = floorFor(s.p);
     const badge = markerBadge(s.p, floor);
     const ic = iconEl(T.icons.marker('switch', { badge }), 'hl-lever');
-    const it = addItem(ic.el, worldOf(s.p), ic.ax, ic.ay, { rec: { p: s.p, popup: s.popup ? () => s.popup : null }, floor, popY: ic.popY });
+    const it = addItem(ic.el, worldOf(s.p), ic.ax, ic.ay, { rec: { p: s.p, popup: s.popup || null }, floor, popY: ic.popY });
     it.el.style.zIndex = '5000';
     const lab = document.createElement('div');
     lab.className = 'leaflet-tooltip hl-tip m3d-label';
@@ -584,7 +590,7 @@ function pick(cb) {
 function cancelPick() {
   if (container) container.classList.remove('picking');
   document.removeEventListener('keydown', onPickKey);
-  if (pickCb) { pickCb = null; return true; }
+  if (pickCb) { pickCb = null; document.dispatchEvent(new Event('tt-marca-fin')); return true; }
   return false;
 }
 function pointToGame(x, y) {
@@ -659,6 +665,7 @@ function abrirReal(c, info) {
   const my = token, mio = (f) => (...a) => { if (my === token) f(...a); };
   real = abrirMotor(info.carpeta, container.clientWidth || 800, container.clientHeight || 600, {
     cuadro: mio(syncOverlay),
+    mueve: mio(() => { flyId++; }),                      // una tecla corta el vuelo en curso
     piso: mio((n) => setFloor(T.mapas3d.nombre(realKey, n))),
     caminar: mio((si) => { root.classList.toggle('caminando', si); status(si ? TX('W A S D caminar · Shift correr · arrastrar para mirar · E subir de piso · Q bajar · Esc salir') : ''); document.dispatchEvent(new Event('tt-mapa-modo')); }),
     lista: mio((etapa) => {
@@ -676,6 +683,8 @@ function abrirReal(c, info) {
     error: mio((e) => { console.error(e); T.mapas3d.quitar(c.key); document.dispatchEvent(new Event('tt-mapa-cambio')); }),
   });
   usar(real);
+  // La tarjeta de video se reinició: las formas ya no están en su memoria ni en la nuestra, así que el mapa se abre de nuevo.
+  renderer.domElement.addEventListener('webglcontextrestored', mio(() => document.dispatchEvent(new Event('tt-mapa-cambio'))));
   planta = null;
   if (T.planos.de(c.key)) T.planos.abrir(c.key).then(mio((P) => { planta = P; if (ultimas.length) setMarkers(ultimas); }), () => {});
   bindMouse(renderer.domElement);
@@ -689,6 +698,8 @@ function cerrarReal() {
   removeItems(lugares.concat(numeros)); lugares = []; numeros = [];
   real = null; realKey = ''; ultimoYo = null; espera = [];
   root.classList.remove('caminando');
+  // Estos colores son de todos los mapas: si no se sueltan, cada uno retiene en la memoria cada mapa 3D en el que se usó.
+  for (const c of [zoneFill, zoneWall, zoneLine, pvpLinea, minaFill, minaMuro, minaLinea, ...pvpFill, ...pvpMuro]) c.dispose();
   m.cerrar();
   renderer = scene = camera = controls = null;
   document.dispatchEvent(new Event('tt-mapa-real'));
@@ -712,9 +723,9 @@ function destroy() {
   removeItems(items.slice());
   items = []; markerItems = []; markerIndex = {}; playerIt = null;
   if (ro && container) ro.unobserve(container);
+  cerrarReal(); // antes de sacarlo de la página: después, los controles no encuentran el documento y no sueltan el teclado
   if (root && root.parentNode) root.parentNode.removeChild(root);
   if (container) container.classList.remove('focusing', 'picking');
-  cerrarReal();
   container = null;
   cfg = null;
 }

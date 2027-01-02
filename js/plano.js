@@ -206,7 +206,7 @@ TT.planos = (() => {
   function pisosDeNombre(lb, floorFor) {
     if (lb.bottom == null || lb.top == null || (lb.bottom <= -100 && lb.top >= 500)) return null;
     const abajo = lb.bottom <= -100, de = abajo ? lb.top - 3 : Math.min(lb.bottom + 1.2, (lb.bottom + lb.top) / 2), hasta = lb.top >= 500 ? lb.bottom + 25 : lb.top, s = new Set();
-    for (let y = de; y < hasta; y += 1) {
+    for (let y = de; y < hasta || !s.size; y += 1) {   // un rango sin alto (28 a 28) también tiene su piso
       const f = floorFor([lb.position[0], y, lb.position[1]]);
       if (!f && !abajo && s.size && !s.has('')) break; // ya pasó el techo del edificio
       s.add(f);

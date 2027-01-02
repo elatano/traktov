@@ -1152,7 +1152,7 @@ body.map-only-floor .m3d-pane .off-floor { display: none !important; }
 #m-dock:has(.panel-ruta:not(.hidden):not(.collapsed)) .panel-grow:not(.collapsed) { min-height: 240px; }
 #m-dock:has(.panel-ruta:not(.hidden):not(.collapsed)) .panel-pack:not(.collapsed) { min-height: 230px; flex-shrink: 1; }
 .panel-ruta .panel-body { overflow: auto; }
-.rt-yo { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); } .rt-yo span { flex: 1; }
+.rt-yo { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); } .rt-yo span { flex: 1; } .rt-it em { flex: none; font-style: normal; font-size: 12.5px; color: var(--text); white-space: nowrap; }
 .rt-acc { display: flex; gap: 12px; margin: 8px 0 4px; } .rt-acc button { background: none; border: 0; padding: 2px 0; color: var(--accent); font-size: 12px; cursor: pointer; }
 .rt-acc button:hover { text-decoration: underline; }
 .rt-lista { max-height: 190px; overflow: auto; margin-bottom: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -1215,6 +1215,7 @@ body.estirando-o, body.estirando-e { cursor: ew-resize !important; } body.estira
 .rt-it > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .rt-ab { flex: none; width: 28px; padding: 6px 0; background: none; border: 0; color: var(--muted); cursor: pointer; } .rt-ab:hover { color: var(--accent); }
 .rt-it.rt-sub { margin-left: 9px; padding: 4px 2px 4px 12px; border-top: 0; border-left: 1px solid var(--line); } .rt-it.rt-sub small { color: var(--text); }
+.rt-pasos .rt-no { margin-top: 4px; }
 .rt-pasos li.rt-sigue { border-top: 0; padding-top: 0; }
 .legend .lg-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); column-gap: 8px; } .legend .lg-group > :not(.lg-item) { grid-column: 1 / -1; }
 /* La columna recorta lo que sobresale: ahí los bordes para estirar van por dentro. */
