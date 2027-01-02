@@ -512,6 +512,7 @@ class LootScanner(threading.Thread):
                 if not self.enabled:
                     continue
                 try:
+                    db.freshen()
                     self._tick(sct)
                 except Exception as exc:  # nunca dejar caer el hilo
                     self.status = f"Error: {exc}"

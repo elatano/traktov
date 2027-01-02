@@ -40,17 +40,27 @@ class ItemDB:
         self.by_size = {}     # (w, h) -> (ids, matriz de huellas)
         self.status = "Sin cargar"
         self.ready = False
+        self._want = "regular"   # el último modo pedido: la respuesta atrasada de otro se descarta
+        self.when = 0            # cuándo se bajaron estos precios
         self.icons_ready = False
         self._lock = threading.Lock()
         self._loading = False
 
     # ----- datos -----
     def load(self, mode="regular"):
+        self._want = mode
         try:
             return self._load(mode)
         except Exception:
             if not self._load(mode, True):
                 raise
+
+    def freshen(self):
+        """Precios de más de 12 horas (el programa quedó abierto): se bajan de nuevo sin detener el escáner."""
+        now = time.time()
+        if self.ready and now - self.when > 12 * 3600 and now - getattr(self, "_asked", 0) > 1800:
+            self._asked = now
+            threading.Thread(target=self.load, args=(self._want,), daemon=True, name="items").start()
 
     def _load(self, mode, any_age=False):
         cache = os.path.join(config.APP_DIR, f"items-{mode}.json")
@@ -60,7 +70,10 @@ class ItemDB:
                     saved = json.load(f)
                 if not any("sizes" in it for it in saved.values()):   # a list from before the guns had their real size
                     raise ValueError
+                if self._want != mode:
+                    return True
                 self.items = saved
+                self.when = os.path.getmtime(cache)
                 self.ready = True
                 self.status = f"{len(self.items)} ítems (caché)"
                 return True
@@ -104,9 +117,12 @@ class ItemDB:
             }
             if stock:
                 items[iid]["sizes"] = sorted(builds.get(iid, set()) | {(items[iid]["w"], items[iid]["h"])})
-        self.items = items
         with open(cache, "w", encoding="utf-8") as f:
             json.dump(items, f)
+        if self._want != mode:
+            return True
+        self.items = items
+        self.when = time.time()
         self.ready = True
         self.status = f"{len(items)} ítems"
 

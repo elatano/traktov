@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import threading
+import time
 import sys
 import uuid
 
@@ -60,10 +61,21 @@ def maps3d_dir():
 LOCK = threading.RLock()   # hold it from load to save, so two changes at once don't undo each other
 
 
+def _patient(job):
+    """El antivirus puede retener el archivo un momento: se insiste durante un segundo."""
+    for left in range(20, -1, -1):
+        try:
+            return job()
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(0.05)
+
+
 def load():
     cfg = dict(DEFAULTS)
     try:
-        with LOCK, open(CONFIG_PATH, encoding="utf-8") as f:
+        with LOCK, _patient(lambda: open(CONFIG_PATH, encoding="utf-8")) as f:
             saved = json.load(f)
         if isinstance(saved, dict):
             cfg.update(saved)
@@ -81,7 +93,7 @@ def save(cfg):
     with LOCK:
         with open(CONFIG_PATH + ".tmp", "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
-        os.replace(CONFIG_PATH + ".tmp", CONFIG_PATH)
+        _patient(lambda: os.replace(CONFIG_PATH + ".tmp", CONFIG_PATH))
 
 
 _lang = None
